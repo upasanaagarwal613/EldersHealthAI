@@ -7,7 +7,7 @@ Also detects missing clinical fields and formulates voice assistant prompts in H
 import re
 import os
 
-def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> dict:
+def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prior_state: dict = None) -> dict:
     t = (text or "").strip()
     DEV_TO_ARABIC = str.maketrans('०१२३४५६७८९', '0123456789')
     low = t.lower().translate(DEV_TO_ARABIC)
@@ -55,6 +55,8 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
 
     # 3. Weight & Height (Devanagari + Roman)
     wt_match = re.search(r'(\d{2,3}(?:\.\d+)?)\s*(?:kg|kilo|kilogram|weight|किलो|किग्रा|किलोग्राम|वजन)', low)
+    if not wt_match:
+        wt_match = re.search(r'(?:wazan|weight|वजन)\s*(?:is|hai|h|=|:)?\s*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kilo|kilogram|किलो)?', low)
     if wt_match:
         try:
             w_val = float(wt_match.group(1))
@@ -64,6 +66,8 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
             pass
 
     ht_match = re.search(r'(\d{2,3})\s*(?:cm|centimeter|centimetre|height|सेमी|सेंटीमीटर|सेंटीमीटर्स|लंबाई)', low)
+    if not ht_match:
+        ht_match = re.search(r'(?:lambai|height|कद|लंबाई)\s*(?:is|hai|h|=|:)?\s*(\d{2,3})\s*(?:cm|centimeter|सेमी)?', low)
     if ht_match:
         try:
             h_val = float(ht_match.group(1))
@@ -81,11 +85,11 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
         "kha sakta hu", "kha sakti hu", "kha leta hu", "khata hu", "khati hu",
         "apne haath se khata", "apne hath se khata", "apne haath se kha", "apne hath se kha",
         "eat independently", "feed myself", "eat by myself", "eat on my own", "i can eat myself",
-        "i can eat", "without help eating", "khana khane me koi takleef nahi",
+        "i can eat", "without help eating", "khana khane me koi takleef nahi", "khana khane me koi dikkat nahi",
         "खुद खा", "खुद खाता", "खुद खाती", "खुद खा सकता", "खुद खा सकती", "अपने आप खा", "खाना खुद", "खाना खा लेता", "खाना खा सकता", "हाथ से खा"
     ]
     eat_assist_phrases = [
-        "khana khilane", "khana me madad", "khana khane mein madad", "khana khane me madad",
+        "khana khilane", "khana me madad", "khana khane mein madad", "khana khane me madad", "khana khane me sahara",
         "need help eating", "assist eating", "assisted feeding", "khana koi khilata",
         "khilane me sahara", "help me eat", "help with meals", "thodi madad chahiye khana",
         "खाने में मदद", "खाना खिलाने में सहारा", "मदद चाहिए खाने", "खाना खिलाना पड़ता"
@@ -96,11 +100,17 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
         "खाना बिल्कुल नहीं", "खुद नहीं खा पाता", "नली से खाना"
     ]
 
+    eat_cross_boundary = r"(?:(?!\b(?:naha|nahana|nahane|kapde|pehan|pehanna|toilet|latrine|shauchalaya|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
+    eat_indep_detected = any(w in low for w in eat_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kha|khana|khata|khati|खा|खाना|खाता|खाती)\b', low) or re.search(r'\b(?:kha|khana|खा|खाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low)
+    eat_assist_detected = any(w in low for w in eat_assist_phrases) or re.search(rf"(?:khana|khane|eating|eat|खाना|खाने){eat_cross_boundary}{{0,25}}(?:madad|sahara|help|assistance|khilana|khilane|मदद|सहारा)", low)
+
     if any(w in low for w in eat_dep_phrases):
         extracted['eating'] = 0
-    elif any(w in low for w in eat_assist_phrases) or re.search(r"(?:khana|khane|eating|eat|खाना|खाने).{0,28}(?:madad|sahara|help|assistance|मदद|सहारा)", low):
+    elif eat_indep_detected and not eat_assist_detected:
+        extracted['eating'] = 2
+    elif eat_assist_detected:
         extracted['eating'] = 1
-    elif any(w in low for w in eat_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kha|khana|khata|khati|खा|खाना|खाता|खाती)\b', low) or re.search(r'\b(?:kha|khana|खा|खाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low):
+    elif eat_indep_detected:
         extracted['eating'] = 2
 
     # Bathing (Nahana)
@@ -108,12 +118,12 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
         "khud nahata", "khud nahati", "khud naha sakta", "khud naha sakti", "khud naha leta", "khud naha leti",
         "khud naha", "apne aap naha", "nahana khud", "naha leta hu", "naha sakta hu", "nahata hu", "nahati hu",
         "bathe myself", "bathe independently", "independent bathing", "i can bathe myself", "i can bathe",
-        "without help bathing", "bathe on my own", "bathe by myself",
+        "without help bathing", "bathe on my own", "bathe by myself", "nahane me koi dikkat nahi",
         "खुद नहा", "खुद नहाता", "खुद नहाती", "खुद नहा सकता", "खुद नहा सकती", "अपने आप नहा", "नहाना खुद", "नहा लेता हूँ", "नहा सकता हूँ", "नहा लेता", "नहा सकता"
     ]
     bathe_assist_phrases = [
         "nahane me madad", "nahane mein madad", "nahana sahara", "need help bathing", "bath assist",
-        "sponge bath", "nahane ke liye sahara", "help me bathe", "help with bathing",
+        "sponge bath", "nahane ke liye sahara", "help me bathe", "help with bathing", "nahane me dikkat", "nahane me takleef",
         "नहाने में मदद", "नहाने में सहारा", "नहलाने में मदद", "सहारा चाहिए नहाने"
     ]
     bathe_dep_phrases = [
@@ -121,57 +131,80 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
         "नहाना बिल्कुल नहीं", "खुद नहीं नहा पाता", "बिस्तर पर स्पंज"
     ]
 
+    bathe_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|kapde|pehan|pehanna|toilet|latrine|shauchalaya|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
+    bathe_indep_detected = any(w in low for w in bathe_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:naha|nahana|nahata|nahati|नहा|नहाना|नहाता|नहाती)\b', low) or re.search(r'\b(?:naha|nahana|नहा|नहाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low)
+    bathe_assist_detected = any(w in low for w in bathe_assist_phrases) or re.search(rf"(?:nahane|naha|bathing|bathe|नहाने|नहा|नहाना){bathe_cross_boundary}{{0,25}}(?:madad|sahara|help|assistance|मदद|सहारा)", low)
+
     if any(w in low for w in bathe_dep_phrases):
         extracted['bathing'] = 0
-    elif any(w in low for w in bathe_assist_phrases) or re.search(r"(?:nahane|naha|bathing|bathe|नहाने|नहा|नहाना).{0,28}(?:madad|sahara|help|assistance|मदद|सहारा)", low):
+    elif bathe_indep_detected and not bathe_assist_detected:
+        extracted['bathing'] = 2
+    elif bathe_assist_detected:
         extracted['bathing'] = 1
-    elif any(w in low for w in bathe_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:naha|nahana|nahata|nahati|नहा|नहाना|नहाता|नहाती)\b', low) or re.search(r'\b(?:naha|nahana|नहा|नहाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low):
+    elif bathe_indep_detected:
         extracted['bathing'] = 2
 
     # Dressing (Kapde pehanna)
     dress_indep_phrases = [
         "kapde khud", "dress myself", "dress independently", "apne aap kapde", "khud kapde pehan", "khud kapde pahan",
         "kapde pehan leta", "kapde pehan sakta", "kapde pahan sakta", "khud kapde", "khud pehan leta", "khud pehan sakta",
-        "pehan leta hu", "pehan sakta hu", "dress on my own", "dress by myself", "i can dress myself",
+        "pehan leta hu", "pehan sakta hu", "dress on my own", "dress by myself", "i can dress myself", "kapde me koi dikkat nahi",
         "खुद कपड़े", "कपड़े खुद", "कपड़े पहन लेता", "कपड़े पहन सकता", "खुद पहन लेता", "अपने आप कपड़े", "कपड़े पहन"
     ]
     dress_assist_phrases = [
-        "kapde pehanne me madad", "kapde sahara", "need help dressing", "dressing assist", "kapde pehnane me madad",
-        "कपड़े पहनने में मदद", "कपड़े में सहारा", "मदद लगती है कपड़े"
+        "kapde pehanne me madad", "kapde pehanne mein madad", "kapde pehanne me sahara", "kapde pehanne mein sahara",
+        "kapde me madad", "kapde mein madad", "kapde me sahara", "kapde sahara", "need help dressing", "dressing assist",
+        "kapde pehnane me madad", "kapde pehanne me dikkat", "kapde pehanne me takleef", "pehanne me sahara", "pehanne me madad",
+        "कपड़े पहनने में मदद", "कपड़े में सहारा", "कपड़े पहनने में सहारा", "कपड़े में मदद", "कपड़े पहनने में दिक्कत", "कपड़े पहनने में तकलीफ", "मदद लगती है कपड़े"
     ]
     dress_dep_phrases = [
         "kapde nahi pehan", "cannot dress", "fully dependent dressing", "khud kapde nahi pehan", "khud nahi pehan",
         "कपड़े नहीं पहन पाता", "कपड़े बिल्कुल नहीं"
     ]
 
+    dress_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|naha|nahane|toilet|latrine|shauchalaya|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
+    dress_indep_detected = any(w in low for w in dress_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kapde|pehan|pahan|कपड़े|पहन)\b', low) or re.search(r'\b(?:kapde|pehan|कपड़े|पहन)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low)
+    dress_assist_detected = any(w in low for w in dress_assist_phrases) or re.search(rf"(?:kapde|pehan|pehanne|pahan|pahanne|dressing|dress|कपड़े|पहन){dress_cross_boundary}{{0,25}}(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|दिक्कत|तकलीफ)", low)
+
     if any(w in low for w in dress_dep_phrases):
         extracted['dressing'] = 0
-    elif any(w in low for w in dress_assist_phrases):
+    elif dress_indep_detected and not dress_assist_detected:
+        extracted['dressing'] = 2
+    elif dress_assist_detected:
         extracted['dressing'] = 1
-    elif any(w in low for w in dress_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kapde|pehan|pahan|कपड़े|पहन)\b', low) or re.search(r'\b(?:kapde|pehan|कपड़े|पहन)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low):
+    elif dress_indep_detected:
         extracted['dressing'] = 2
 
     # Toileting (Shauchalaya / Toilet jana)
     toilet_indep_phrases = [
         "toilet khud", "latrine khud", "toilet independently", "shauchalaya khud", "bathroom khud jata", "bathroom khud",
         "toilet apne aap", "toilet chala jata", "toilet ja sakta", "use toilet independently", "use the toilet alone",
-        "toilet by myself", "i can use toilet", "i go to toilet myself",
+        "toilet by myself", "i can use toilet", "i go to toilet myself", "toilet me koi dikkat nahi",
         "टॉयलेट खुद", "शौचालय खुद", "बाथरूम खुद", "टॉयलेट जा सकता", "खुद टॉयलेट", "शौच खुद"
     ]
     toilet_assist_phrases = [
-        "toilet me madad", "toilet sahara", "need help toilet", "toilet assist", "bathroom jane me sahara", "toilet ke liye sahara",
-        "टॉयलेट में मदद", "शौचालय में सहारा", "बाथरूम जाने में मदद", "टॉयलेट सहारा"
+        "toilet me madad", "toilet mein madad", "toilet me sahara", "toilet mein sahara", "toilet jane me madad",
+        "toilet jane me sahara", "toilet jane me dikkat", "toilet jane me takleef", "bathroom jane me madad",
+        "bathroom jane me sahara", "bathroom jane me dikkat", "bathroom me sahara", "shauchalaya me sahara",
+        "shauchalaya me madad", "need help toilet", "toilet assist", "bathroom jane me sahara", "toilet ke liye sahara",
+        "टॉयलेट में मदद", "शौचालय में सहारा", "बाथरूम जाने में मदद", "टॉयलेट सहारा", "टॉयलेट जाने में सहारा", "टॉयलेट जाने में मदद", "टॉयलेट जाने में दिक्कत"
     ]
     toilet_dep_phrases = [
         "diaper", "bed pan", "cannot toilet", "fully dependent toilet", "incontinent", "latrine bistar", "toilet nahi ja sakta",
         "डायपर", "बेडपैन", "बिस्तर पर पेशाब", "टॉयलेट नहीं जा पाता"
     ]
 
+    toilet_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|naha|nahane|kapde|pehan|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
+    toilet_indep_detected = any(w in low for w in toilet_indep_phrases) or re.search(r'\b(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\s+(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|खुद|जा\s+सकता)\b', low) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\b', low) or re.search(rf"(?:toilet|shauchalaya|latrine|bathroom|टॉयलेट|शौचालय|बाथरूम){toilet_cross_boundary}{{0,25}}(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|खुद|जा\s+सकता)", low)
+    toilet_assist_detected = any(w in low for w in toilet_assist_phrases) or re.search(rf"(?:toilet|shauchalaya|latrine|bathroom|टॉयलेट|शौचालय|बाथरूम){toilet_cross_boundary}{{0,25}}(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|दिक्कत|तकलीफ)", low)
+
     if any(w in low for w in toilet_dep_phrases):
         extracted['toileting'] = 0
-    elif any(w in low for w in toilet_assist_phrases):
+    elif toilet_indep_detected and not toilet_assist_detected:
+        extracted['toileting'] = 2
+    elif toilet_assist_detected:
         extracted['toileting'] = 1
-    elif any(w in low for w in toilet_indep_phrases) or re.search(r'\b(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\s+(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|खुद|जा\s+सकता)\b', low) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\b', low):
+    elif toilet_indep_detected:
         extracted['toileting'] = 2
 
     # Moving / Transferring (Bistar ya kursi se uthna / uthna-baithna)
@@ -182,7 +215,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
         "khud khada ho jata", "khud uth baith", "apne aap uth baith", "bina sahare uth", "bina kisi sahare uth",
         "uthne me koi dikkat nahi", "uthne mein koi dikkat nahi", "utne baithne me koi dikkat nahi", "uthne baithne me koi dikkat nahi",
         "uthne baithne mein koi dikkat nahi", "uthne me koi takleef nahi", "uth baith leta hu", "uth jata hu", "uth leta hu",
-        "uth sakta hu", "bina sahare uth jata", "khud uth sakta hu", "khud uth baith sakta hu",
+        "uth sakta hu", "bina sahare uth jata", "khud uth sakta hu", "khud uth baith sakta hu", "uthna baithna khud", "uthna khud",
         "खुद उठ", "खुद बैठ", "बिस्तर से खुद उठ", "कुर्सी से खुद उठ", "उठ बैठ लेता", "उठ जाता हूँ", "खुद उठ बैठ सकता",
         "खुद उठ बैठ लेता", "उठने में कोई दिक्कत नहीं", "उठने में कोई परेशानी नहीं", "बिना सहारे उठ", "उठ सकता हूँ", "उठ लेता हूँ"
     ]
@@ -204,34 +237,51 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
         "बिल्कुल उठ नहीं पाता", "उठ नहीं पाता", "उठ नहीं सकता", "बिस्तर पर पड़ा", "बिस्तर से उठ नहीं पाता", "बिस्तर से नहीं उठ सकता"
     ]
 
+    move_cross_boundary = r"(?:(?!\b(?:kha|khana|naha|nahane|kapde|toilet|chal|chalne)\b)[^.,;?!])"
+    move_indep_detected = any(w in low for w in move_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|bina\s+(?:kisi\s+)?sahare|खुद|अपने\s+आप|बिना\s+सहारे)\s+(?:se\s+)?(?:uth|utne|uthne|baith|khada|उठ|बैठ|खड़ा)\b', low) or re.search(r'\b(?:uth|utne|uthne|baith|उठ|बैठ)\s+(?:sakta|sakti|sakte|leta|leti|lete|jate|jata|jati|सकता|सकती|सकते|लेता|लेती|लेते|जाता|जाती|जाते)\b', low) or re.search(r'(?:uthne|utne|uthna|utna|उठने|उठना).{0,25}(?:koi\s+dikkat\s+nahi|koi\s+takleef\s+nahi|theek|koi\s+dikkat\s+nhi|कोई\s+दिक्कत\s+नहीं|कोई\s+तकलीफ\s+नहीं)', low) or re.search(rf"(?:uthne|uthna|utne|utna|baithna|baithne|उठना|उठने|बैठना){move_cross_boundary}{{0,25}}(?:khud|apne\s+aap|bina\s+sahare|theek|sahi|normal|खुद|अपने\s+आप)", low)
+    move_assist_detected = any(w in low for w in move_assist_phrases) or re.search(rf"(?:uthne|uthna|utne|utna|transferring|transfer|उठने|उठना|उठ){move_cross_boundary}{{0,30}}(?:madad|sahara|dikkat|takleef|taklif|pareshani|help|assistance|सहारा|मदद|दिक्कत|तकलीफ|परेशानी)", low)
+
     if any(w in low for w in move_dep_phrases):
         extracted['moving'] = 0
-    elif any(w in low for w in move_assist_phrases) or re.search(r'(?:uthne|uthna|utne|utna|transferring|transfer|उठने|उठना|उठ).{0,35}(?:madad|sahara|dikkat|takleef|taklif|pareshani|help|assistance|सहारा|मदद|दिक्कत|तकलीफ|परेशानी)', low):
+    elif move_indep_detected and not move_assist_detected:
+        extracted['moving'] = 2
+    elif move_assist_detected:
         extracted['moving'] = 1
-    elif any(w in low for w in move_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|bina\s+(?:kisi\s+)?sahare|खुद|अपने\s+आप|बिना\s+सहारे)\s+(?:se\s+)?(?:uth|utne|uthne|baith|khada|उठ|बैठ|खड़ा)\b', low) or re.search(r'\b(?:uth|utne|uthne|baith|उठ|बैठ)\s+(?:sakta|sakti|sakte|leta|leti|lete|jate|jata|jati|सकता|सकती|सकते|लेता|लेती|लेते|जाता|जाती|जाते)\b', low) or re.search(r'(?:uthne|utne|uthna|utna|उठने|उठना).{0,25}(?:koi\s+dikkat\s+nahi|koi\s+takleef\s+nahi|theek|koi\s+dikkat\s+nhi|कोई\s+दिक्कत\s+नहीं|कोई\s+तकलीफ\s+नहीं)', low):
+    elif move_indep_detected:
         extracted['moving'] = 2
 
     # Walking / Mobility (Chalna phirna)
     walk_indep_phrases = [
         "khud chal leta", "khud chal sakta", "khud chal sakti", "apne aap chal", "walk independently", "walk without support",
-        "chalne me koi dikkat nahi", "bina sahare chal", "bina sahare chal leta", "bina sahare chal sakta",
-        "walk by myself", "walk on my own", "i can walk",
-        "खुद चलता", "खुद चल सकता", "बिना सहारे चलता", "चल फिर लेता", "घूम लेता हूँ"
+        "chalne me koi dikkat nahi", "chalne mein koi dikkat nahi", "chalne me koi takleef nahi", "bina sahare chal",
+        "bina sahare chal leta", "bina sahare chal sakta", "chalna khud", "chal khud leta", "chal khud", "chalta hu bina sahare",
+        "walk by myself", "walk on my own", "i can walk", "chal leta hu", "chal sakta hu", "chalti hu bina sahare",
+        "खुद चलता", "खुद चल सकता", "बिना सहारे चलता", "चल फिर लेता", "घूम लेता हूँ", "चलने में कोई दिक्कत नहीं", "चलने में कोई तकलीफ नहीं"
     ]
     walk_assist_phrases = [
-        "chhadi se", "walker", "sahare se chal", "walk with stick", "need help walking", "walk assist", "stick leke",
-        "वॉकर", "छड़ी", "लाठी", "चलने में सहारा", "चलने में मदद", "पकड़ कर चलना"
+        "chalne me sahara lagta", "chalne me sahara chahiye", "chalne me sahara", "chalne mein sahara", "chalne me madad",
+        "chalne mein madad", "chalne me dikkat", "chalne mein dikkat", "chalne me takleef", "chalne mein takleef",
+        "chalne me pareshani", "chalne mein pareshani", "sahara leke chal", "sahare se chal", "chhadi se", "walker",
+        "walk with stick", "need help walking", "walk assist", "stick leke", "chhari se", "laathi se", "lathi se",
+        "kamzor tange", "kamjor tange", "chalne me kathinai", "chal nahi pata theek se", "chal nahi pati theek se",
+        "वॉकर", "छड़ी", "लाठी", "चलने में सहारा", "चलने में मदद", "पकड़ कर चलना", "चलने में दिक्कत", "चलने में तकलीफ", "चलने में परेशानी", "सहारे से चलना"
     ]
     walk_dep_phrases = [
-        "chal nahi sakta", "wheelchair", "cannot walk", "unable to walk", "chalna bilkul band",
-        "बिल्कुल नहीं चल पाता", "व्हीलचेयर", "व्हील चेयर", "चलना बिल्कुल बंद"
+        "chal nahi sakta", "chal nahi sakti", "chal nahi pata", "wheelchair", "cannot walk", "unable to walk", "chalna bilkul band",
+        "बिल्कुल नहीं चल पाता", "व्हीलचेयर", "व्हील चेयर", "चलना बिल्कुल बंद", "चल नहीं सकता", "चल नहीं सकती"
     ]
+
+    walk_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|naha|nahane|kapde|pehan|toilet|uth|uthne|utne|baith)\b)[^.,;?!])"
+    walk_indep_detected = any(w in low for w in walk_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|bina\s+sahare|खुद|अपने\s+आप|बिना\s+सहारे)\s+(?:se\s+)?(?:chal|walk|चल)\b', low) or re.search(r'\b(?:chal|चल)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low) or re.search(rf"(?:chal|chalne|chalna|chalta|chalti|walk|walking|चल|चलने|चलता){walk_cross_boundary}{{0,25}}(?:khud|apne\s+aap|bina\s+sahare|theek|sahi|normal|खुद|अपने\s+आप|बिना\s+सहारे)", low)
+    walk_assist_detected = any(w in low for w in walk_assist_phrases) or re.search(rf"(?:chal|chalne|chalna|chalta|chalti|walk|walking|चल|चलने|चलता){walk_cross_boundary}{{0,30}}(?:sahara|madad|dikkat|takleef|pareshani|chhari|chhadi|walker|stick|lathi|laathi|help|assist|support|सहारा|मदद|दिक्कत|तकलीफ|परेशानी|छड़ी|लाठी|वॉकर)", low)
 
     if any(w in low for w in walk_dep_phrases):
         extracted['walking'] = 0
-    elif any(w in low for w in walk_assist_phrases):
+    elif walk_indep_detected and not walk_assist_detected:
+        extracted['walking'] = 2
+    elif walk_assist_detected:
         extracted['walking'] = 1
-    elif any(w in low for w in walk_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|bina\s+sahare|खुद|अपने\s+आप|बिना\s+सहारे)\s+(?:se\s+)?(?:chal|walk|चल)\b', low) or re.search(r'\b(?:chal|चल)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low):
+    elif walk_indep_detected:
         extracted['walking'] = 2
 
     # 5. Pain Profile (Devanagari + Roman)
@@ -251,15 +301,17 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
 
     if pain_detected:
         # Location
-        if any(w in low for w in ["ghutna", "ghutne", "knee", "घुटने", "घुटना"]):
+        if any(w in low for w in ["ghutna", "ghutne", "ghutno", "ghutnon", "knee", "knees", "घुटने", "घुटना", "घुटनों"]):
             extracted['pain_location'] = 'Knee'
         elif any(w in low for w in ["kamar", "peeth", "back", "reed", "lumbar", "कमर", "पीठ"]):
             extracted['pain_location'] = 'Back'
         elif any(w in low for w in ["kandha", "kandhe", "shoulder", "कंधा", "कंधे"]):
             extracted['pain_location'] = 'Shoulder'
-        elif any(w in low for w in ["taang", "pair", "leg", "calf", "ankle", "foot", "पैर", "टांग"]):
+        elif any(w in low for w in ["taang", "tange", "tango", "tangon", "pair", "pairo", "pairon", "leg", "legs", "calf", "ankle", "foot", "feet", "पैर", "पैरों", "टांग", "टांगों"]):
             extracted['pain_location'] = 'Leg'
         elif any(w in low for w in ["gardan", "neck", "head", "sir", "joint", "wrist", "hip", "गर्दन", "सिर"]):
+            extracted['pain_location'] = 'Other'
+        else:
             extracted['pain_location'] = 'Other'
 
         # Pain Level: "level 6", "dard 7", "4 out of 10", "scale 5"
@@ -281,6 +333,8 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
                 extracted['pain_level'] = 7.5
             elif any(w in low for w in ["thoda", "halka", "mild", "slight", "थोड़ा", "हल्का"]):
                 extracted['pain_level'] = 2.5
+            else:
+                extracted['pain_level'] = 5.0
 
     # 6. Comorbidities / Chronic Diseases (Devanagari, Roman Hindi, English)
     has_disease_mention = False
@@ -490,109 +544,119 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto") -> d
 
     # 8. Comprehensive Audit: Check ALL Clinical Dimensions
     # We audit: diseases, eating, toileting, bathing, dressing, moving, walking, pain, medications, age
+    ps = prior_state or {}
+
+    def is_ps_valid(k):
+        val = ps.get(k)
+        return val is not None and val != ""
+
+    has_prior_diseases = bool(ps.get("chronic_conditions_none")) or bool(ps.get("disease_status_provided")) or any(
+        int(ps.get(k, 0)) == 1 for k in ['diabetes', 'hypertension', 'heart_disease', 'arthritis', 'stroke', 'kidney_disease', 'respiratory_disease', 'other_chronic_condition']
+    )
+
     checklist = {
         "age": {
             "title": "Age (Umar)",
-            "status": "provided" if "age" in extracted else "missing",
-            "value": extracted.get("age", None),
+            "status": "provided" if ("age" in extracted or is_ps_valid("age")) else "missing",
+            "value": extracted.get("age", ps.get("age")),
             "question_hi": "Aapki umar kitne saal hai?",
             "question_en": "What is your age in years?"
         },
         "gender": {
             "title": "Gender (Ling)",
-            "status": "provided" if "gender" in extracted else "missing",
-            "value": "Male (Purush)" if extracted.get("gender") == 'M' else ("Female (Mahila)" if extracted.get("gender") == 'F' else None),
+            "status": "provided" if ("gender" in extracted or is_ps_valid("gender")) else "missing",
+            "value": "Male (Purush)" if (extracted.get("gender") == 'M' or ps.get("gender") == 'M') else ("Female (Mahila)" if (extracted.get("gender") == 'F' or ps.get("gender") == 'F') else None),
             "question_hi": "Aapka gender kya hai - Purush (Male) ya Mahila (Female)?",
             "question_en": "What is your gender - Male or Female?"
         },
         "weight": {
             "title": "Weight (kg)",
-            "status": "provided" if "weight_kg" in extracted else "missing",
-            "value": extracted.get("weight_kg", None),
+            "status": "provided" if ("weight_kg" in extracted or is_ps_valid("weight_kg")) else "missing",
+            "value": extracted.get("weight_kg", ps.get("weight_kg")),
             "question_hi": "Aapka wazan kilogram mein kitna hai?",
             "question_en": "What is your weight in kilograms?"
         },
         "height": {
             "title": "Height (cm)",
-            "status": "provided" if "height_cm" in extracted else "missing",
-            "value": extracted.get("height_cm", None),
+            "status": "provided" if ("height_cm" in extracted or is_ps_valid("height_cm")) else "missing",
+            "value": extracted.get("height_cm", ps.get("height_cm")),
             "question_hi": "Aapki lambai centimeter mein kitni hai?",
             "question_en": "What is your height in centimetres?"
         },
         "mood": {
             "title": "Mood Score (Udaasi / Depression)",
-            "status": "provided" if "depression_score" in extracted else "missing",
-            "value": f"{extracted.get('depression_score')} / 15" if "depression_score" in extracted else None,
+            "status": "provided" if ("depression_score" in extracted or is_ps_valid("depression_score")) else "missing",
+            "value": f"{extracted.get('depression_score', ps.get('depression_score'))} / 15" if ("depression_score" in extracted or is_ps_valid("depression_score")) else None,
             "question_hi": "Aapka mood kaisa rehta hai - theek rehta hai ya udaasi rehti hai? (Score 0-15)",
             "question_en": "How is your mood - is it generally normal or do you feel depressed/sad? (Score 0-15)"
         },
         "hearing": {
             "title": "Hearing (Sunna / Kaan)",
-            "status": "provided" if "hearing_impairment" in extracted else "missing",
-            "value": "Normal" if extracted.get("hearing_impairment") == 0 else ("Impaired" if extracted.get("hearing_impairment") == 1 else None),
+            "status": "provided" if ("hearing_impairment" in extracted or is_ps_valid("hearing_impairment")) else "missing",
+            "value": "Normal" if extracted.get("hearing_impairment", ps.get("hearing_impairment")) == 0 else ("Impaired" if extracted.get("hearing_impairment", ps.get("hearing_impairment")) == 1 else None),
             "question_hi": "Kya aapko sunne mein koi dikkat hoti hai ya sunai theek deta hai?",
             "question_en": "Do you have any difficulty hearing or is your hearing normal?"
         },
         "diseases": {
             "title": "Diseases (Bimari / Comorbidities)",
-            "status": "provided" if has_disease_mention else "missing",
-            "value": [k for k in ['diabetes', 'hypertension', 'heart_disease', 'arthritis', 'stroke', 'kidney_disease', 'respiratory_disease'] if extracted.get(k) == 1] or ('None' if extracted.get('chronic_conditions_none') else None),
+            "status": "provided" if (has_disease_mention or has_prior_diseases) else "missing",
+            "value": [k for k in ['diabetes', 'hypertension', 'heart_disease', 'arthritis', 'stroke', 'kidney_disease', 'respiratory_disease'] if extracted.get(k) == 1 or ps.get(k) == 1] or ('None' if (extracted.get('chronic_conditions_none') or ps.get('chronic_conditions_none')) else None),
             "question_hi": "Kya aapko Diabetes, High BP, Dil ki bimari, Gathiya (Arthritis), Dama (Asthma) ya koi aur bimari hai?",
             "question_en": "Do you have any chronic conditions such as Diabetes, High BP, Heart disease, Arthritis, Asthma, or Kidney disease?"
         },
         "eating": {
             "title": "Eating (Khana Khana)",
-            "status": "provided" if "eating" in extracted else "missing",
-            "value": extracted.get("eating", None),
+            "status": "provided" if ("eating" in extracted or is_ps_valid("eating")) else "missing",
+            "value": extracted.get("eating", ps.get("eating")),
             "question_hi": "Khana khana aap khud kar pate hain ya kisi ki madad lagti hai?",
             "question_en": "Can you eat meals independently or do you need assistance?"
         },
         "toileting": {
             "title": "Toileting (Shauchalaya / Toilet)",
-            "status": "provided" if "toileting" in extracted else "missing",
-            "value": extracted.get("toileting", None),
+            "status": "provided" if ("toileting" in extracted or is_ps_valid("toileting")) else "missing",
+            "value": extracted.get("toileting", ps.get("toileting")),
             "question_hi": "Toilet (shauchalaya) khud ja pate hain ya kisi ka sahara chahiye?",
             "question_en": "Can you use the toilet independently or do you require help?"
         },
         "bathing": {
             "title": "Bathing (Nahana)",
-            "status": "provided" if "bathing" in extracted else "missing",
-            "value": extracted.get("bathing", None),
+            "status": "provided" if ("bathing" in extracted or is_ps_valid("bathing")) else "missing",
+            "value": extracted.get("bathing", ps.get("bathing")),
             "question_hi": "Nahane me kya aapko kisi ka sahara ya madad chahiye?",
             "question_en": "Do you need help with bathing or can you bathe alone?"
         },
         "dressing": {
             "title": "Dressing (Kapde Pehanna)",
-            "status": "provided" if "dressing" in extracted else "missing",
-            "value": extracted.get("dressing", None),
+            "status": "provided" if ("dressing" in extracted or is_ps_valid("dressing")) else "missing",
+            "value": extracted.get("dressing", ps.get("dressing")),
             "question_hi": "Kapde pehanna khud kar lete hain ya madad lagti hai?",
             "question_en": "Are you able to dress yourself independently or do you need help?"
         },
         "moving": {
             "title": "Transferring (Uthna-Baithna)",
-            "status": "provided" if "moving" in extracted else "missing",
-            "value": extracted.get("moving", None),
+            "status": "provided" if ("moving" in extracted or is_ps_valid("moving")) else "missing",
+            "value": extracted.get("moving", ps.get("moving")),
             "question_hi": "Bistar ya kursi se uthne-baithne me sahara chahiye ya khud uth jate hain?",
             "question_en": "Do you need assistance getting in and out of bed or a chair?"
         },
         "walking": {
             "title": "Walking (Chalna-Phirna)",
-            "status": "provided" if "walking" in extracted else "missing",
-            "value": extracted.get("walking", None),
+            "status": "provided" if ("walking" in extracted or is_ps_valid("walking")) else "missing",
+            "value": extracted.get("walking", ps.get("walking")),
             "question_hi": "Chalna-phirna kaisa hai - bina sahare chalte hain, walker/chhadi se ya chal nahi pate?",
             "question_en": "How is your mobility - walking independently, using a cane/walker, or unable to walk?"
         },
         "pain": {
             "title": "Pain Status (Dard)",
-            "status": "provided" if ("pain_present" in extracted and (extracted["pain_present"] == 0 or ("pain_location" in extracted and "pain_level" in extracted))) else "missing",
-            "value": f"{extracted.get('pain_location', '')} (Level {extracted.get('pain_level', '')})" if extracted.get("pain_present") == 1 else ("None" if extracted.get("pain_present") == 0 else None),
+            "status": "provided" if (("pain_present" in extracted and (extracted["pain_present"] == 0 or ("pain_location" in extracted and "pain_level" in extracted))) or (is_ps_valid("pain_present") and (int(ps.get("pain_present", 0)) == 0 or (is_ps_valid("pain_location") and is_ps_valid("pain_level"))))) else "missing",
+            "value": f"{extracted.get('pain_location', ps.get('pain_location', ''))} (Level {extracted.get('pain_level', ps.get('pain_level', ''))})" if (extracted.get("pain_present") == 1 or ps.get("pain_present") == 1) else ("None" if (extracted.get("pain_present") == 0 or ps.get("pain_present") == 0) else None),
             "question_hi": "Kya shareer me kisi hisse me dard hai jaise ghutne ya kamar me? Aur dard ka level 1 se 10 me kitna hai?",
             "question_en": "Do you have pain anywhere in your body (e.g. knee, back) and what is the severity level from 1 to 10?"
         },
         "medications": {
             "title": "Daily Medications (Dawaiyan)",
-            "status": "provided" if "medication_count" in extracted else "missing",
-            "value": extracted.get("medication_count", None),
+            "status": "provided" if ("medication_count" in extracted or is_ps_valid("medication_count")) else "missing",
+            "value": extracted.get("medication_count", ps.get("medication_count")),
             "question_hi": "Rozana kitni dawaiyan (tablets/goliyan) lete hain?",
             "question_en": "How many daily prescription medicines or tablets do you take?"
         }

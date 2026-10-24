@@ -986,6 +986,39 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(data_hnorm['extracted'].get('hearing_impairment'), 0)
         self.assertEqual(data_hnorm['extracted'].get('moving'), 2)
 
+        # 2d. Simultaneous multi-input voice extraction in one shot
+        multi_transcript = (
+            'Meri umar 70 saal hai, purush hu, mujhe sugar aur bp hai, '
+            'khana khud kha leta hu, nahane me madad lagti hai, kapde me madad chahiye, '
+            'toilet khud chala jata hu, uthne me sahara lagta hai, chalne me sahara lagta hai, '
+            'mood theek hai, sunne me dikkat hai, 2 dawai leta hu, kamar me dard hai'
+        )
+        res_multi = self.app.post('/api/audio/extract-form', json={
+            'transcript': multi_transcript,
+            'language': 'hi-IN'
+        })
+        self.assertEqual(res_multi.status_code, 200)
+        data_multi = json.loads(res_multi.data)
+        self.assertTrue(data_multi['success'])
+        self.assertTrue(data_multi['is_ready_for_assessment'])
+        self.assertEqual(len(data_multi['missing_fields']), 0)
+        ext_m = data_multi['extracted']
+        self.assertEqual(ext_m.get('age'), 70)
+        self.assertEqual(ext_m.get('gender'), 'M')
+        self.assertEqual(ext_m.get('diabetes'), 1)
+        self.assertEqual(ext_m.get('hypertension'), 1)
+        self.assertEqual(ext_m.get('eating'), 2)
+        self.assertEqual(ext_m.get('bathing'), 1)
+        self.assertEqual(ext_m.get('dressing'), 1)
+        self.assertEqual(ext_m.get('toileting'), 2)
+        self.assertEqual(ext_m.get('moving'), 1)
+        self.assertEqual(ext_m.get('walking'), 1)
+        self.assertEqual(ext_m.get('depression_score'), 0.0)
+        self.assertEqual(ext_m.get('hearing_impairment'), 1)
+        self.assertEqual(ext_m.get('medication_count'), 2)
+        self.assertEqual(ext_m.get('pain_present'), 1)
+        self.assertEqual(ext_m.get('pain_location'), 'Back')
+
         # 3. Assessment prediction auto-saves and appears in user assessment history
         pred_res = self.app.post('/api/predict', json={
             'user_id': 1,

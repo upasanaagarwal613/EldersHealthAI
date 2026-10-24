@@ -704,13 +704,14 @@ def audio_extract_form():
         data = request.get_json() or {}
         transcript = data.get("transcript", "").strip()
         lang_hint = data.get("language", "hi-IN")
+        current_state = data.get("current_state", {})
         if not transcript:
             return jsonify({
                 "success": False,
                 "error": "No transcript provided to analyze."
             }), 400
 
-        result = nlp.extract_clinical_entities_from_text(transcript, lang_hint=lang_hint)
+        result = nlp.extract_clinical_entities_from_text(transcript, lang_hint=lang_hint, prior_state=current_state)
         return jsonify(result)
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400

@@ -4461,8 +4461,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const oldNorm = norm(existing);
       const newNorm = norm(incoming);
       if (!newNorm) return existing;
-      if (oldNorm === newNorm || oldNorm.includes(newNorm)) return existing;
-      if (newNorm.includes(oldNorm)) return incoming;
+      if (oldNorm === newNorm || oldNorm.endsWith(newNorm)) return existing;
+      if (newNorm.startsWith(oldNorm)) return incoming;
 
       // Avoid duplicating overlapping final/interim chunks at the join boundary.
       const oldWords = existing.split(" ");
@@ -4519,7 +4519,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (statusText) statusText.innerText = selectedLang === "hi-IN" ? "Aap chup hue, jankari process ho rahi hai..." : "Speech paused. Processing voice...";
           try { recognition.stop(); } catch (_) {}
         }
-      }, 1900); // 1.9s of natural pause triggers auto-stop & instant auto-fill
+      }, 3500); // 3.5s of natural pause allows multi-clause speech without premature cut-off
     }
 
     // Web Speech API
@@ -4627,11 +4627,13 @@ document.addEventListener("DOMContentLoaded", () => {
       chip.addEventListener("click", () => {
         const phrase = chip.getAttribute("data-phrase");
         if (!phrase) return;
-        if (transcriptBox) transcriptBox.value = phrase;
-        assessmentTranscript = phrase;
+        const existing = transcriptBox ? transcriptBox.value.trim() : "";
+        const combined = existing ? appendTranscriptOnce(existing, phrase) : phrase;
+        if (transcriptBox) transcriptBox.value = combined;
+        assessmentTranscript = combined;
         saveAssessmentDraft();
         if (statusText) statusText.innerText = "Preset selected. Extracting and filling form...";
-        processTranscriptWithNLP(phrase);
+        processTranscriptWithNLP(combined);
         showToast("Voice preset applied! Extracting health details...", "info");
       });
     });
@@ -4722,7 +4724,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const res = await fetch("/api/audio/extract-form", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ transcript: text, language: selectedLang })
+          body: JSON.stringify({ transcript: text, language: selectedLang, current_state: state })
         });
         const json = await res.json();
         if (json.success) {
@@ -4966,8 +4968,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (result.checklist) {
         currentChecklist = result.checklist;
         currentInquiries = result.inquiries || [];
-        renderChecklistGrid(result.checklist, currentInquiries);
       }
+      updateChecklistFromCurrentState();
 
       // Voice Speech Bubble & Missing Fields UI
       const voiceText = selectedLang === "hi-IN" ? feedback.hindi : feedback.english;
@@ -4978,8 +4980,22 @@ document.addEventListener("DOMContentLoaded", () => {
         assistantText.innerText = voiceText;
         if (missingWrap) {
           missingWrap.innerHTML = "";
-          if (missing_fields && missing_fields.length > 0) {
-            missing_fields.forEach(f => {
+          const providedSet = new Set(state._providedFields || []);
+          if (state.age !== null && state.age !== undefined && state.age !== "") providedSet.add("age");
+          if (state.gender) providedSet.add("gender");
+          ["eating", "bathing", "dressing", "toileting", "moving", "walking"].forEach(d => {
+            if (state[d] !== null && state[d] !== undefined && Number.isFinite(Number(state[d]))) providedSet.add(d);
+          });
+          if (state.medication_count !== null && state.medication_count !== undefined && state.medication_count !== "") providedSet.add("medication_count");
+          if (state.depression_score !== null && state.depression_score !== undefined && state.depression_score !== "") providedSet.add("depression_score");
+          if (state.hearing_impairment !== null && state.hearing_impairment !== undefined && state.hearing_impairment !== "") providedSet.add("hearing_impairment");
+          if (state.pain_present !== null && state.pain_present !== undefined) providedSet.add("pain_present");
+          if (diseaseStatusProvided || state.chronic_conditions_none || ["diabetes", "hypertension", "heart_disease", "arthritis", "stroke", "respiratory_disease", "kidney_disease", "other_chronic_condition"].some(k => Number(state[k]) === 1)) {
+            providedSet.add("diseases");
+          }
+          const actualMissing = REQUIRED_ASSESSMENT_FIELDS.filter(f => !providedSet.has(f));
+          if (actualMissing.length > 0) {
+            actualMissing.forEach(f => {
               const pill = document.createElement("span");
               pill.className = "missing-pill";
               pill.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Missing: ${f.replace('_', ' ')}`;
@@ -4989,8 +5005,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
+      const allReady = (btnPredict && !btnPredict.disabled);
       if (statusText) {
-        statusText.innerText = is_ready_for_assessment
+        statusText.innerText = (is_ready_for_assessment || allReady)
           ? "Form auto-filled! Click 'Run Final Assessment' below."
           : "Details filled! Please answer remaining questions.";
       }
