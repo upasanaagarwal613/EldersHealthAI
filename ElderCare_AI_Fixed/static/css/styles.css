@@ -38,38 +38,49 @@
   --radius-full: 9999px;
 
   --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Fraunces', 'Outfit', Georgia, serif;
+  --font-sans-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-smooth: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   --header-h: 76px;
 }
 
-/* Light Theme Variables */
+/* Light Theme Variables (Calming Sage & Deep Forest Green - "Elderly" & "VitalHealth") */
 body.theme-light {
-  --bg-primary: #f4f7fb;
+  --bg-primary: #edf3ee;
   --bg-secondary: #ffffff;
-  --bg-card: rgba(255, 255, 255, 0.95);
+  --bg-card: #ffffff;
   --bg-card-hover: #ffffff;
-  --bg-input: #f1f5f9;
-  --border-color: rgba(203, 213, 225, 0.85);
-  --border-active: #0d9488;
+  --bg-input: #f4f8f4;
+  --border-color: rgba(30, 56, 43, 0.12);
+  --border-active: #1e382b;
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  --forest-dark: #1e382b;
+  --forest-mid: #284c37;
+  --forest-leaf: #355f46;
+  --sage-accent: #4d8262;
+  --sage-light: #e6efe8;
+  --sage-badge: #d8e8dc;
+  --cream-card: #faf8f3;
+  --cream-accent: #f3efe5;
 
-  --emerald: #0d9488;
-  --emerald-glow: rgba(13, 148, 136, 0.2);
-  --teal: #0284c7;
-  --indigo: #4f46e5;
-  --amber: #d97706;
-  --amber-glow: rgba(217, 119, 6, 0.2);
-  --rose: #e11d48;
-  --rose-glow: rgba(225, 29, 72, 0.2);
+  --text-primary: #15271d;
+  --text-secondary: #3b5446;
+  --text-muted: #627b6d;
 
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --shadow-md: 0 6px 20px -3px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 16px 36px -4px rgba(15, 23, 42, 0.1), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+  --emerald: #1e382b;
+  --emerald-glow: rgba(30, 56, 43, 0.2);
+  --teal: #1a6358;
+  --indigo: #3b5998;
+  --amber: #b45309;
+  --amber-glow: rgba(180, 83, 9, 0.2);
+  --rose: #be123c;
+  --rose-glow: rgba(190, 18, 60, 0.2);
+  --purple: #7e22ce;
+
+  --shadow-sm: 0 1px 4px rgba(25, 48, 35, 0.05), 0 1px 2px rgba(25, 48, 35, 0.03);
+  --shadow-md: 0 6px 20px -2px rgba(25, 48, 35, 0.07), 0 2px 6px -1px rgba(25, 48, 35, 0.04);
+  --shadow-lg: 0 16px 36px -4px rgba(25, 48, 35, 0.1), 0 4px 12px -2px rgba(25, 48, 35, 0.05);
 }
 
 /* Senior / High Contrast Accessibility Mode */
@@ -116,7 +127,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Typography Hierarchy with Outfit Font */
+/* Typography Hierarchy: Warm Editorial Serif for Headings ("Elderly.") */
 h1, h2, h3, h4, h5, h6,
 .brand-text h1,
 .auth-brand h2,
@@ -125,16 +136,24 @@ h1, h2, h3, h4, h5, h6,
 .modal-header h3,
 .dossier-patient-name,
 .card-header-text h3,
+.hero-badge-wrap h2,
+.protocols-header h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Numeric & Metric Typography: Modern Tabular Sans ("VitalHealth") */
 .stat-value,
 .stat-number,
 .telemetry-val,
 .health-score-val,
 .bmi-number,
 .adl-value,
-.hero-badge-wrap h2,
-.protocols-header h2 {
-  font-family: var(--font-display);
-  letter-spacing: -0.015em;
+.res-score-number,
+.metric-badge-value {
+  font-family: var(--font-sans-display);
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum" 1, "cv05" 1;
 }
 
 /* Custom Sleek Scrollbars */
@@ -8721,3 +8740,516 @@ body.theme-dark .voice-check-badge.status-missing:hover {
 .field-just-updated {
   animation: green-pulse-once 0.8s ease-out;
 }
+
+/* ==========================================================================
+   REFERENCE-INSPIRED PREMIUM UI REDESIGN:
+   - "Elderly." (Image 2) Editorial Deep Forest Green & Cream Warmth
+   - "VitalHealth" (Image 3 & 4) Crisp Clinical Dashboard & Pill Navigation
+   - "HealthCare" (Image 1) Soothing Botanical Sage Palette & Rounded Cards
+   - "Health Statistics" (Image 5) Modern Biometric Vitals Tiles
+   ========================================================================== */
+
+/* 1. Global Light Theme Overrides (Warm Calming Sage & Deep Forest) */
+body.theme-light {
+  --bg-primary: #edf3ee;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #ffffff;
+  --bg-input: #f4f8f4;
+  --border-color: rgba(30, 56, 43, 0.11);
+  --border-active: #1e382b;
+
+  --forest-dark: #1e382b;
+  --forest-mid: #284c37;
+  --forest-leaf: #355f46;
+  --sage-accent: #4d8262;
+  --sage-light: #e6efe8;
+  --sage-badge: #d8e8dc;
+  --cream-card: #faf8f3;
+  --cream-accent: #f3efe5;
+
+  --text-primary: #15271d;
+  --text-secondary: #3b5446;
+  --text-muted: #627b6d;
+
+  --emerald: #1e382b;
+  --emerald-glow: rgba(30, 56, 43, 0.2);
+  --teal: #1a6358;
+  --indigo: #3b5998;
+  --amber: #b45309;
+  --amber-glow: rgba(180, 83, 9, 0.2);
+  --rose: #be123c;
+  --rose-glow: rgba(190, 18, 60, 0.2);
+  --purple: #7e22ce;
+
+  --shadow-sm: 0 1px 4px rgba(25, 48, 35, 0.05), 0 1px 2px rgba(25, 48, 35, 0.03);
+  --shadow-md: 0 6px 20px -2px rgba(25, 48, 35, 0.07), 0 2px 6px -1px rgba(25, 48, 35, 0.04);
+  --shadow-lg: 0 16px 36px -4px rgba(25, 48, 35, 0.1), 0 4px 12px -2px rgba(25, 48, 35, 0.05);
+
+  --font-display: 'Fraunces', 'Outfit', Georgia, serif;
+  --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  background-color: #edf3ee;
+  color: #15271d;
+}
+
+/* Subtle organic ambient gradient for background */
+body.theme-light::before {
+  background:
+    radial-gradient(1100px 520px at 4% 0%, rgba(30, 56, 43, 0.08), transparent 60%),
+    radial-gradient(900px 450px at 96% 2%, rgba(77, 130, 98, 0.07), transparent 55%),
+    radial-gradient(750px 380px at 65% 100%, rgba(53, 95, 70, 0.06), transparent 55%);
+}
+
+/* 2. Top Application Bar (VitalHealth & Elderly Inspired) */
+body.theme-light .app-header {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1.5px solid rgba(30, 56, 43, 0.1);
+  box-shadow: 0 4px 20px -2px rgba(25, 48, 35, 0.06);
+}
+
+body.theme-light .brand-logo {
+  background: linear-gradient(135deg, #1e382b 0%, #2e5940 100%);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(30, 56, 43, 0.25);
+  color: #ffffff;
+}
+
+body.theme-light .brand-text h1 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1e382b;
+}
+
+body.theme-light .brand-accent {
+  background: linear-gradient(135deg, #2d5a3f, #4d8262);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-family: var(--font-sans-display, 'Outfit', sans-serif);
+  font-weight: 800;
+}
+
+body.theme-light .brand-subtitle {
+  color: #4a6755;
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+
+/* Nav Tabs Pill Switcher (VitalHealth Image 3 & 4) */
+body.theme-light .nav-tabs {
+  background: #e4eee7;
+  border: 1px solid rgba(30, 56, 43, 0.12);
+  border-radius: 9999px;
+  padding: 4px;
+  gap: 3px;
+}
+
+body.theme-light .nav-tab {
+  color: #3b5446;
+  border-radius: 9999px;
+  font-weight: 600;
+  padding: 8px 18px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.theme-light .nav-tab:hover {
+  color: #15271d;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+body.theme-light .nav-tab.active {
+  background: #1e382b;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(30, 56, 43, 0.25);
+  font-weight: 700;
+}
+
+body.theme-light .control-btn {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.14);
+  color: #1e382b;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(25, 48, 35, 0.04);
+}
+
+body.theme-light .control-btn:hover {
+  background: #f4f8f4;
+  border-color: #1e382b;
+  color: #15271d;
+}
+
+body.theme-light .emergency-sos-header-btn {
+  background: #fff1f2;
+  border: 1.5px solid #fecdd3;
+  color: #be123c !important;
+}
+
+body.theme-light .emergency-sos-header-btn:hover {
+  background: #be123c;
+  color: #ffffff !important;
+  border-color: #be123c;
+  box-shadow: 0 4px 16px rgba(190, 18, 60, 0.35);
+}
+
+/* 3. Cards & Panels (Image 2 "Elderly." & Image 1 "HealthCare") */
+body.theme-light .glass-panel,
+body.theme-light .form-card {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.1);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px -2px rgba(25, 48, 35, 0.06), 0 1px 3px rgba(25, 48, 35, 0.03);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.theme-light .glass-panel:hover,
+body.theme-light .form-card:hover {
+  border-color: rgba(30, 56, 43, 0.25);
+  box-shadow: 0 12px 32px -4px rgba(25, 48, 35, 0.09), 0 0 0 1px rgba(30, 56, 43, 0.05);
+  transform: translateY(-2px);
+}
+
+body.theme-light .card-header .card-icon {
+  background: #e6efe8;
+  color: #1e382b;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(30, 56, 43, 0.08);
+}
+
+body.theme-light .card-header-text h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1e382b;
+  letter-spacing: -0.015em;
+}
+
+body.theme-light .card-header-text p {
+  color: #557262;
+  font-size: 0.86rem;
+}
+
+/* 4. AI Voice Assistant Pod */
+body.theme-light .voice-assistant-hero {
+  background: linear-gradient(180deg, #ffffff 0%, #f6faf7 100%);
+  border: 1.5px solid rgba(30, 56, 43, 0.13);
+  border-radius: 22px;
+  box-shadow: 0 6px 24px -3px rgba(25, 48, 35, 0.07);
+}
+
+body.theme-light .voice-mic-badge {
+  background: linear-gradient(135deg, #1e382b 0%, #2e5940 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(30, 56, 43, 0.3);
+}
+
+body.theme-light .voice-transcript-box {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.14);
+  border-radius: 14px;
+  color: #15271d;
+  font-size: 0.95rem;
+}
+
+body.theme-light .voice-transcript-box:focus {
+  border-color: #1e382b;
+  box-shadow: 0 0 0 3px rgba(30, 56, 43, 0.12);
+}
+
+body.theme-light .btn-voice-preset-chip {
+  background: #eaf2ec;
+  border: 1px solid rgba(30, 56, 43, 0.18);
+  color: #1e382b;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 6px 14px;
+}
+
+body.theme-light .btn-voice-preset-chip:hover {
+  background: #1e382b;
+  border-color: #1e382b;
+  color: #ffffff;
+  box-shadow: 0 3px 12px rgba(30, 56, 43, 0.25);
+  transform: translateY(-1px);
+}
+
+body.theme-light .btn-voice-preset-chip i {
+  color: #355f46;
+}
+
+body.theme-light .btn-voice-preset-chip:hover i {
+  color: #8fb89e;
+}
+
+/* Checklist Badges */
+body.theme-light .voice-check-badge.status-provided {
+  background: #eaf4ed;
+  border: 1px solid #a3ccaf;
+  color: #1b4d2e;
+  font-weight: 600;
+}
+
+body.theme-light .voice-check-badge.status-missing {
+  background: #fbf9f4;
+  border: 1px solid #ebd9c8;
+  color: #7d441f;
+}
+
+/* 5. Vitals & Biometric Inputs (Image 5 Health Statistics) */
+body.theme-light .auth-input,
+body.theme-light .assessment-number-input,
+body.theme-light .text-input {
+  background: #f4f8f4;
+  border: 1.5px solid rgba(30, 56, 43, 0.14);
+  color: #15271d;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+body.theme-light .auth-input:focus,
+body.theme-light .assessment-number-input:focus,
+body.theme-light .text-input:focus {
+  background: #ffffff;
+  border-color: #1e382b;
+  box-shadow: 0 0 0 3px rgba(30, 56, 43, 0.14);
+  color: #15271d;
+}
+
+body.theme-light .value-badge {
+  background: #f4f8f4;
+  border: 1px solid rgba(30, 56, 43, 0.15);
+  color: #557262;
+  border-radius: 8px;
+}
+
+body.theme-light .value-badge.badge-provided {
+  background: #1e382b !important;
+  color: #ffffff !important;
+  border-color: #1e382b !important;
+  box-shadow: 0 2px 8px rgba(30, 56, 43, 0.3) !important;
+}
+
+body.theme-light .segmented-control {
+  background: #e7f0e9;
+  border: 1px solid rgba(30, 56, 43, 0.14);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+body.theme-light .segmented-control label {
+  border-radius: 10px;
+  color: #3b5446;
+  font-weight: 600;
+}
+
+body.theme-light .segmented-control input:checked + label {
+  background: #1e382b;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(30, 56, 43, 0.22);
+}
+
+/* 6. ADL Cards & Katz Binary Buttons (Independent / Dependent) */
+body.theme-light .adl-item-card {
+  background: #fafcfb;
+  border: 1.5px solid rgba(30, 56, 43, 0.11);
+  border-radius: 16px;
+  transition: all 0.25s ease;
+}
+
+body.theme-light .adl-item-card:hover {
+  background: #ffffff;
+  border-color: rgba(30, 56, 43, 0.25);
+  box-shadow: 0 6px 18px rgba(30, 56, 43, 0.06);
+}
+
+body.theme-light .adl-btn {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.16);
+  color: #2e4a39;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 14px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.theme-light .adl-btn:hover {
+  background: #edf5ef;
+  border-color: #1e382b;
+  color: #1e382b;
+}
+
+body.theme-light .adl-btn[data-score="0"].active {
+  background: linear-gradient(135deg, #1e382b 0%, #2e5940 100%) !important;
+  color: #ffffff !important;
+  border-color: #1e382b !important;
+  box-shadow: 0 4px 14px rgba(30, 56, 43, 0.3) !important;
+}
+
+body.theme-light .adl-btn[data-score="1"].active {
+  background: linear-gradient(135deg, #991b1b 0%, #b91c1c 100%) !important;
+  color: #ffffff !important;
+  border-color: #991b1b !important;
+  box-shadow: 0 4px 14px rgba(153, 27, 27, 0.3) !important;
+}
+
+body.theme-light .adl-item-card.field-provided-wrap {
+  border-color: #1e382b !important;
+  background: #f4faf6 !important;
+  box-shadow: 0 2px 12px rgba(30, 56, 43, 0.1) !important;
+}
+
+body.theme-light .adl-item-card.field-provided-wrap .adl-header .adl-title {
+  color: #1e382b !important;
+  font-weight: 700;
+}
+
+/* Comorbidities Checkbox Cards */
+body.theme-light .checkbox-card {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.12);
+  border-radius: 14px;
+  transition: all 0.2s ease;
+}
+
+body.theme-light .checkbox-card:hover {
+  border-color: rgba(30, 56, 43, 0.3);
+  background: #f7faf8;
+}
+
+body.theme-light .checkbox-card:has(input:checked),
+body.theme-light .checkbox-card.active,
+body.theme-light .checkbox-card.field-provided-wrap {
+  background: #e7f2ea !important;
+  border-color: #1e382b !important;
+  box-shadow: 0 3px 12px rgba(30, 56, 43, 0.14) !important;
+}
+
+body.theme-light .checkbox-card:has(input:checked) .checkbox-content,
+body.theme-light .checkbox-card.active .checkbox-content {
+  color: #15271d !important;
+  font-weight: 700;
+}
+
+body.theme-light .checkbox-card:has(input:checked) i,
+body.theme-light .checkbox-card.active i {
+  color: #1e382b !important;
+}
+
+/* 7. Action Button: "Run Final Assessment" */
+body.theme-light .btn-primary-action {
+  background: linear-gradient(135deg, #1e382b 0%, #2d5a3f 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 16px 28px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  box-shadow: 0 6px 22px rgba(30, 56, 43, 0.28);
+  border: none;
+}
+
+body.theme-light .btn-primary-action:hover {
+  background: linear-gradient(135deg, #15271d 0%, #234832 100%);
+  box-shadow: 0 10px 30px rgba(30, 56, 43, 0.36);
+  transform: translateY(-2px);
+}
+
+body.theme-light #btn-predict:disabled {
+  background: #d4e0d7 !important;
+  color: #658070 !important;
+  box-shadow: none !important;
+  filter: none;
+  opacity: 0.75;
+}
+
+body.theme-light .assessment-readiness-note {
+  color: #4a6755;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+/* 8. Results Column: Clinical Assessment Report (VitalHealth Style) */
+body.theme-light .card-risk-tier {
+  background: linear-gradient(180deg, #ffffff 0%, #f6faf7 100%);
+  border: 1.5px solid rgba(30, 56, 43, 0.12);
+}
+
+body.theme-light .badge-low {
+  background: #e6f4ea;
+  color: #1b4d2e;
+  border: 1px solid #a3d9b4;
+  font-weight: 700;
+}
+
+body.theme-light .badge-mod {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  font-weight: 700;
+}
+
+body.theme-light .badge-high {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  font-weight: 700;
+}
+
+/* 9. Clinical Tables (VitalHealth Images 3 & 4) */
+body.theme-light .clinical-table {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+body.theme-light .clinical-table thead tr {
+  background: #eaf2ec;
+  border-bottom: 2px solid rgba(30, 56, 43, 0.12);
+}
+
+body.theme-light .clinical-table th {
+  color: #1e382b;
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 12px 16px;
+}
+
+body.theme-light .clinical-table td {
+  border-bottom: 1px solid #f0f5f1;
+  color: #15271d;
+  padding: 12px 16px;
+}
+
+body.theme-light .clinical-table tr:hover {
+  background: #f7faf8;
+}
+
+body.theme-light .stat-card {
+  background: #ffffff;
+  border: 1.5px solid rgba(30, 56, 43, 0.1);
+  border-radius: 18px;
+  box-shadow: 0 4px 16px rgba(25, 48, 35, 0.05);
+}
+
+body.theme-light .stat-label {
+  color: #557262;
+  font-weight: 600;
+}
+
+body.theme-light .stat-value,
+body.theme-light .stat-number {
+  color: #1e382b;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+

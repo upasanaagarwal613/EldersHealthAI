@@ -2970,8 +2970,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const values = Object.values(dims);
     const isDark = document.body.classList.contains("theme-dark");
 
-    const textColor = isDark ? "#9ca3af" : "#4b5563";
-    const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.08)";
+    const textColor = isDark ? "#a7f3d0" : "#1e382b";
+    const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(30, 56, 43, 0.12)";
+    const chartColor = isDark ? "#10b981" : "#1e382b";
+    const fillColor = isDark ? "rgba(16, 185, 129, 0.25)" : "rgba(30, 56, 43, 0.15)";
 
     if (radarChartInstance) {
       radarChartInstance.destroy();
@@ -2984,12 +2986,12 @@ document.addEventListener("DOMContentLoaded", () => {
         datasets: [{
           label: "Capacity Index (0-100)",
           data: values,
-          backgroundColor: "rgba(16, 185, 129, 0.25)",
-          borderColor: "#10b981",
-          pointBackgroundColor: "#10b981",
+          backgroundColor: fillColor,
+          borderColor: chartColor,
+          pointBackgroundColor: chartColor,
           pointBorderColor: "#ffffff",
           pointHoverBackgroundColor: "#ffffff",
-          pointHoverBorderColor: "#10b981",
+          pointHoverBorderColor: chartColor,
           borderWidth: 2.5
         }]
       },
