@@ -27,15 +27,15 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(status, "Independent")
         self.assertEqual(total, 12)
 
-        # 4 out of 12 = 33.33% Fully Dependent
+        # 4 out of 12 = 33.33% Dependent
         score, status, total = engine.calculate_adl(2, 2, 0, 0, 0, 0)
         self.assertAlmostEqual(score, 33.33, places=1)
-        self.assertEqual(status, "Fully Dependent")
+        self.assertEqual(status, "Dependent")
 
-        # 8 out of 12 = 66.67% Partially Dependent
+        # 8 out of 12 = 66.67% Dependent (< 70% threshold)
         score, status, total = engine.calculate_adl(2, 2, 2, 2, 0, 0)
         self.assertAlmostEqual(score, 66.67, places=1)
-        self.assertEqual(status, "Partially Dependent")
+        self.assertEqual(status, "Dependent")
 
     def test_bmi_calculation(self):
         """Test BMI calculation and clinical categories"""
@@ -56,7 +56,7 @@ class TestElderHealthPlatform(unittest.TestCase):
             'medication_count': 6
         }
         res = engine.predict(profile)
-        self.assertEqual(res['calculated_metrics']['adl_status'], 'Fully Dependent')
+        self.assertEqual(res['calculated_metrics']['adl_status'], 'Dependent')
         self.assertEqual(res['calculated_metrics']['polypharmacy_flag'], 1)
         self.assertEqual(res['predictions']['health_risk_category'], 'High')
         self.assertEqual(res['predictions']['care_requirement'], 'High-level assistance and frequent monitoring')

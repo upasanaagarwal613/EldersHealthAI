@@ -226,7 +226,9 @@ document.addEventListener("DOMContentLoaded", () => {
         card.classList.toggle("field-provided-wrap", hasVal);
       }
       document.querySelectorAll(`.adl-item-card[data-domain="${domain}"] .adl-btn`).forEach(btn => {
-        btn.classList.toggle("active", hasVal && Number(btn.dataset.score) === Number(val));
+        const btnScore = Number(btn.dataset.score);
+        const isActive = hasVal && (btnScore === 2 ? Number(val) === 2 : (Number(val) === 0 || Number(val) === 1));
+        btn.classList.toggle("active", isActive);
       });
     });
     const map = { "comorb-diabetes":"diabetes", "comorb-hypertension":"hypertension", "comorb-heart":"heart_disease", "comorb-arthritis":"arthritis", "comorb-stroke":"stroke", "comorb-respiratory":"respiratory_disease", "comorb-kidney":"kidney_disease", "comorb-other":"other_chronic_condition" };
@@ -2210,7 +2212,7 @@ document.addEventListener("DOMContentLoaded", () => {
         (inp.adl_toileting ?? 2) + (inp.adl_moving ?? 2) + (inp.adl_walking ?? 2)
       ) : 12;
 
-      const adlStatus = katzTotal <= 6 ? "Fully Dependent" : katzTotal <= 10 ? "Partially Dependent" : "Independent";
+      const adlStatus = ((katzTotal / 12) * 100 >= 70) ? "Independent" : "Dependent";
 
       // Render Hero Profile
       let html = `
@@ -2385,8 +2387,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderAdlDomainCard(title, score, icon) {
     const sc = score !== undefined && score !== null ? parseInt(score) : 2;
-    const label = sc === 2 ? "Independent (2)" : sc === 1 ? "Needs Help (1)" : "Fully Dependent (0)";
-    const colorClass = sc === 2 ? "score-2 text-emerald" : sc === 1 ? "score-1 text-amber" : "score-0 text-rose";
+    const label = sc === 2 ? "Independent" : "Dependent";
+    const colorClass = sc === 2 ? "score-2 text-emerald" : "score-0 text-rose";
     return `
       <div class="adl-dossier-card ${colorClass}">
         <i class="fa-solid ${icon}" style="font-size: 1.1rem; margin-bottom: 6px; display: block;"></i>
@@ -2698,8 +2700,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const adlPct = adlReady ? ((adlSum / 12.0) * 100).toFixed(2) : null;
     let status = "Independent";
     let statusClass = "badge-low";
-    if (adlPct < 40.0) { status = "Fully Dependent"; statusClass = "badge-high"; }
-    else if (adlPct < 70.0) { status = "Partially Dependent"; statusClass = "badge-mod"; }
+    if (adlPct < 70.0) { status = "Dependent"; statusClass = "badge-high"; }
 
     const adlVal = document.getElementById("live-adl-score");
     const adlBar = document.getElementById("live-adl-bar");
@@ -3048,7 +3049,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const card = document.querySelector(`.adl-item-card[data-domain="${d}"]`);
       if (card) {
         card.querySelectorAll(".adl-btn").forEach(b => {
-          if (parseInt(b.getAttribute("data-score")) === p[d]) b.classList.add("active");
+          const btnScore = parseInt(b.getAttribute("data-score"));
+          const isActive = btnScore === 2 ? p[d] === 2 : (p[d] === 0 || p[d] === 1);
+          if (isActive) b.classList.add("active");
           else b.classList.remove("active");
         });
       }
@@ -3214,7 +3217,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <td><strong>#${r.resident_id}</strong></td>
           <td>${r.age}y / ${r.gender} (${r.BMI} BMI)</td>
           <td><strong>${r.adl_score}%</strong></td>
-          <td><span class="badge ${r.adl_status === 'Independent' ? 'badge-low' : (r.adl_status === 'Fully Dependent' || r.adl_status === 'Dependent' ? 'badge-high' : 'badge-mod')}">${r.adl_status}</span></td>
+          <td><span class="badge ${r.adl_status === 'Independent' ? 'badge-low' : 'badge-high'}">${r.adl_status === 'Independent' ? 'Independent' : 'Dependent'}</span></td>
           <td>${r.cognition_score}</td>
           <td>${r.pain_present ? `${r.pain_level} (${r.pain_location})` : 'None'}</td>
           <td>${r.num_comorbidities} conditions</td>
@@ -3419,7 +3422,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const adlSum = state.eating + state.bathing + state.dressing + state.toileting + state.moving + state.walking;
     const adlPct = `${((adlSum / 12) * 100).toFixed(1)}%`;
-    const adlStatus = state.lastPrediction?.calculated_metrics?.adl_status || (adlSum >= 11 ? "Independent" : (adlSum >= 5 ? "Partially Dependent" : "Fully Dependent"));
+    const rawStatus = state.lastPrediction?.calculated_metrics?.adl_status;
+    const adlStatus = rawStatus === "Independent" ? "Independent" : (rawStatus ? "Dependent" : (adlSum >= 9 ? "Independent" : "Dependent"));
     const painText = state.pain_present ? `Level ${state.pain_level}/10 (${state.pain_location})` : "No Pain Reported";
 
     const cp = state.lastPrediction?.care_plan || {};
@@ -3545,10 +3549,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const adlRowsHtml = adlDomains.map(d => {
       const scoreBadge = d.score === 2
         ? `<span class="badge-adl-table badge-independent"><i class="fa-solid fa-circle-check"></i> Score 2/2 (Independent)</span>`
-        : d.score === 1
-        ? `<span class="badge-adl-table badge-assisted"><i class="fa-solid fa-hand-holding-hand"></i> Score 1/2 (Partially Dependent)</span>`
-        : `<span class="badge-adl-table badge-dependent"><i class="fa-solid fa-triangle-exclamation"></i> Score 0/2 (Fully Dependent)</span>`;
-      const statusText = d.score === 2 ? "Independent" : (d.score === 1 ? "Partially Dependent" : "Fully Dependent");
+        : `<span class="badge-adl-table badge-dependent"><i class="fa-solid fa-triangle-exclamation"></i> Score 0/2 (Dependent)</span>`;
+      const statusText = d.score === 2 ? "Independent" : "Dependent";
       return `
         <tr>
           <td><i class="fa-solid ${d.icon} text-teal" style="margin-right: 6px;"></i><strong>${d.name}</strong></td>
@@ -3650,7 +3652,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <tr style="border-bottom: 1px solid #e2e8f0;">
           <td style="padding: 4px;"><strong>${d.name}</strong></td>
           <td style="padding: 4px;">${d.score}/2</td>
-          <td style="padding: 4px;">${d.score === 2 ? 'Independent' : (d.score === 1 ? 'Partially Dependent' : 'Fully Dependent')}</td>
+          <td style="padding: 4px;">${d.score === 2 ? 'Independent' : 'Dependent'}</td>
           <td style="padding: 4px;">${escapeHtml(d.desc)}</td>
         </tr>
       `).join("");
@@ -4816,7 +4818,9 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => card.classList.remove("field-just-updated"), 900);
             const btns = card.querySelectorAll(".adl-btn");
             btns.forEach(b => {
-              if (parseInt(b.getAttribute("data-score")) === score) {
+              const btnScore = parseInt(b.getAttribute("data-score"));
+              const isActive = btnScore === 2 ? score === 2 : (score === 0 || score === 1);
+              if (isActive) {
                 b.classList.add("active");
               } else {
                 b.classList.remove("active");

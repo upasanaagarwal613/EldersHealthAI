@@ -98,10 +98,8 @@ class ElderHealthEngine:
         
         if adl_score >= 70.0:
             adl_status = "Independent"
-        elif adl_score >= 40.0:
-            adl_status = "Partially Dependent"
         else:
-            adl_status = "Fully Dependent"
+            adl_status = "Dependent"
             
         return adl_score, adl_status, adl_sum
 
@@ -174,15 +172,15 @@ class ElderHealthEngine:
         # Encoding for ML model with backwards-compatible alias support
         gender_enc = self.encoders.get('gender', {'F': 0, 'M': 1}).get(gender, 0)
         adl_enc_dict = self.encoders.get('adl_status', {'Fully Dependent': 0, 'Independent': 1, 'Partially Dependent': 2})
-        adl_status_enc = adl_enc_dict.get(
-            adl_status,
-            adl_enc_dict.get(
-                'Fully Dependent' if adl_status == 'Dependent' else (
-                    'Partially Dependent' if adl_status in ('Needs Assistance', 'Partial Dependent') else adl_status
-                ),
+        if adl_status == 'Independent':
+            adl_status_enc = adl_enc_dict.get('Independent', 1)
+        elif adl_status == 'Dependent':
+            adl_status_enc = adl_enc_dict.get('Fully Dependent', 0) if adl_score < 40.0 else adl_enc_dict.get('Partially Dependent', 2)
+        else:
+            adl_status_enc = adl_enc_dict.get(
+                adl_status,
                 0 if ("dependent" in adl_status.lower() and "part" not in adl_status.lower()) else (2 if ("part" in adl_status.lower() or "assist" in adl_status.lower()) else 1)
             )
-        )
         pain_loc_enc = self.encoders.get('pain_location', {'Back': 0, 'Knee': 1, 'Leg': 2, 'None': 3, 'Other': 4, 'Shoulder': 5}).get(pain_location, 1)
 
         feature_vector = [
@@ -534,7 +532,11 @@ class ElderHealthEngine:
             df_filtered = df_filtered[df_filtered['care_requirement_proxy'] == care_filter]
             
         if adl_filter and adl_filter != "All":
-            if adl_filter in ("Fully Dependent", "Dependent"):
+            if adl_filter == "Dependent":
+                df_filtered = df_filtered[df_filtered['adl_status'].isin(["Fully Dependent", "Partially Dependent", "Dependent"])]
+            elif adl_filter == "Independent":
+                df_filtered = df_filtered[df_filtered['adl_status'] == "Independent"]
+            elif adl_filter == "Fully Dependent":
                 df_filtered = df_filtered[df_filtered['adl_status'].isin(["Fully Dependent", "Dependent"])]
             elif adl_filter in ("Partially Dependent", "Partial Dependent", "Needs Assistance"):
                 df_filtered = df_filtered[df_filtered['adl_status'].isin(["Partially Dependent", "Partial Dependent", "Needs Assistance"])]
