@@ -1,5 +1,6 @@
 """
 Elder Health Risk & Care Requirement Machine Learning Training Pipeline
+Trained on Clinical Dataset with Binary ADL Dependencies (0: Independent, 1: Dependent)
 """
 
 import os
@@ -8,8 +9,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier, RandomForestRegressor, GradientBoostingRegressor
-from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier, RandomForestRegressor
+from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import classification_report, confusion_matrix, accuracy_score, f1_score, r2_score, mean_squared_error, mean_absolute_error
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "elder_health_data.csv")
@@ -21,53 +22,49 @@ def train_and_evaluate():
     df = pd.read_csv(DATA_PATH)
     print(f"Dataset shape: {df.shape}")
 
-    # Feature definitions
-    feature_cols = [
-        'age', 'gender', 'weight_kg', 'height_cm', 'BMI',
-        'eating', 'bathing', 'dressing', 'toileting', 'moving', 'walking',
-        'adl_score', 'adl_status', 'cognition_score', 'hearing_impairment',
-        'depression_score', 'pain_present', 'pain_level', 'pain_location',
-        'num_comorbidities', 'diabetes', 'hypertension', 'heart_disease',
-        'arthritis', 'stroke', 'respiratory_disease', 'kidney_disease',
-        'other_chronic_condition', 'medication_count', 'polypharmacy_flag',
-        'mood_score', 'health_condition_burden'
-    ]
-
-    # Preprocessing
+    # Ensure required alias columns exist
     df_clean = df.copy()
+    if 'dependency_status' in df_clean.columns and 'adl_status' not in df_clean.columns:
+        df_clean['adl_status'] = df_clean['dependency_status'].map({0: 'Independent', 1: 'Dependent'})
+    if 'health_score' in df_clean.columns and 'health_status_score_proxy' not in df_clean.columns:
+        df_clean['health_status_score_proxy'] = df_clean['health_score']
+    if 'health_risk_category' in df_clean.columns and 'health_risk_category_proxy' not in df_clean.columns:
+        df_clean['health_risk_category_proxy'] = df_clean['health_risk_category']
+    if 'care_requirement' in df_clean.columns and 'care_requirement_proxy' not in df_clean.columns:
+        df_clean['care_requirement_proxy'] = df_clean['care_requirement']
     
     # Label Encoders
     le_gender = LabelEncoder()
     df_clean['gender_encoded'] = le_gender.fit_transform(df_clean['gender'])
     
-    le_adl_status = LabelEncoder()
-    df_clean['adl_status_encoded'] = le_adl_status.fit_transform(df_clean['adl_status'])
-    
     le_pain_loc = LabelEncoder()
     df_clean['pain_location_encoded'] = le_pain_loc.fit_transform(df_clean['pain_location'])
     
     # Target encoders
+    target_risk_col = 'health_risk_category' if 'health_risk_category' in df_clean.columns else 'health_risk_category_proxy'
+    target_care_col = 'care_requirement' if 'care_requirement' in df_clean.columns else 'care_requirement_proxy'
+    target_score_col = 'health_score' if 'health_score' in df_clean.columns else 'health_status_score_proxy'
+
     le_risk = LabelEncoder()
-    df_clean['risk_encoded'] = le_risk.fit_transform(df_clean['health_risk_category_proxy'])
+    df_clean['risk_encoded'] = le_risk.fit_transform(df_clean[target_risk_col])
     
     le_care = LabelEncoder()
-    df_clean['care_encoded'] = le_care.fit_transform(df_clean['care_requirement_proxy'])
+    df_clean['care_encoded'] = le_care.fit_transform(df_clean[target_care_col])
     
     encoded_features = [
         'age', 'gender_encoded', 'weight_kg', 'height_cm', 'BMI',
         'eating', 'bathing', 'dressing', 'toileting', 'moving', 'walking',
-        'adl_score', 'adl_status_encoded', 'cognition_score', 'hearing_impairment',
-        'depression_score', 'pain_present', 'pain_level', 'pain_location_encoded',
+        'num_dependent_activities', 'adl_score', 'dependency_status',
+        'hearing_impairment', 'depression_score', 'pain_present', 'pain_level', 'pain_location_encoded',
         'num_comorbidities', 'diabetes', 'hypertension', 'heart_disease',
         'arthritis', 'stroke', 'respiratory_disease', 'kidney_disease',
-        'other_chronic_condition', 'medication_count', 'polypharmacy_flag',
-        'mood_score', 'health_condition_burden'
+        'other_chronic_condition', 'medication_count', 'polypharmacy_flag'
     ]
 
     X = df_clean[encoded_features]
     y_risk = df_clean['risk_encoded']
     y_care = df_clean['care_encoded']
-    y_score = df_clean['health_status_score_proxy']
+    y_score = df_clean[target_score_col]
 
     # Train / Test split
     X_train, X_test, y_risk_train, y_risk_test, y_care_train, y_care_test, y_score_train, y_score_test = train_test_split(
@@ -129,7 +126,6 @@ def train_and_evaluate():
     # Save Encoders
     encoders = {
         "gender": {val: int(idx) for idx, val in enumerate(le_gender.classes_)},
-        "adl_status": {val: int(idx) for idx, val in enumerate(le_adl_status.classes_)},
         "pain_location": {val: int(idx) for idx, val in enumerate(le_pain_loc.classes_)},
         "risk_classes": list(le_risk.classes_),
         "care_classes": list(le_care.classes_),
@@ -142,27 +138,27 @@ def train_and_evaluate():
     # Save complete evaluation metadata for dashboard
     metadata = {
         "dataset_summary": {
-            "total_records": int(len(df)),
-            "age_mean": float(df['age'].mean()),
-            "age_min": int(df['age'].min()),
-            "age_max": int(df['age'].max()),
-            "gender_distribution": df['gender'].value_counts().to_dict(),
-            "risk_distribution": df['health_risk_category_proxy'].value_counts().to_dict(),
-            "care_distribution": df['care_requirement_proxy'].value_counts().to_dict(),
-            "adl_status_distribution": df['adl_status'].value_counts().to_dict(),
-            "adl_score_mean": float(df['adl_score'].mean()),
-            "health_status_score_mean": float(df['health_status_score_proxy'].mean()),
-            "cognition_score_mean": float(df['cognition_score'].mean()),
-            "depression_score_mean": float(df['depression_score'].mean()),
+            "total_records": int(len(df_clean)),
+            "age_mean": float(df_clean['age'].mean()),
+            "age_min": int(df_clean['age'].min()),
+            "age_max": int(df_clean['age'].max()),
+            "gender_distribution": df_clean['gender'].value_counts().to_dict(),
+            "risk_distribution": df_clean[target_risk_col].value_counts().to_dict(),
+            "care_distribution": df_clean[target_care_col].value_counts().to_dict(),
+            "adl_status_distribution": df_clean['adl_status'].value_counts().to_dict() if 'adl_status' in df_clean.columns else {},
+            "dependency_status_distribution": df_clean['dependency_status'].value_counts().to_dict(),
+            "adl_score_mean": float(df_clean['adl_score'].mean()),
+            "health_status_score_mean": float(df_clean[target_score_col].mean()),
+            "depression_score_mean": float(df_clean['depression_score'].mean()),
             "comorbidities_distribution": {
-                "diabetes": int(df['diabetes'].sum()),
-                "hypertension": int(df['hypertension'].sum()),
-                "heart_disease": int(df['heart_disease'].sum()),
-                "arthritis": int(df['arthritis'].sum()),
-                "stroke": int(df['stroke'].sum()),
-                "respiratory_disease": int(df['respiratory_disease'].sum()),
-                "kidney_disease": int(df['kidney_disease'].sum()),
-                "other_chronic_condition": int(df['other_chronic_condition'].sum())
+                "diabetes": int(df_clean['diabetes'].sum()),
+                "hypertension": int(df_clean['hypertension'].sum()),
+                "heart_disease": int(df_clean['heart_disease'].sum()),
+                "arthritis": int(df_clean['arthritis'].sum()),
+                "stroke": int(df_clean['stroke'].sum()),
+                "respiratory_disease": int(df_clean['respiratory_disease'].sum()),
+                "kidney_disease": int(df_clean['kidney_disease'].sum()),
+                "other_chronic_condition": int(df_clean['other_chronic_condition'].sum())
             }
         },
         "model_performance": {

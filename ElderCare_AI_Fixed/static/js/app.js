@@ -227,7 +227,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       document.querySelectorAll(`.adl-item-card[data-domain="${domain}"] .adl-btn`).forEach(btn => {
         const btnScore = Number(btn.dataset.score);
-        const isActive = hasVal && (btnScore === 2 ? Number(val) === 2 : (Number(val) === 0 || Number(val) === 1));
+        const isDep = (Number(val) === 1 || String(val).toLowerCase() === "dependent");
+        const isActive = hasVal && (btnScore === 1 ? isDep : !isDep);
         btn.classList.toggle("active", isActive);
       });
     });
@@ -2696,11 +2697,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // 2. ADL Calculation — show no score until all six domains are answered.
     const adlKeys = ["eating", "bathing", "dressing", "toileting", "moving", "walking"];
     const adlReady = adlKeys.every(k => state[k] !== null && state[k] !== undefined && Number.isFinite(Number(state[k])));
-    const adlSum = adlReady ? adlKeys.reduce((sum, k) => sum + Number(state[k]), 0) : 0;
-    const adlPct = adlReady ? ((adlSum / 12.0) * 100).toFixed(2) : null;
-    let status = "Independent";
-    let statusClass = "badge-low";
-    if (adlPct < 70.0) { status = "Dependent"; statusClass = "badge-high"; }
+    const numDependent = adlReady ? adlKeys.reduce((sum, k) => sum + (Number(state[k]) === 1 ? 1 : 0), 0) : 0;
+    const adlPct = adlReady ? (((6 - numDependent) / 6.0) * 100).toFixed(1) : null;
+    let status = numDependent === 0 ? "Independent" : "Dependent";
+    let statusClass = status === "Independent" ? "badge-low" : "badge-high";
 
     const adlVal = document.getElementById("live-adl-score");
     const adlBar = document.getElementById("live-adl-bar");
@@ -3050,7 +3050,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (card) {
         card.querySelectorAll(".adl-btn").forEach(b => {
           const btnScore = parseInt(b.getAttribute("data-score"));
-          const isActive = btnScore === 2 ? p[d] === 2 : (p[d] === 0 || p[d] === 1);
+          const isDep = (p[d] === 1 || String(p[d]).toLowerCase() === "dependent");
+          const isActive = (btnScore === 1 ? isDep : !isDep);
           if (isActive) b.classList.add("active");
           else b.classList.remove("active");
         });
@@ -3420,10 +3421,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const bmiCategory = bmiVal < 18.5 ? "Underweight" : (bmiVal <= 24.9 ? "Normal weight" : (bmiVal <= 29.9 ? "Overweight" : "Obese"));
     const bmiText = `${bmiVal} (${bmiCategory})`;
 
-    const adlSum = state.eating + state.bathing + state.dressing + state.toileting + state.moving + state.walking;
-    const adlPct = `${((adlSum / 12) * 100).toFixed(1)}%`;
+    const numDependent = [state.eating, state.bathing, state.dressing, state.toileting, state.moving, state.walking].reduce((s, v) => s + (Number(v) === 1 ? 1 : 0), 0);
+    const adlPct = state.lastPrediction?.calculated_metrics?.adl_score ? `${state.lastPrediction.calculated_metrics.adl_score}%` : `${(((6 - numDependent) / 6.0) * 100).toFixed(1)}%`;
     const rawStatus = state.lastPrediction?.calculated_metrics?.adl_status;
-    const adlStatus = rawStatus === "Independent" ? "Independent" : (rawStatus ? "Dependent" : (adlSum >= 9 ? "Independent" : "Dependent"));
+    const adlStatus = rawStatus === "Independent" ? "Independent" : (rawStatus ? "Dependent" : (numDependent === 0 ? "Independent" : "Dependent"));
     const painText = state.pain_present ? `Level ${state.pain_level}/10 (${state.pain_location})` : "No Pain Reported";
 
     const cp = state.lastPrediction?.care_plan || {};
@@ -3500,57 +3501,46 @@ document.addEventListener("DOMContentLoaded", () => {
         name: "Eating & Nutrition",
         icon: "fa-utensils",
         score: state.eating,
-        desc: state.eating === 2 ? "Self-feeds independently; maintains regular nutritional intake." :
-              state.eating === 1 ? "Requires meal setup, meat cutting, or adaptive dining utensils." :
-              "Total feeding assistance required; evaluate dysphagia risk."
+        desc: Number(state.eating) === 1 ? "Caregiver assistance required for meal preparation, feeding, and nutrition support." : "Self-feeds independently; maintains regular nutritional intake."
       },
       {
         name: "Bathing & Personal Hygiene",
         icon: "fa-shower",
         score: state.bathing,
-        desc: state.bathing === 2 ? "Bathes entirely independently; safe in shower/bath." :
-              state.bathing === 1 ? "Assistance with back, feet, or safe entry/exit into tub." :
-              "Total assist with bed bath or shower chair; high slip precaution."
+        desc: Number(state.bathing) === 1 ? "Assistance required for bathing, personal hygiene, and safety precautions." : "Bathes entirely independently; safe in shower/bath."
       },
       {
         name: "Dressing & Grooming",
         icon: "fa-shirt",
         score: state.dressing,
-        desc: state.dressing === 2 ? "Selects attire and dresses independently including fasteners." :
-              state.dressing === 1 ? "Assistance required for footwear, socks, buttons, or zippers." :
-              "Full assistance needed for daily dressing and skin inspection."
+        desc: Number(state.dressing) === 1 ? "Assistance needed for daily clothing, footwear, and grooming support." : "Selects attire and dresses independently including fasteners."
       },
       {
         name: "Toileting & Continence",
         icon: "fa-toilet",
         score: state.toileting,
-        desc: state.toileting === 2 ? "Independent transfer and peri-care without delay." :
-              state.toileting === 1 ? "Assistance with clothing adjustment or scheduled prompts." :
-              "Incontinence management protocol; scheduled 2-hour toileting rounds."
+        desc: Number(state.toileting) === 1 ? "Assistance or monitoring required for toileting, peri-care, and continence support." : "Independent transfer and peri-care without delay."
       },
       {
         name: "Moving / Transferring",
         icon: "fa-chair",
         score: state.moving,
-        desc: state.moving === 2 ? "Independent bed-to-chair and sit-to-stand transitions." :
-              state.moving === 1 ? "Supervised transfer with transfer belt; standby assist." :
-              "Two-person transfer or mechanical hoist assist mandatory."
+        desc: Number(state.moving) === 1 ? "Assistance or physical support required for bed-to-chair transfers and posture." : "Independent bed-to-chair and sit-to-stand transitions."
       },
       {
         name: "Walking & Mobility",
         icon: "fa-person-walking",
         score: state.walking,
-        desc: state.walking === 2 ? "Steady independent ambulation indoors and outdoors." :
-              state.walking === 1 ? "Requires walker/quad cane and assistance over uneven ground." :
-              "Non-ambulatory or wheelchair assistance required for all movements."
+        desc: Number(state.walking) === 1 ? "Assistance or mobility aids required for walking and ambulation support." : "Steady independent ambulation indoors and outdoors."
       }
     ];
 
     const adlRowsHtml = adlDomains.map(d => {
-      const scoreBadge = d.score === 2
-        ? `<span class="badge-adl-table badge-independent"><i class="fa-solid fa-circle-check"></i> Score 2/2 (Independent)</span>`
-        : `<span class="badge-adl-table badge-dependent"><i class="fa-solid fa-triangle-exclamation"></i> Score 0/2 (Dependent)</span>`;
-      const statusText = d.score === 2 ? "Independent" : "Dependent";
+      const isDep = (Number(d.score) === 1 || String(d.score).toLowerCase() === "dependent");
+      const scoreBadge = !isDep
+        ? `<span class="badge-adl-table badge-independent"><i class="fa-solid fa-circle-check"></i> Independent (Self)</span>`
+        : `<span class="badge-adl-table badge-dependent"><i class="fa-solid fa-triangle-exclamation"></i> Dependent (Assisted)</span>`;
+      const statusText = isDep ? "Dependent" : "Independent";
       return `
         <tr>
           <td><i class="fa-solid ${d.icon} text-teal" style="margin-right: 6px;"></i><strong>${d.name}</strong></td>
@@ -3651,8 +3641,8 @@ document.addEventListener("DOMContentLoaded", () => {
       pAdlBody.innerHTML = adlDomains.map(d => `
         <tr style="border-bottom: 1px solid #e2e8f0;">
           <td style="padding: 4px;"><strong>${d.name}</strong></td>
-          <td style="padding: 4px;">${d.score}/2</td>
-          <td style="padding: 4px;">${d.score === 2 ? 'Independent' : 'Dependent'}</td>
+          <td style="padding: 4px;">${Number(d.score) === 1 ? 'Dependent' : 'Independent'}</td>
+          <td style="padding: 4px;">${Number(d.score) === 1 ? 'Dependent' : 'Independent'}</td>
           <td style="padding: 4px;">${escapeHtml(d.desc)}</td>
         </tr>
       `).join("");
@@ -4810,8 +4800,10 @@ document.addEventListener("DOMContentLoaded", () => {
       adlDomains.forEach(domain => {
         if (extracted[domain] !== undefined) {
           markAssessmentFieldProvided(domain);
-          const score = extracted[domain];
-          state[domain] = score;
+          const rawScore = extracted[domain];
+          const isDep = (rawScore === 1 || rawScore === "Dependent" || (rawScore === 0 && rawScore !== 2));
+          const normScore = isDep ? 1 : 0;
+          state[domain] = normScore;
           const card = document.querySelector(`.adl-item-card[data-domain="${domain}"]`);
           if (card) {
             card.classList.add("field-provided-wrap", "field-just-updated");
@@ -4819,7 +4811,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const btns = card.querySelectorAll(".adl-btn");
             btns.forEach(b => {
               const btnScore = parseInt(b.getAttribute("data-score"));
-              const isActive = btnScore === 2 ? score === 2 : (score === 0 || score === 1);
+              const isActive = (btnScore === 1 ? normScore === 1 : normScore === 0);
               if (isActive) {
                 b.classList.add("active");
               } else {

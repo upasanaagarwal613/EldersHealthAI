@@ -3,18 +3,13 @@
     "F": 0,
     "M": 1
   },
-  "adl_status": {
-    "Fully Dependent": 0,
-    "Independent": 1,
-    "Partially Dependent": 2
-  },
   "pain_location": {
     "Back": 0,
     "Knee": 1,
     "Leg": 2,
-    "Other": 3,
-    "Shoulder": 4,
-    "NaN": 5
+    "No pain": 3,
+    "Other": 4,
+    "Shoulder": 5
   },
   "risk_classes": [
     "High",
@@ -38,9 +33,9 @@
     "toileting",
     "moving",
     "walking",
+    "num_dependent_activities",
     "adl_score",
-    "adl_status_encoded",
-    "cognition_score",
+    "dependency_status",
     "hearing_impairment",
     "depression_score",
     "pain_present",
@@ -56,8 +51,6 @@
     "kidney_disease",
     "other_chronic_condition",
     "medication_count",
-    "polypharmacy_flag",
-    "mood_score",
-    "health_condition_burden"
+    "polypharmacy_flag"
   ]
 }

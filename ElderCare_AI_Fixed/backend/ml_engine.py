@@ -1,5 +1,7 @@
 """
-Elder Health Risk & Care Requirement Machine Learning & Clinical Decision Engine
+Elder Health Risk & Care Requirement Assessment AI Inference Engine
+Powered by Scikit-Learn models trained on Clinical Elder Health Dataset
+with Binary Dependency Encoding (0: Independent, 1: Dependent).
 """
 
 import os
@@ -8,7 +10,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-BASE_DIR = os.path.dirname(__file__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "artifacts")
 DATA_PATH = os.path.join(BASE_DIR, "..", "data", "elder_health_data.csv")
 
@@ -26,6 +28,15 @@ class ElderHealthEngine:
         try:
             if os.path.exists(DATA_PATH):
                 self.df_dataset = pd.read_csv(DATA_PATH)
+                # Ensure alias columns exist in memory
+                if 'dependency_status' in self.df_dataset.columns and 'adl_status' not in self.df_dataset.columns:
+                    self.df_dataset['adl_status'] = self.df_dataset['dependency_status'].map({0: 'Independent', 1: 'Dependent'})
+                if 'health_score' in self.df_dataset.columns and 'health_status_score_proxy' not in self.df_dataset.columns:
+                    self.df_dataset['health_status_score_proxy'] = self.df_dataset['health_score']
+                if 'health_risk_category' in self.df_dataset.columns and 'health_risk_category_proxy' not in self.df_dataset.columns:
+                    self.df_dataset['health_risk_category_proxy'] = self.df_dataset['health_risk_category']
+                if 'care_requirement' in self.df_dataset.columns and 'care_requirement_proxy' not in self.df_dataset.columns:
+                    self.df_dataset['care_requirement_proxy'] = self.df_dataset['care_requirement']
         except Exception as e:
             print(f"Error loading dataset: {e}")
 
@@ -68,40 +79,55 @@ class ElderHealthEngine:
             print(f"Error loading metadata: {e}")
 
     @staticmethod
-    def _parse_adl_val(val, default=2):
+    def _parse_adl_val(val, default=0):
+        """
+        Parses input into binary dependency:
+        1 = Dependent (needs help/assistance)
+        0 = Independent (can do self)
+        Supports:
+          - 1, '1', 'dependent', 'fully dependent', 'partially dependent' -> 1
+          - 0, '0', 2, '2', 'independent' -> 0
+        """
         if val is None:
             return default
         if isinstance(val, (int, float)):
-            return int(val)
+            v = int(val)
+            if v == 1:
+                return 1
+            if v == 2 or v == 0:
+                return 0
+            return 1 if v > 0 else 0
         if isinstance(val, str):
             s = val.strip().lower()
-            if "fully" in s or s == "0" or s == "dependent":
+            if "indep" in s or s == "0" or s == "2":
                 return 0
-            if "part" in s or "help" in s or "assist" in s or s == "1":
+            if "dep" in s or "help" in s or "assist" in s or s == "1":
                 return 1
-            if "indep" in s or s == "2":
-                return 2
-            try:
-                return int(float(s))
-            except ValueError:
-                return default
+            return 0
         return default
 
     def calculate_adl(self, eating, bathing, dressing, toileting, moving, walking):
         """
-        Katz / Barthel ADL scoring:
-        Each sub-item is scored 0 (Fully Dependent), 1 (Partially Dependent), 2 (Independent).
-        Sum max = 12. Score % = (sum / 12) * 100
+        ADL Scoring on Binary Dependency Model (Dataset Standard):
+        Each domain is 1 (Dependent) or 0 (Independent).
+        num_dependent_activities = sum(eating, bathing, dressing, toileting, moving, walking)
+        adl_score = round(((6 - num_dependent_activities) / 6.0) * 100, 2)
+        dependency_status = 0 if num_dependent_activities == 0 else 1
+        adl_status = 'Independent' if dependency_status == 0 else 'Dependent'
         """
-        adl_sum = int(eating) + int(bathing) + int(dressing) + int(toileting) + int(moving) + int(walking)
-        adl_score = round((adl_sum / 12.0) * 100, 2)
-        
-        if adl_score >= 70.0:
-            adl_status = "Independent"
-        else:
-            adl_status = "Dependent"
-            
-        return adl_score, adl_status, adl_sum
+        e = self._parse_adl_val(eating)
+        b = self._parse_adl_val(bathing)
+        d = self._parse_adl_val(dressing)
+        t = self._parse_adl_val(toileting)
+        m = self._parse_adl_val(moving)
+        w = self._parse_adl_val(walking)
+
+        num_dependent = e + b + d + t + m + w
+        adl_score = round(((6 - num_dependent) / 6.0) * 100, 2)
+        dependency_status = 0 if num_dependent == 0 else 1
+        adl_status = "Independent" if dependency_status == 0 else "Dependent"
+
+        return adl_score, adl_status, num_dependent
 
     def calculate_bmi(self, weight_kg, height_cm):
         try:
@@ -125,22 +151,25 @@ class ElderHealthEngine:
     def predict(self, input_data):
         """
         Takes raw elder input dictionary and produces full clinical evaluation,
-        ML risk prediction, care requirement tier, score proxy, and personalized protocols.
+        ML risk prediction, care requirement tier, score, and personalized protocols.
         """
         # 1. Extract and compute inputs
         age = float(input_data.get('age', 75))
         gender = str(input_data.get('gender', 'F')).upper()
         weight_kg = float(input_data.get('weight_kg', 60.0))
         height_cm = float(input_data.get('height_cm', 160.0))
-        
-        eating = self._parse_adl_val(input_data.get('eating', 2))
-        bathing = self._parse_adl_val(input_data.get('bathing', 2))
-        dressing = self._parse_adl_val(input_data.get('dressing', 2))
-        toileting = self._parse_adl_val(input_data.get('toileting', 2))
-        moving = self._parse_adl_val(input_data.get('moving', 1))
+
+        eating = self._parse_adl_val(input_data.get('eating', 0))
+        bathing = self._parse_adl_val(input_data.get('bathing', 0))
+        dressing = self._parse_adl_val(input_data.get('dressing', 0))
+        toileting = self._parse_adl_val(input_data.get('toileting', 0))
+        moving = self._parse_adl_val(input_data.get('moving', 0))
         walking = self._parse_adl_val(input_data.get('walking', 0))
 
-        adl_score, adl_status, adl_sum = self.calculate_adl(eating, bathing, dressing, toileting, moving, walking)
+        adl_score, adl_status, num_dependent_activities = self.calculate_adl(eating, bathing, dressing, toileting, moving, walking)
+        dependency_status = 0 if num_dependent_activities == 0 else 1
+        adl_sum = num_dependent_activities
+
         bmi, bmi_category = self.calculate_bmi(weight_kg, height_cm)
 
         cognition_score = float(input_data.get('cognition_score', 75.0))
@@ -150,7 +179,9 @@ class ElderHealthEngine:
 
         pain_present = int(input_data.get('pain_present', 1))
         pain_level = float(input_data.get('pain_level', 2.5 if pain_present else 0.0))
-        pain_location = str(input_data.get('pain_location', 'Knee' if pain_present else 'None'))
+        pain_location = str(input_data.get('pain_location', 'Knee' if pain_present else 'No pain'))
+        if not pain_present or pain_location.lower() in ('none', 'no pain', '', '0'):
+            pain_location = 'No pain'
 
         # Comorbidities
         diabetes = int(input_data.get('diabetes', 0))
@@ -169,41 +200,30 @@ class ElderHealthEngine:
         medication_count = int(input_data.get('medication_count', 3))
         polypharmacy_flag = 1 if medication_count >= 5 else 0
 
-        # Encoding for ML model with backwards-compatible alias support
+        # Encoding for ML model
         gender_enc = self.encoders.get('gender', {'F': 0, 'M': 1}).get(gender, 0)
-        adl_enc_dict = self.encoders.get('adl_status', {'Fully Dependent': 0, 'Independent': 1, 'Partially Dependent': 2})
-        if adl_status == 'Independent':
-            adl_status_enc = adl_enc_dict.get('Independent', 1)
-        elif adl_status == 'Dependent':
-            adl_status_enc = adl_enc_dict.get('Fully Dependent', 0) if adl_score < 40.0 else adl_enc_dict.get('Partially Dependent', 2)
-        else:
-            adl_status_enc = adl_enc_dict.get(
-                adl_status,
-                0 if ("dependent" in adl_status.lower() and "part" not in adl_status.lower()) else (2 if ("part" in adl_status.lower() or "assist" in adl_status.lower()) else 1)
-            )
-        pain_loc_enc = self.encoders.get('pain_location', {'Back': 0, 'Knee': 1, 'Leg': 2, 'None': 3, 'Other': 4, 'Shoulder': 5}).get(pain_location, 1)
-
-        feature_vector = [
-            age, gender_enc, weight_kg, height_cm, bmi,
-            eating, bathing, dressing, toileting, moving, walking,
-            adl_score, adl_status_enc, cognition_score, hearing_impairment,
-            depression_score, pain_present, pain_level, pain_loc_enc,
-            num_comorbidities, diabetes, hypertension, heart_disease,
-            arthritis, stroke, respiratory_disease, kidney_disease,
-            other_chronic_condition, medication_count, polypharmacy_flag,
-            mood_score, health_condition_burden
-        ]
+        pain_loc_dict = self.encoders.get('pain_location', {'Back': 0, 'Knee': 1, 'Leg': 2, 'No pain': 3, 'Other': 4, 'Shoulder': 5})
+        pain_loc_enc = pain_loc_dict.get(pain_location, pain_loc_dict.get('Other', 4))
 
         feature_cols = self.encoders.get('feature_cols', [
             'age', 'gender_encoded', 'weight_kg', 'height_cm', 'BMI',
             'eating', 'bathing', 'dressing', 'toileting', 'moving', 'walking',
-            'adl_score', 'adl_status_encoded', 'cognition_score', 'hearing_impairment',
-            'depression_score', 'pain_present', 'pain_level', 'pain_location_encoded',
+            'num_dependent_activities', 'adl_score', 'dependency_status',
+            'hearing_impairment', 'depression_score', 'pain_present', 'pain_level', 'pain_location_encoded',
             'num_comorbidities', 'diabetes', 'hypertension', 'heart_disease',
             'arthritis', 'stroke', 'respiratory_disease', 'kidney_disease',
-            'other_chronic_condition', 'medication_count', 'polypharmacy_flag',
-            'mood_score', 'health_condition_burden'
+            'other_chronic_condition', 'medication_count', 'polypharmacy_flag'
         ])
+
+        feature_vector = [
+            age, gender_enc, weight_kg, height_cm, bmi,
+            eating, bathing, dressing, toileting, moving, walking,
+            num_dependent_activities, adl_score, dependency_status,
+            hearing_impairment, depression_score, pain_present, pain_level, pain_loc_enc,
+            num_comorbidities, diabetes, hypertension, heart_disease,
+            arthritis, stroke, respiratory_disease, kidney_disease,
+            other_chronic_condition, medication_count, polypharmacy_flag
+        ]
 
         df_input = pd.DataFrame([feature_vector], columns=feature_cols)
 
@@ -221,9 +241,8 @@ class ElderHealthEngine:
         else:
             # Fallback clinical regression equation
             health_status_score = (
-                59.17 + (0.30 * adl_score) + (0.29 * cognition_score)
-                - (1.71 * depression_score) - (2.48 * pain_level)
-                - (3.86 * num_comorbidities) - (0.29 * age) + (0.33 * bmi)
+                59.17 + (0.30 * adl_score) - (1.71 * depression_score)
+                - (2.48 * pain_level) - (3.86 * num_comorbidities) - (0.29 * age) + (0.33 * bmi)
             )
         health_status_score = round(max(0.0, min(100.0, health_status_score)), 1)
 
@@ -234,14 +253,13 @@ class ElderHealthEngine:
             risk_probs_raw = self.risk_model.predict_proba(df_input)[0]
             risk_probabilities = {cls_name: round(float(prob), 4) for cls_name, prob in zip(risk_classes, risk_probs_raw)}
         else:
-            # Rule based clinical boundary fallback
             if health_status_score >= 70.0:
                 predicted_risk = "Low"
-            elif health_status_score >= 40.0:
+            elif health_status_score >= 50.0:
                 predicted_risk = "Moderate"
             else:
                 predicted_risk = "High"
-            risk_probabilities = {"Low": 0.7 if predicted_risk == "Low" else 0.15, "Moderate": 0.7 if predicted_risk == "Moderate" else 0.2, "High": 0.7 if predicted_risk == "High" else 0.1}
+            risk_probabilities = {predicted_risk: 1.0}
 
         # Care Requirement Prediction
         if self.care_model:
@@ -250,40 +268,15 @@ class ElderHealthEngine:
             care_probs_raw = self.care_model.predict_proba(df_input)[0]
             care_probabilities = {cls_name: round(float(prob), 4) for cls_name, prob in zip(care_classes, care_probs_raw)}
         else:
-            if adl_status in ("Fully Dependent", "Dependent") or predicted_risk == "High":
+            if predicted_risk == "High" or adl_score < 40.0:
                 predicted_care = "High-level assistance and frequent monitoring"
-            elif adl_status in ("Partially Dependent", "Partial Dependent", "Needs Assistance") or (adl_status == "Independent" and predicted_risk == "Moderate"):
+            elif predicted_risk == "Moderate" or adl_score < 80.0:
                 predicted_care = "Assistance with daily activities and regular monitoring"
             else:
                 predicted_care = "Basic preventive care and routine monitoring"
-            care_probabilities = {predicted_care: 0.8}
+            care_probabilities = {predicted_care: 1.0}
 
-        # Explainability & Risk Factor Attribution
-        risk_drivers, protective_factors = self.compute_explainability(
-            adl_score=adl_score,
-            adl_status=adl_status,
-            cognition_score=cognition_score,
-            depression_score=depression_score,
-            pain_level=pain_level,
-            num_comorbidities=num_comorbidities,
-            polypharmacy_flag=polypharmacy_flag,
-            moving=moving,
-            walking=walking,
-            bmi=bmi,
-            stroke=stroke,
-            heart_disease=heart_disease
-        )
-
-        # Radar chart dimensions (0-100 where 100 is best health / lowest risk)
-        risk_radar_dimensions = {
-            "ADL Functional Capacity": round(adl_score, 1),
-            "Emotional & Mood Balance": round(max(0, 100 - (depression_score * 6.67)), 1),
-            "Comorbidity Resilience": round(max(0, 100 - (num_comorbidities * 12.5)), 1),
-            "Pain Comfort Index": round(max(0, 100 - (pain_level * 10)), 1),
-            "Pharmacological Safety": round(100 if polypharmacy_flag == 0 else max(20, 100 - (medication_count * 10)), 1)
-        }
-
-        # Personalized Care Plan
+        # Personalized Clinical Care Plan
         care_plan = self.generate_care_plan(
             risk_category=predicted_risk,
             care_requirement=predicted_care,
@@ -309,79 +302,88 @@ class ElderHealthEngine:
             hearing_impairment=hearing_impairment
         )
 
+        # Standard Dataset Recommendations (Direct Clinical Protocol Matching)
+        recs_list = []
+        if eating == 1:
+            recs_list.append("Mealtime assistance and feeding support")
+        if bathing == 1:
+            recs_list.append("Assisted bathing with safety aids (shower chair, grab bars)")
+        if dressing == 1:
+            recs_list.append("Help with dressing; adaptive clothing")
+        if toileting == 1:
+            recs_list.append("Toileting assistance and scheduled bathroom visits")
+        if moving == 1 or walking == 1:
+            recs_list.append("Physiotherapy and mobility aids (walker/wheelchair, transfer assistance)")
+            recs_list.append("Fall-prevention measures and home/room safety check")
+        if pain_level >= 4.0:
+            recs_list.append("Pain assessment and management plan")
+        if depression_score >= 8.0:
+            recs_list.append("Mental-health screening, counselling and social engagement")
+        if polypharmacy_flag == 1:
+            recs_list.append("Pharmacist/doctor medication review (polypharmacy)")
+        if bmi < 18.5 or bmi >= 30.0:
+            recs_list.append("Dietitian consultation and weight management")
+        if hearing_impairment == 1:
+            recs_list.append("Audiology check and hearing-aid support")
+        if num_comorbidities >= 3:
+            recs_list.append("Regular monitoring of chronic conditions (BP, glucose, cardiac)")
+
+        if not recs_list:
+            recs_list.append("Routine health check-ups and healthy lifestyle maintenance")
+
+        recommendations_string = "; ".join(recs_list)
+
         return {
-            "calculated_metrics": {
-                "adl_score": adl_score,
-                "adl_sum": adl_sum,
-                "adl_status": adl_status,
-                "BMI": bmi,
-                "bmi_category": bmi_category,
-                "num_comorbidities": num_comorbidities,
-                "health_condition_burden": health_condition_burden,
-                "polypharmacy_flag": polypharmacy_flag,
-                "mood_score": mood_score
-            },
             "predictions": {
                 "health_risk_category": predicted_risk,
-                "health_risk_probabilities": risk_probabilities,
-                "health_status_score": health_status_score,
+                "risk_probabilities": risk_probabilities,
                 "care_requirement": predicted_care,
-                "care_requirement_probabilities": care_probabilities
+                "care_probabilities": care_probabilities,
+                "health_status_score": health_status_score,
+                "health_score": health_status_score
             },
-            "explainability": {
-                "top_risk_drivers": risk_drivers,
-                "protective_factors": protective_factors,
-                "risk_radar_dimensions": risk_radar_dimensions
+            "calculated_metrics": {
+                "adl_score": adl_score,
+                "adl_status": adl_status,
+                "dependency_status": dependency_status,
+                "num_dependent_activities": num_dependent_activities,
+                "adl_sum": num_dependent_activities,
+                "bmi": bmi,
+                "bmi_category": bmi_category,
+                "num_comorbidities": num_comorbidities,
+                "polypharmacy_flag": polypharmacy_flag
             },
-            "care_plan": care_plan
+            "recommendations": recommendations_string,
+            "care_plan": care_plan,
+            "input_echo": {
+                "age": age,
+                "gender": gender,
+                "weight_kg": weight_kg,
+                "height_cm": height_cm,
+                "eating": eating,
+                "bathing": bathing,
+                "dressing": dressing,
+                "toileting": toileting,
+                "moving": moving,
+                "walking": walking,
+                "depression_score": depression_score,
+                "hearing_impairment": hearing_impairment,
+                "pain_level": pain_level,
+                "pain_location": pain_location,
+                "medication_count": medication_count,
+                "num_comorbidities": num_comorbidities
+            }
         }
 
-    def compute_explainability(self, adl_score, adl_status, cognition_score, depression_score, pain_level, num_comorbidities, polypharmacy_flag, moving, walking, bmi, stroke, heart_disease):
-        drivers = []
-        protective = []
-
-        # ADL Mobility
-        if walking == 0 or moving == 0:
-            drivers.append({"factor": "Severe Mobility Impairment", "impact": "High", "description": "Unable to walk or transfer independently; acute fall hazard and dependency risk."})
-        elif adl_score >= 80:
-            protective.append({"factor": "High Functional Independence", "impact": "High", "description": f"ADL score of {adl_score}% reflects robust daily activity self-reliance."})
-
-        # Comorbidities
-        if num_comorbidities >= 4:
-            drivers.append({"factor": f"High Comorbidity Burden ({num_comorbidities} chronic conditions)", "impact": "High", "description": "Multiple simultaneous chronic diseases accelerate frailty and hospital readmissions."})
-        elif num_comorbidities == 0:
-            protective.append({"factor": "Zero Chronic Comorbidities", "impact": "High", "description": "No major chronic metabolic or cardiovascular diseases reported."})
-
-        # Polypharmacy
-        if polypharmacy_flag == 1:
-            drivers.append({"factor": "Polypharmacy Risk", "impact": "Medium", "description": "Taking 5+ medications increases risk of drug-drug interactions, orthostatic hypotension, and delirium."})
-        else:
-            protective.append({"factor": "Low Medication Burden", "impact": "Low", "description": "Manageable prescription count with low adverse drug event risk."})
-
-        # Pain
-        if pain_level >= 5.0:
-            drivers.append({"factor": f"Moderate-to-Severe Pain (Level {pain_level}/10)", "impact": "Medium", "description": "Elevated pain limits physical therapy engagement and disturbs sleep quality."})
-
-        # Mood
-        if depression_score >= 8.0:
-            drivers.append({"factor": "Depressive Symptoms / Low Mood", "impact": "Medium", "description": f"Depression score ({depression_score}) highlights vulnerability to social withdrawal and appetite loss."})
-
-        # Stroke / Heart
-        if stroke == 1:
-            drivers.append({"factor": "History of Stroke", "impact": "High", "description": "Prior cerebrovascular event elevates neurological vulnerability and secondary event risk."})
-        if heart_disease == 1:
-            drivers.append({"factor": "Cardiovascular Disease", "impact": "Medium", "description": "Active heart condition requires ongoing hemodynamic and fluid balance surveillance."})
-
-        # BMI
-        if bmi < 18.5:
-            drivers.append({"factor": "Geriatric Underweight / Malnutrition Risk", "impact": "Medium", "description": f"Low BMI ({bmi}) indicates potential sarcopenia and involuntary weight loss."})
-        elif bmi > 32.0:
-            drivers.append({"factor": "Class II+ Obesity", "impact": "Low", "description": f"Elevated BMI ({bmi}) contributes to joint load and cardiovascular strain."})
-
-        return drivers, protective
-
-    def generate_care_plan(self, risk_category, care_requirement, adl_score, adl_status, eating, bathing, dressing, toileting, moving, walking, cognition_score, depression_score, pain_present, pain_level, pain_location, num_comorbidities, polypharmacy_flag, stroke, heart_disease, diabetes, hypertension, hearing_impairment):
-        # 1. Monitoring frequency, Caregiver Staffing & Tier Metadata
+    def generate_care_plan(self, risk_category, care_requirement, adl_score, adl_status,
+                           eating, bathing, dressing, toileting, moving, walking,
+                           cognition_score, depression_score, pain_present, pain_level,
+                           pain_location, num_comorbidities, polypharmacy_flag,
+                           stroke, heart_disease, diabetes, hypertension, hearing_impairment):
+        """
+        Creates actionable geriatric care plan with 4 clinical tiers,
+        surveillance schedules, and nursing action items.
+        """
         if risk_category == "High" or care_requirement == "High-level assistance and frequent monitoring":
             tier_code = "TIER-III"
             tier_badge = "Tier 3: Intensive Skilled Nursing"
@@ -448,23 +450,23 @@ class ElderHealthEngine:
             "Clear, uncluttered 36-inch pathways for walker or cane transit"
         ]
 
-        # 2. Functional ADL Interventions
+        # Functional ADL Interventions (1 = Dependent)
         adl_protocols = []
-        if eating < 2:
+        if eating == 1:
             adl_protocols.append("Nutrition Assistance: Provide meal setup, adaptive utensils, and swallowing/choking supervision.")
-        if bathing < 2:
+        if bathing == 1:
             adl_protocols.append("Bathing Support: Schedule shower chair use, grab bar installation, and standby caregiver assistance.")
-        if dressing < 2:
+        if dressing == 1:
             adl_protocols.append("Dressing Assistance: Assist with lower-body dressing, compression stockings, and slip-on footwear.")
-        if toileting < 2:
+        if toileting == 1:
             adl_protocols.append("Toileting & Continence: Implement scheduled voiding prompts every 2-3 hours and raised toilet seat.")
-        if moving < 2 or walking < 2:
+        if moving == 1 or walking == 1:
             adl_protocols.append("Transfer & Gait Safety: Utilize gait belt for bed-to-chair transfers; physical therapy evaluation for walker/cane.")
 
         if not adl_protocols:
             adl_protocols.append("Independent Maintenance: Encourage active daily living, daily 20-min walking routine, and light strength exercises.")
 
-        # 3. Clinical & Disease Management
+        # Clinical & Disease Management
         clinical_recs = []
         if diabetes:
             clinical_recs.append("Endocrine: Regular fasting blood glucose logs, HbA1c testing every 90 days, daily diabetic foot inspection.")
@@ -484,16 +486,16 @@ class ElderHealthEngine:
         if not clinical_recs:
             clinical_recs.append("Preventative Care: Annual influenza and pneumococcal vaccination; routine sensory and bone density screenings.")
 
-        # 4. Emergency Action Triggers
+        # Emergency Action Triggers
         emergency_triggers = [
             "Sudden loss of balance, unexplained fall, or head trauma",
             "Acute confusion, delirium, or sudden speech/vision difficulty",
-            "Systolic BP > 180 mmHg or < 90 mmHg, or sudden shortness of breath",
-            "Severe localized pain flare-up or acute chest discomfort"
+            "Chest pain, acute dyspnea, or oxygen saturation < 92%",
+            "Systolic blood pressure > 180 mmHg or < 90 mmHg with dizziness",
+            "Unrelieved severe pain spikes (Rating > 7/10) unresponsive to prescribed analgesics"
         ]
 
         return {
-            "tier_name": care_requirement,
             "tier_code": tier_code,
             "tier_badge": tier_badge,
             "tier_color": tier_color,
@@ -514,9 +516,9 @@ class ElderHealthEngine:
     def get_dataset_records(self, page=1, page_size=20, search="", risk_filter="All", care_filter="All", adl_filter="All"):
         if self.df_dataset is None:
             return {"total": 0, "page": page, "page_size": page_size, "records": []}
-            
+
         df_filtered = self.df_dataset.copy()
-        
+
         if search:
             search_str = str(search).strip().lower()
             df_filtered = df_filtered[
@@ -524,29 +526,33 @@ class ElderHealthEngine:
                 df_filtered['pain_location'].str.lower().str.contains(search_str) |
                 df_filtered['adl_status'].str.lower().str.contains(search_str)
             ]
-            
+
         if risk_filter and risk_filter != "All":
-            df_filtered = df_filtered[df_filtered['health_risk_category_proxy'] == risk_filter]
-            
+            risk_col = 'health_risk_category' if 'health_risk_category' in df_filtered.columns else 'health_risk_category_proxy'
+            df_filtered = df_filtered[df_filtered[risk_col] == risk_filter]
+
         if care_filter and care_filter != "All":
-            df_filtered = df_filtered[df_filtered['care_requirement_proxy'] == care_filter]
-            
+            care_col = 'care_requirement' if 'care_requirement' in df_filtered.columns else 'care_requirement_proxy'
+            df_filtered = df_filtered[df_filtered[care_col] == care_filter]
+
         if adl_filter and adl_filter != "All":
             if adl_filter == "Dependent":
-                df_filtered = df_filtered[df_filtered['adl_status'].isin(["Fully Dependent", "Partially Dependent", "Dependent"])]
+                if 'dependency_status' in df_filtered.columns:
+                    df_filtered = df_filtered[df_filtered['dependency_status'] == 1]
+                else:
+                    df_filtered = df_filtered[df_filtered['adl_status'].isin(["Fully Dependent", "Partially Dependent", "Dependent"])]
             elif adl_filter == "Independent":
-                df_filtered = df_filtered[df_filtered['adl_status'] == "Independent"]
-            elif adl_filter == "Fully Dependent":
-                df_filtered = df_filtered[df_filtered['adl_status'].isin(["Fully Dependent", "Dependent"])]
-            elif adl_filter in ("Partially Dependent", "Partial Dependent", "Needs Assistance"):
-                df_filtered = df_filtered[df_filtered['adl_status'].isin(["Partially Dependent", "Partial Dependent", "Needs Assistance"])]
+                if 'dependency_status' in df_filtered.columns:
+                    df_filtered = df_filtered[df_filtered['dependency_status'] == 0]
+                else:
+                    df_filtered = df_filtered[df_filtered['adl_status'] == "Independent"]
             else:
                 df_filtered = df_filtered[df_filtered['adl_status'] == adl_filter]
 
         total = len(df_filtered)
         start = (page - 1) * page_size
         end = start + page_size
-        
+
         records = df_filtered.iloc[start:end].to_dict(orient='records')
         return {
             "total": total,
