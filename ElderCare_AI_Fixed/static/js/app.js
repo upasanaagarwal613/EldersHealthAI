@@ -70,6 +70,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function saveAssessmentDraft() {
     try {
+      const hasProvided = (state._providedFields && state._providedFields.length > 0) || !!assessmentTranscript || diseaseStatusProvided;
+      if (!hasProvided) {
+        localStorage.removeItem(ASSESSMENT_DRAFT_KEY);
+        return;
+      }
       const draft = {
         state: { ...state, lastPrediction: null, currentRecommendations: [] },
         transcript: assessmentTranscript,
@@ -278,6 +283,122 @@ document.addEventListener("DOMContentLoaded", () => {
     const noneBox = document.getElementById("comorb-none");
     if (noneBox) noneBox.checked = !!state.chronic_conditions_none;
     updateCalculatedUI();
+  }
+
+  function resetAssessmentForm(keepResults = true, showNotification = false) {
+    const clinicalKeys = [
+      "age", "gender", "weight_kg", "height_cm", "eating", "bathing", "dressing",
+      "toileting", "moving", "walking", "hearing_impairment", "depression_score",
+      "pain_present", "pain_level", "pain_location", "medication_count"
+    ];
+    clinicalKeys.forEach(k => state[k] = null);
+    ["diabetes", "hypertension", "heart_disease", "arthritis", "stroke", "respiratory_disease", "kidney_disease", "other_chronic_condition"].forEach(k => state[k] = 0);
+    state.chronic_conditions_none = false;
+    state.other_disease_name = "";
+    state._providedFields = [];
+    if (!keepResults) {
+      state.lastPrediction = null;
+      state.currentRecommendations = [];
+    }
+    diseaseStatusProvided = false;
+    assessmentSubmitted = false;
+    assessmentTranscript = "";
+    currentChecklist = null;
+    currentInquiries = [];
+
+    // Clear DOM controls
+    syncAssessmentControlsFromState();
+
+    // Clear and unhighlight all individual input elements
+    ["input-age", "input-weight", "input-height", "input-depression", "input-pain-level", "input-meds", "input-other-disease-name", "input-pain-other"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = "";
+        el.classList.remove("field-provided", "field-just-updated");
+        const wrap = el.closest(".form-group, .input-group, label");
+        if (wrap) wrap.classList.remove("field-provided-wrap");
+      }
+    });
+
+    ["val-age", "val-weight", "val-height", "val-depression", "val-pain-level", "val-meds"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = "Not provided";
+        el.classList.remove("badge-provided");
+      }
+    });
+
+    document.querySelectorAll('.adl-item-card').forEach(card => {
+      card.classList.remove("field-provided-wrap", "field-just-updated");
+      card.querySelectorAll('.adl-btn').forEach(b => b.classList.remove("active"));
+    });
+
+    document.querySelectorAll('.checkbox-card').forEach(card => {
+      card.classList.remove("field-provided-wrap", "active");
+      const cb = card.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = false;
+    });
+
+    document.querySelectorAll('input[name="gender"], input[name="hearing"], input[name="pain_present"], input[name="pain_loc"]').forEach(el => {
+      el.checked = false;
+      el.classList.remove("field-provided");
+      const seg = el.closest(".segmented-control");
+      if (seg) seg.classList.remove("field-provided-wrap");
+    });
+
+    const otherWrap = document.getElementById("other-disease-name-wrap");
+    if (otherWrap) otherWrap.style.display = "none";
+    const painWrap = document.getElementById("pain-details-wrap");
+    if (painWrap) {
+      painWrap.style.opacity = "0.35";
+      painWrap.style.pointerEvents = "none";
+    }
+    const painOtherWrap = document.getElementById("pain-other-custom-wrap");
+    if (painOtherWrap) painOtherWrap.classList.add("hidden");
+
+    const transcript = document.getElementById("voice-transcript-text");
+    if (transcript) transcript.value = "";
+    const bubble = document.getElementById("voice-feedback-bubble");
+    if (bubble) bubble.classList.add("hidden");
+    const assistantText = document.getElementById("voice-assistant-text");
+    if (assistantText) assistantText.innerText = "";
+    const missingWrap = document.getElementById("voice-missing-fields-tags");
+    if (missingWrap) missingWrap.innerHTML = "";
+    const statusText = document.getElementById("voice-status-text");
+    if (statusText) statusText.innerText = "Ready to listen (Taiyar)";
+
+    // Reset Voice Checklist Badges to initial state
+    const checklistIcons = {
+      diseases: "fa-heart-pulse", eating: "fa-utensils", toileting: "fa-toilet", bathing: "fa-shower",
+      dressing: "fa-shirt", moving: "fa-bed", walking: "fa-person-walking", pain: "fa-bolt",
+      medications: "fa-pills", age: "fa-cake-candles", gender: "fa-venus-mars", weight: "fa-weight-scale",
+      height: "fa-ruler-vertical", mood: "fa-face-smile", hearing: "fa-ear-listen"
+    };
+    const checklistTitles = {
+      diseases: "Diseases", eating: "Eating", toileting: "Toileting", bathing: "Bathing",
+      dressing: "Dressing", moving: "Transferring", walking: "Walking", pain: "Pain",
+      medications: "Medications", age: "Age", gender: "Gender", weight: "Weight",
+      height: "Height", mood: "Mood", hearing: "Hearing"
+    };
+    Object.keys(checklistTitles).forEach(k => {
+      const badge = document.getElementById(`badge-chk-${k}`);
+      if (badge) {
+        badge.className = "voice-check-badge status-missing";
+        badge.innerHTML = `
+          <span class="badge-tag-label"><i class="fa-solid ${checklistIcons[k] || 'fa-circle'}"></i> ${checklistTitles[k]}</span>
+          <span class="badge-tag-status">? Needs Info</span>
+        `;
+      }
+    });
+
+    try { localStorage.removeItem(ASSESSMENT_DRAFT_KEY); } catch (e) {}
+
+    updateCalculatedUI();
+    updateAssessmentReadiness();
+
+    if (showNotification) {
+      showToast("Form cleared. Enter details manually or speak; assessment unlocks when required fields are complete.", "info");
+    }
   }
 
   function updateAssessmentReadiness() {
@@ -2519,23 +2640,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnReset = document.getElementById("btn-reset-form");
     if (btnReset) {
       btnReset.addEventListener("click", () => {
-        ["age", "gender", "weight_kg", "height_cm", "eating", "bathing", "dressing", "toileting", "moving", "walking", "hearing_impairment", "depression_score", "pain_present", "pain_level", "pain_location", "medication_count"].forEach(k => state[k] = null);
-        ["diabetes", "hypertension", "heart_disease", "arthritis", "stroke", "respiratory_disease", "kidney_disease", "other_chronic_condition"].forEach(k => state[k] = 0);
-        state.chronic_conditions_none = false; state.other_disease_name = "";
-        state._providedFields = []; state.lastPrediction = null; state.currentRecommendations = [];
-        diseaseStatusProvided = false; assessmentSubmitted = false; assessmentTranscript = "";
-        ["input-age", "input-weight", "input-height", "input-depression", "input-pain-level", "input-meds", "input-other-disease-name", "input-pain-other"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-        ["val-age", "val-weight", "val-height", "val-depression", "val-pain-level", "val-meds"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = "Not provided"; });
-        document.querySelectorAll('input[name="gender"], input[name="hearing"], input[name="pain_present"], input[name="pain_loc"]').forEach(el => el.checked = false);
-        document.querySelectorAll('.adl-item-card .adl-btn').forEach(el => el.classList.remove("active"));
-        ["comorb-diabetes", "comorb-hypertension", "comorb-heart", "comorb-arthritis", "comorb-stroke", "comorb-respiratory", "comorb-kidney", "comorb-other", "comorb-none"].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
-        const otherWrap = document.getElementById("other-disease-name-wrap"); if (otherWrap) otherWrap.style.display = "none";
-        const painWrap = document.getElementById("pain-details-wrap"); if (painWrap) { painWrap.style.opacity = "0.35"; painWrap.style.pointerEvents = "none"; }
-        const painOtherWrap = document.getElementById("pain-other-custom-wrap"); if (painOtherWrap) painOtherWrap.classList.add("hidden");
-        const transcript = document.getElementById("voice-transcript-text"); if (transcript) transcript.value = "";
-        try { localStorage.removeItem(ASSESSMENT_DRAFT_KEY); } catch (e) {}
-        updateCalculatedUI(); saveAssessmentDraft(); updateAssessmentReadiness();
-        showToast("Form cleared. Enter details manually or use voice; assessment unlocks when required fields are complete.", "info");
+        resetAssessmentForm(false, true);
+        const banner = document.getElementById("banner-assessment-completed");
+        if (banner) banner.classList.add("hidden");
+      });
+    }
+
+    const btnScrollIntake = document.getElementById("btn-scroll-to-intake");
+    if (btnScrollIntake) {
+      btnScrollIntake.addEventListener("click", () => {
+        document.getElementById("voice-intake-card")?.scrollIntoView({ behavior: "smooth" });
       });
     }
   }
@@ -2658,10 +2772,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Refresh the history table
             loadUserAssessmentsHistory(state.currentUser ? state.currentUser.id : null);
+
+            // Clear the form fields, badges, and voice inputs so user follows the exact same procedure for a new assessment
+            resetAssessmentForm(true, false);
+
+            const banner = document.getElementById("banner-assessment-completed");
+            if (banner) banner.classList.remove("hidden");
           } catch (e) {
             console.warn("Could not save completed assessment to history", e);
           }
-          showToast("AI Evaluation & Clinical Care Plan updated and saved to History!", "success");
+          showToast("Assessment complete & saved to History! Form reset — speak or enter details for a new assessment.", "success");
         }
       }
     } catch (e) {

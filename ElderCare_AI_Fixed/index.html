@@ -1018,6 +1018,20 @@
         <!-- RIGHT COLUMN: ML PREDICTIONS, RADAR, & CARE PROTOCOL OUTPUT -->
         <div class="results-column" id="assessment-results">
 
+          <!-- Assessment Completed Banner & New Assessment Action -->
+          <div class="assessment-completed-banner glass-panel hidden" id="banner-assessment-completed" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 18px; margin-bottom:14px; border-radius:12px; background:rgba(16,185,129,0.12); border:1.5px solid rgba(16,185,129,0.4);">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <i class="fa-solid fa-circle-check text-emerald" style="font-size:1.3rem;"></i>
+              <div>
+                <strong style="color:var(--text-primary); font-size:0.88rem; display:block;">Assessment Saved to History & Form Reset!</strong>
+                <span style="font-size:0.78rem; color:var(--text-secondary);">Old input cleared. To evaluate another resident or record, speak or enter details below.</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline-teal btn-sm" id="btn-scroll-to-intake" style="font-size:0.8rem; font-weight:700; padding:6px 14px; border-radius:8px;">
+              <i class="fa-solid fa-rotate-right"></i> Start Another Assessment
+            </button>
+          </div>
+
           <!-- 1. PREDICTION HERO CARD -->
           <div class="result-hero-card glass-panel" id="card-risk-tier">
             <div class="hero-top-row">
