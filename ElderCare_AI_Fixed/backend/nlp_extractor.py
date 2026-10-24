@@ -101,17 +101,22 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     ]
 
     eat_cross_boundary = r"(?:(?!\b(?:naha|nahana|nahane|kapde|pehan|pehanna|toilet|latrine|shauchalaya|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
-    eat_indep_detected = any(w in low for w in eat_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kha|khana|khata|khati|खा|खाना|खाता|खाती)\b', low) or re.search(r'\b(?:kha|khana|खा|खाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low)
-    eat_assist_detected = any(w in low for w in eat_assist_phrases) or re.search(rf"(?:khana|khane|eating|eat|खाना|खाने){eat_cross_boundary}{{0,25}}(?:madad|sahara|help|assistance|khilana|khilane|मदद|सहारा)", low)
+    eat_indep_detected = any(w in low for w in eat_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kha|khana|khata|khati|खा|खाना|खाता|खाती)\b', low) or re.search(r'\b(?:kha|khana|खा|खाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low) or re.search(rf"(?:kha|khana|khane|eating|eat){eat_cross_boundary}{{0,25}}(?:koi\s+dikkat\s+nahi|koi\s+pareshani\s+nahi|koi\s+takleef\s+nahi|theek|sahi)", low)
+    eat_assist_detected = (
+        (any(w in low for w in eat_assist_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "koi takleef nahi"])) or
+        (re.search(rf"(?:khana|khane|eating|eat|खाना|खाने){eat_cross_boundary}{{0,25}}(?:madad|sahara|help|assistance|khilana|khilane|मदद|सहारा)", low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
 
     if any(w in low for w in eat_dep_phrases):
         extracted['eating'] = 0
     elif eat_indep_detected and not eat_assist_detected:
         extracted['eating'] = 2
-    elif eat_assist_detected:
+    elif eat_assist_detected and not eat_indep_detected:
         extracted['eating'] = 1
     elif eat_indep_detected:
         extracted['eating'] = 2
+    elif eat_assist_detected:
+        extracted['eating'] = 1
 
     # Bathing (Nahana)
     bathe_indep_phrases = [
@@ -132,17 +137,22 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     ]
 
     bathe_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|kapde|pehan|pehanna|toilet|latrine|shauchalaya|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
-    bathe_indep_detected = any(w in low for w in bathe_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:naha|nahana|nahata|nahati|नहा|नहाना|नहाता|नहाती)\b', low) or re.search(r'\b(?:naha|nahana|नहा|नहाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low)
-    bathe_assist_detected = any(w in low for w in bathe_assist_phrases) or re.search(rf"(?:nahane|naha|bathing|bathe|नहाने|नहा|नहाना){bathe_cross_boundary}{{0,25}}(?:madad|sahara|help|assistance|मदद|सहारा)", low)
+    bathe_indep_detected = any(w in low for w in bathe_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:naha|nahana|nahata|nahati|नहा|नहाना|नहाता|नहाती)\b', low) or re.search(r'\b(?:naha|nahana|नहा|नहाना)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low) or re.search(rf"(?:naha|nahana|nahane|bathing|bathe){bathe_cross_boundary}{{0,25}}(?:koi\s+dikkat\s+nahi|koi\s+pareshani\s+nahi|koi\s+takleef\s+nahi|theek|sahi)", low)
+    bathe_assist_detected = (
+        (any(w in low for w in bathe_assist_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "koi takleef nahi"])) or
+        (re.search(rf"(?:nahane|naha|bathing|bathe|नहाने|नहा|नहाना){bathe_cross_boundary}{{0,25}}(?:madad|sahara|help|assistance|मदद|सहारा)", low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
 
     if any(w in low for w in bathe_dep_phrases):
         extracted['bathing'] = 0
     elif bathe_indep_detected and not bathe_assist_detected:
         extracted['bathing'] = 2
-    elif bathe_assist_detected:
+    elif bathe_assist_detected and not bathe_indep_detected:
         extracted['bathing'] = 1
     elif bathe_indep_detected:
         extracted['bathing'] = 2
+    elif bathe_assist_detected:
+        extracted['bathing'] = 1
 
     # Dressing (Kapde pehanna)
     dress_indep_phrases = [
@@ -163,23 +173,29 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     ]
 
     dress_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|naha|nahane|toilet|latrine|shauchalaya|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
-    dress_indep_detected = any(w in low for w in dress_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kapde|pehan|pahan|कपड़े|पहन)\b', low) or re.search(r'\b(?:kapde|pehan|कपड़े|पहन)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low)
-    dress_assist_detected = any(w in low for w in dress_assist_phrases) or re.search(rf"(?:kapde|pehan|pehanne|pahan|pahanne|dressing|dress|कपड़े|पहन){dress_cross_boundary}{{0,25}}(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|दिक्कत|तकलीफ)", low)
+    dress_indep_detected = any(w in low for w in dress_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:se\s+)?(?:kapde|pehan|pahan|कपड़े|पहन)\b', low) or re.search(r'\b(?:kapde|pehan|कपड़े|पहन)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low) or re.search(rf"(?:kapde|pehan|pehanne|pahan|pahanne){dress_cross_boundary}{{0,25}}(?:koi\s+dikkat\s+nahi|koi\s+pareshani\s+nahi|koi\s+takleef\s+nahi|theek|sahi)", low)
+    dress_assist_detected = (
+        (any(w in low for w in dress_assist_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "koi takleef nahi"])) or
+        (re.search(rf"(?:kapde|pehan|pehanne|pahan|pahanne|dressing|dress|कपड़े|पहन){dress_cross_boundary}{{0,25}}(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|दिक्कत|तकलीफ)", low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
 
     if any(w in low for w in dress_dep_phrases):
         extracted['dressing'] = 0
     elif dress_indep_detected and not dress_assist_detected:
         extracted['dressing'] = 2
-    elif dress_assist_detected:
+    elif dress_assist_detected and not dress_indep_detected:
         extracted['dressing'] = 1
     elif dress_indep_detected:
         extracted['dressing'] = 2
+    elif dress_assist_detected:
+        extracted['dressing'] = 1
 
     # Toileting (Shauchalaya / Toilet jana)
     toilet_indep_phrases = [
         "toilet khud", "latrine khud", "toilet independently", "shauchalaya khud", "bathroom khud jata", "bathroom khud",
         "toilet apne aap", "toilet chala jata", "toilet ja sakta", "use toilet independently", "use the toilet alone",
         "toilet by myself", "i can use toilet", "i go to toilet myself", "toilet me koi dikkat nahi",
+        "toilet jane me koi dikkat", "toilet jane me koi takleef", "toilet jane me koi pareshani", "bathroom jane me koi dikkat",
         "टॉयलेट खुद", "शौचालय खुद", "बाथरूम खुद", "टॉयलेट जा सकता", "खुद टॉयलेट", "शौच खुद"
     ]
     toilet_assist_phrases = [
@@ -195,17 +211,22 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     ]
 
     toilet_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|naha|nahane|kapde|pehan|uth|uthne|utne|baith|chal|chalne)\b)[^.,;?!])"
-    toilet_indep_detected = any(w in low for w in toilet_indep_phrases) or re.search(r'\b(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\s+(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|खुद|जा\s+सकता)\b', low) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\b', low) or re.search(rf"(?:toilet|shauchalaya|latrine|bathroom|टॉयलेट|शौचालय|बाथरूम){toilet_cross_boundary}{{0,25}}(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|खुद|जा\s+सकता)", low)
-    toilet_assist_detected = any(w in low for w in toilet_assist_phrases) or re.search(rf"(?:toilet|shauchalaya|latrine|bathroom|टॉयलेट|शौचालय|बाथरूम){toilet_cross_boundary}{{0,25}}(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|दिक्कत|तकलीफ)", low)
+    toilet_indep_detected = any(w in low for w in toilet_indep_phrases) or re.search(r'\b(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\s+(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|खुद|जा\s+सकता)\b', low) or re.search(r'\b(?:khud|apne\s+aap|खुद|अपने\s+आप)\s+(?:toilet|latrine|shauchalaya|bathroom|टॉयलेट|शौचालय|बाथरूम)\b', low) or re.search(rf"(?:toilet|shauchalaya|latrine|bathroom|टॉयलेट|शौचालय|बाथरूम){toilet_cross_boundary}{{0,25}}(?:khud|apne\s+aap|chala\s+jata|ja\s+sakta|koi\s+dikkat\s+nahi|koi\s+pareshani\s+nahi|koi\s+takleef\s+nahi|theek|sahi|खुद|जा\s+सकता)", low)
+    toilet_assist_detected = (
+        (any(w in low for w in toilet_assist_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "koi takleef nahi"])) or
+        (re.search(rf"(?:toilet|shauchalaya|latrine|bathroom|टॉयलेट|शौचालय|बाथरूम){toilet_cross_boundary}{{0,25}}(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|दिक्कत|तकलीफ)", low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
 
     if any(w in low for w in toilet_dep_phrases):
         extracted['toileting'] = 0
     elif toilet_indep_detected and not toilet_assist_detected:
         extracted['toileting'] = 2
-    elif toilet_assist_detected:
+    elif toilet_assist_detected and not toilet_indep_detected:
         extracted['toileting'] = 1
     elif toilet_indep_detected:
         extracted['toileting'] = 2
+    elif toilet_assist_detected:
+        extracted['toileting'] = 1
 
     # Moving / Transferring (Bistar ya kursi se uthna / uthna-baithna)
     move_indep_phrases = [
@@ -216,6 +237,22 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         "uthne me koi dikkat nahi", "uthne mein koi dikkat nahi", "utne baithne me koi dikkat nahi", "uthne baithne me koi dikkat nahi",
         "uthne baithne mein koi dikkat nahi", "uthne me koi takleef nahi", "uth baith leta hu", "uth jata hu", "uth leta hu",
         "uth sakta hu", "bina sahare uth jata", "khud uth sakta hu", "khud uth baith sakta hu", "uthna baithna khud", "uthna khud",
+        "bed se khud", "bed se khud uth", "bed se khud ut", "bed se khud uth sakti", "bed se khud ut sakti",
+        "bed se khud uth sakta", "bed se khud ut sakta", "bistar se khud ut sakti", "bistar se khud ut sakta",
+        "palang se khud", "chaarpai se khud", "charpai se khud",
+        "khud ut sakti", "khud ut sakta", "khud ut sakti hu", "khud ut sakta hu",
+        "khud ut jata", "khud ut jati", "khud ut jata hu", "khud ut jati hu",
+        "khud ut leta", "khud ut leti", "khud ut leta hu", "khud ut leti hu",
+        "khud ut baith", "apne aap ut baith", "ut baith leta", "ut baith leti",
+        "ut sakta hu", "ut sakti hu", "ut jata hu", "ut jati hu", "ut leta hu", "ut leti hu",
+        "bed se uth sakta", "bed se uth sakti", "bed se ut sakta", "bed se ut sakti",
+        "bistar se uth sakta", "bistar se uth sakti", "bistar se ut sakta", "bistar se ut sakti",
+        "kursi se uth sakta", "kursi se uth sakti", "kursi se ut sakta", "kursi se ut sakti",
+        "bina sahare ut sakti", "bina sahare ut sakta", "bina sahare uth sakti",
+        "utna baithna khud", "utna khud", "utne me koi dikkat nahi", "utne mein koi dikkat nahi",
+        "utne me koi takleef nahi", "utne me koi pareshani nahi",
+        "m bed se khud", "mai bed se khud", "main bed se khud",
+        "m bistar se khud", "mai bistar se khud", "main bistar se khud",
         "खुद उठ", "खुद बैठ", "बिस्तर से खुद उठ", "कुर्सी से खुद उठ", "उठ बैठ लेता", "उठ जाता हूँ", "खुद उठ बैठ सकता",
         "खुद उठ बैठ लेता", "उठने में कोई दिक्कत नहीं", "उठने में कोई परेशानी नहीं", "बिना सहारे उठ", "उठ सकता हूँ", "उठ लेता हूँ"
     ]
@@ -238,11 +275,24 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     ]
 
     move_cross_boundary = r"(?:(?!\b(?:kha|khana|naha|nahane|kapde|toilet|chal|chalne)\b)[^.,;?!])"
-    move_indep_detected = any(w in low for w in move_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|bina\s+(?:kisi\s+)?sahare|खुद|अपने\s+आप|बिना\s+सहारे)\s+(?:se\s+)?(?:uth|utne|uthne|baith|khada|उठ|बैठ|खड़ा)\b', low) or re.search(r'\b(?:uth|utne|uthne|baith|उठ|बैठ)\s+(?:sakta|sakti|sakte|leta|leti|lete|jate|jata|jati|सकता|सकती|सकते|लेता|लेती|लेते|जाता|जाती|जाते)\b', low) or re.search(r'(?:uthne|utne|uthna|utna|उठने|उठना).{0,25}(?:koi\s+dikkat\s+nahi|koi\s+takleef\s+nahi|theek|koi\s+dikkat\s+nhi|कोई\s+दिक्कत\s+नहीं|कोई\s+तकलीफ\s+नहीं)', low) or re.search(rf"(?:uthne|uthna|utne|utna|baithna|baithne|उठना|उठने|बैठना){move_cross_boundary}{{0,25}}(?:khud|apne\s+aap|bina\s+sahare|theek|sahi|normal|खुद|अपने\s+आप)", low)
-    move_assist_detected = any(w in low for w in move_assist_phrases) or re.search(rf"(?:uthne|uthna|utne|utna|transferring|transfer|उठने|उठना|उठ){move_cross_boundary}{{0,30}}(?:madad|sahara|dikkat|takleef|taklif|pareshani|help|assistance|सहारा|मदद|दिक्कत|तकलीफ|परेशानी)", low)
+    move_indep_detected = (
+        any(w in low for w in move_indep_phrases) or
+        re.search(rf'\b(?:bed|bistar|kursi|palang)\s+se{move_cross_boundary}*?\b(?:khud|apne\s+aap|bina\s+(?:kisi\s+)?sahare)\b', low) or
+        re.search(rf'\b(?:bed|bistar|kursi|palang)\s+se{move_cross_boundary}*?\b(?:khud|apne\s+aap)\b{move_cross_boundary}*?\b(?:uth|ut|utne|uthne|utna|uthna)\b', low) or
+        re.search(rf'\b(?:khud|apne\s+aap|bina\s+(?:kisi\s+)?sahare|खुद|अपने\s+आप|बिना\s+सहारे){move_cross_boundary}{{0,25}}\b(?:uth|ut|utne|uthne|utna|uthna|utha|uthe|uthta|uthti|uthte|utheta|uti|baith|baithna|khada|khadi|उठ|बैठ|खड़ा|खड़ी)\b', low) or
+        re.search(rf'\b(?:uth|ut|utne|uthne|utna|uthna|baith|उठ|बैठ)\s*(?:baith|baithna)?\s+(?:sakta|sakti|sakte|leta|leti|lete|jate|jata|jati|सकता|सकती|सकते|लेता|लेती|लेते|जाता|जाती|जाते)\b', low) or
+        re.search(rf'(?:uthne|utne|uthna|utna|उठने|उठना){move_cross_boundary}{{0,25}}(?:koi\s+dikkat\s+nahi|koi\s+takleef\s+nahi|theek|koi\s+dikkat\s+nhi|koi\s+pareshani\s+nahi|कोई\s+दिक्कत\s+नहीं|कोई\s+तकलीफ\s+नहीं)', low) or
+        re.search(rf"(?:uthne|uthna|utne|utna|baithna|baithne|bed|bistar|kursi|उठना|उठने|बैठना){move_cross_boundary}{{0,25}}(?:khud|apne\s+aap|bina\s+sahare|theek|sahi|normal|खुद|अपने\s+आप)", low)
+    )
+    move_assist_detected = (
+        (any(w in low for w in move_assist_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "pareshani nahi", "koi takleef nahi", "takleef nahi", "koi dikkat nhi", "dikkat nhi"])) or
+        (re.search(rf"(?:uthne|uthna|utne|utna|transferring|transfer|उठने|उठना|उठ){move_cross_boundary}{{0,30}}(?:madad|sahara|dikkat|takleef|taklif|pareshani|help|assistance|सहारा|मदद|दिक्कत|तकलीफ|परेशानी)", low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem|sahara|madad)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
 
     if any(w in low for w in move_dep_phrases):
         extracted['moving'] = 0
+    elif move_assist_detected and not move_indep_detected:
+        extracted['moving'] = 1
     elif move_indep_detected and not move_assist_detected:
         extracted['moving'] = 2
     elif move_assist_detected:
@@ -273,16 +323,21 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
 
     walk_cross_boundary = r"(?:(?!\b(?:kha|khana|khane|naha|nahane|kapde|pehan|toilet|uth|uthne|utne|baith)\b)[^.,;?!])"
     walk_indep_detected = any(w in low for w in walk_indep_phrases) or re.search(r'\b(?:khud|apne\s+aap|bina\s+sahare|खुद|अपने\s+आप|बिना\s+सहारे)\s+(?:se\s+)?(?:chal|walk|चल)\b', low) or re.search(r'\b(?:chal|चल)\s+(?:sakta|sakti|leta|leti|सकता|सकती|लेता|लेती)\b', low) or re.search(rf"(?:chal|chalne|chalna|chalta|chalti|walk|walking|चल|चलने|चलता){walk_cross_boundary}{{0,25}}(?:khud|apne\s+aap|bina\s+sahare|theek|sahi|normal|खुद|अपने\s+आप|बिना\s+सहारे)", low)
-    walk_assist_detected = any(w in low for w in walk_assist_phrases) or re.search(rf"(?:chal|chalne|chalna|chalta|chalti|walk|walking|चल|चलने|चलता){walk_cross_boundary}{{0,30}}(?:sahara|madad|dikkat|takleef|pareshani|chhari|chhadi|walker|stick|lathi|laathi|help|assist|support|सहारा|मदद|दिक्कत|तकलीफ|परेशानी|छड़ी|लाठी|वॉकर)", low)
+    walk_assist_detected = (
+        (any(w in low for w in walk_assist_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "koi takleef nahi", "bina sahare", "sahare ke bina"])) or
+        (re.search(rf"(?:chal|chalne|chalna|chalta|chalti|walk|walking|चल|चलने|चलता){walk_cross_boundary}{{0,30}}(?:sahara|madad|dikkat|takleef|pareshani|chhari|chhadi|walker|stick|lathi|laathi|help|assist|support|सहारा|मदद|दिक्कत|तकलीफ|परेशानी|छड़ी|लाठी|वॉकर)", low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem|sahara)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
 
     if any(w in low for w in walk_dep_phrases):
         extracted['walking'] = 0
     elif walk_indep_detected and not walk_assist_detected:
         extracted['walking'] = 2
-    elif walk_assist_detected:
+    elif walk_assist_detected and not walk_indep_detected:
         extracted['walking'] = 1
     elif walk_indep_detected:
         extracted['walking'] = 2
+    elif walk_assist_detected:
+        extracted['walking'] = 1
 
     # 5. Pain Profile (Devanagari + Roman)
     pain_detected = False
@@ -411,12 +466,17 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
             if o_k in low:
                 detected_other.append(o_label)
 
-        patterns = [r"(?:i have|i suffer from|diagnosed with|mujhe|meri bimari hai|bimari hai|suffering from)\s+([a-z][a-z ,'-]{2,80})"]
+        patterns = [
+            r"(?:i have|i suffer from|diagnosed with|suffering from)\s+([a-z][a-z ,'-]{2,80})",
+            r"(?:meri bimari hai|bimari hai|rog hai)\s+([a-z][a-z ,'-]{2,80})",
+            r"(?:mujhe|meri)\s+([a-z][a-z ,'-]{2,80})\s+(?:ki\s+bimari|bimari|ka\s+rog|rog|disease)\b",
+            r"(?:mujhe|meri)\s+([a-z][a-z ,'-]{2,80})\s+(?:ki\s+dikkat|ki\s+pareshani|ki\s+problem)\b"
+        ]
         non_disease_words = {
             "naha", "nahana", "nahane", "nahata", "nahati",
             "kha", "khana", "khane", "khata", "khati",
             "chal", "chalna", "chalne", "chalta", "chalti",
-            "uth", "uthna", "uthne", "uthta", "uthti",
+            "uth", "uthna", "uthne", "uthta", "uthti", "ut", "utna", "utne",
             "pehan", "pehanna", "pehanne", "pehenta", "pehenti",
             "toilet", "shauchalaya", "latrine",
             "dard", "pain", "umar", "saal", "age", "years", "old",
@@ -425,7 +485,11 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
             "dawa", "dawai", "dawaiyan", "goli", "goliyan", "tablet", "tablets", "medicine", "medicines",
             "sakta", "sakti", "sakte", "karta", "karti", "karte",
             "purush", "mahila", "male", "female", "aadmi", "aurat",
-            "kuch", "bhi", "koi", "nahi", "kripya", "theek"
+            "kuch", "bhi", "koi", "nahi", "nhi", "kripya", "theek", "sahi",
+            "sune", "sunna", "sunne", "sunai", "sunta", "sunti", "kaan", "hearing", "hear",
+            "bed", "bistar", "kursi", "palang", "khat", "chaarpai",
+            "dikkat", "pareshani", "takleef", "taklif", "problem", "issue",
+            "mood", "depression", "udas", "udasi"
         }
         for pattern in patterns:
             match = re.search(pattern, low)
@@ -500,24 +564,43 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         "sunai theek deta", "theek sunai deta", "sahi sunai deta", "achha sunai deta", "accha sunai deta",
         "sunai theek", "theek sunai", "sunai sahi", "sunai accha", "sunai achha",
         "sunne me koi dikkat", "sunne mein koi dikkat", "sunne me koi takleef", "sunne me koi pareshani",
+        "sune me koi dikkat", "sune mein koi dikkat", "sune mai koi dikkat", "sunne mai koi dikkat",
+        "sune me koi takleef", "sune mai koi takleef", "sune me koi pareshani", "sune mai koi pareshani",
+        "sune me koi problem", "sune mai koi problem", "sune me theek", "sune me sahi", "sune mai theek",
+        "sune me dikkat nahi", "sune mai dikkat nahi", "sunne me dikkat nahi", "sunne mai dikkat nahi",
+        "sunai me koi dikkat", "sunai mein koi dikkat", "sunai mai koi dikkat", "sunai me koi dikkat nahi",
+        "mujhe sune mai koi dikkat", "mujhe sune me koi dikkat", "mujhe sunne mai koi dikkat", "mujhe sunne me koi dikkat",
         "no hearing problem", "no hearing issue", "no hearing trouble", "kaan theek", "kaan bilkul theek", "kaan sahi",
         "hear well", "i can hear well", "normal hearing", "hearing good", "aawaz theek sunai deti",
         "सुनाई ठीक देता है", "सुनने में कोई दिक्कत नहीं", "सुनने में कोई परेशानी नहीं", "सुनने में कोई तकलीफ नहीं",
+        "सुनने में ठीक", "सुने में ठीक", "सुने में कोई दिक्कत नहीं", "सुनाई ठीक है",
         "कान ठीक हैं", "कान ठीक है", "कान बिल्कुल ठीक हैं", "सही सुनाई देता है", "सामान्य सुनाई देता है", "कोई हियरिंग प्रॉब्लम नहीं"
     ]
     hearing_impaired_phrases = [
         "hearing problem", "hearing issue", "hearing trouble", "hearing impairment", "cannot hear", "can't hear",
         "hard of hearing", "hearing loss", "hearing aid", "sunai nahi deta", "sunai nahi deti", "kam sunai",
         "sunai kam", "sunne me dikkat", "sunne mein dikkat", "sunne me pareshani", "sunne mein pareshani",
-        "sunne me takleef", "sunne mein takleef", "kaan se kam sunta", "kaan se kam sunai", "bahra", "deaf",
+        "sune me dikkat", "sune mein dikkat", "sune mai dikkat", "sune me pareshani", "sune mai pareshani",
+        "sunne me takleef", "sunne mein takleef", "sune me takleef", "sune mai takleef",
+        "kaan se kam sunta", "kaan se kam sunai", "bahra", "deaf",
         "ooncha sunta", "uncha sunta", "aawaz kam aati", "kaan me dikkat", "kaan me machine", "hearing machine",
         "कम सुनाई देता है", "सुनाई कम देता है", "सुनाई नहीं देता", "सुनने में दिक्कत", "सुनने में परेशानी",
         "सुनने में तकलीफ", "कान से कम सुनाई देता", "कान में दिक्कत", "ऊंचा सुनता हूँ", "ऊँचा सुनता हूँ",
         "आवाज कम आती है", "बहरा", "हियरिंग प्रॉब्लम", "कान की मशीन"
     ]
-    if any(w in low for w in hearing_normal_phrases) or re.search(r'(?:sunne|hearing|kaan|sunai|कान|सुने|सुनने|सुनाई).{0,25}(?:koi\s+dikkat|koi\s+pareshani|koi\s+takleef|theek|bilkul\s+theek|sahi|normal|fine|कोई\s+दिक्कत|कोई\s+परेशानी|ठीक|सामान्य)', low):
+
+    hearing_norm_detected = (
+        any(w in low for w in hearing_normal_phrases) or
+        re.search(r'(?:sunne|sune|sunna|suna|hearing|hear|kaan|kan|sunai|कान|सुने|सुनने|सुनाई).{0,25}(?:koi\s+(?:bhi\s+)?dikkat|koi\s+(?:bhi\s+)?pareshani|koi\s+(?:bhi\s+)?takleef|koi\s+(?:bhi\s+)?problem|dikkat\s+(?:nahi|nhi)|pareshani\s+(?:nahi|nhi)|takleef\s+(?:nahi|nhi)|theek|bilkul\s+theek|sahi|normal|fine|well|good|कोई\s+दिक्कत|कोई\s+परेशानी|ठीक|सामान्य)', low)
+    )
+    hearing_imp_detected = (
+        (any(w in low for w in hearing_impaired_phrases) and not any(neg in low for neg in ["koi dikkat nahi", "dikkat nahi", "koi pareshani nahi", "pareshani nahi", "koi takleef nahi", "takleef nahi", "koi problem nahi", "problem nahi", "dikkat nhi", "koi dikkat nhi"])) or
+        (re.search(r'(?:sunne|sune|sunna|suna|hearing|hear|kaan|kan|sunai|कान|सुनाई|सुनने|सुने).{0,25}(?:dikkat|pareshani|takleef|problem|issue|kam|loss|aid|nahi\s+deta|दिक्कत|परेशानी|तकलीफ|कम|नहीं\s+देता)\b', low) and not re.search(r'\b(?:koi|kisi|bina)\s+(?:kisi\s+)?(?:bhi\s+)?(?:dikkat|takleef|taklif|pareshani|problem)\b|\b(?:dikkat|takleef|taklif|pareshani|problem)\s+(?:nahi|nhi|na|mat|no|not)\b', low))
+    )
+
+    if hearing_norm_detected:
         extracted["hearing_impairment"] = 0
-    elif any(w in low for w in hearing_impaired_phrases) or re.search(r'(?:sunne|hearing|kaan|sunai|कान|सुनाई|सुनने).{0,25}(?:dikkat|pareshani|takleef|problem|issue|kam|loss|aid|nahi\s+deta|दिक्कत|परेशानी|तकलीफ|कम|नहीं\s+देता)', low):
+    elif hearing_imp_detected:
         extracted["hearing_impairment"] = 1
 
     # 8. Medication Count (Devanagari, Hindi, English)

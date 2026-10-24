@@ -1019,6 +1019,22 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(ext_m.get('pain_present'), 1)
         self.assertEqual(ext_m.get('pain_location'), 'Back')
 
+        # 2e. Colloquial user phrases: 'mujhe sune mai koi dikkat nahi h' & 'm bed se khud ut sakti hu'
+        res_colloquial = self.app.post('/api/audio/extract-form', json={
+            'transcript': 'mujhe sune mai koi dikkat nahi h, m bed se khud ut sakti hu',
+            'language': 'hi-IN'
+        })
+        self.assertEqual(res_colloquial.status_code, 200)
+        data_colloquial = json.loads(res_colloquial.data)
+        self.assertTrue(data_colloquial['success'])
+        self.assertEqual(data_colloquial['extracted'].get('hearing_impairment'), 0)
+        self.assertEqual(data_colloquial['extracted'].get('moving'), 2)
+        self.assertNotIn('other_chronic_condition', data_colloquial['extracted'])
+        self.assertEqual(data_colloquial['checklist']['hearing']['status'], 'provided')
+        self.assertEqual(data_colloquial['checklist']['hearing']['value'], 'Normal')
+        self.assertEqual(data_colloquial['checklist']['moving']['status'], 'provided')
+        self.assertEqual(data_colloquial['checklist']['moving']['value'], 2)
+
         # 3. Assessment prediction auto-saves and appears in user assessment history
         pred_res = self.app.post('/api/predict', json={
             'user_id': 1,
