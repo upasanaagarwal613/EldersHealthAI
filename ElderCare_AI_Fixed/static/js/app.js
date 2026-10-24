@@ -309,6 +309,17 @@ document.addEventListener("DOMContentLoaded", () => {
     currentChecklist = null;
     currentInquiries = [];
 
+    // Cancel any pending debounced draft autosave
+    clearTimeout(autoSaveTimeout);
+
+    // Native HTML form reset (clears native input values, checked radios, textboxes)
+    try {
+      const formEl = document.getElementById("assessment-form");
+      if (formEl && typeof formEl.reset === "function") {
+        formEl.reset();
+      }
+    } catch (e) {}
+
     // Clear DOM controls
     syncAssessmentControlsFromState();
 
@@ -2773,15 +2784,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Refresh the history table
             loadUserAssessmentsHistory(state.currentUser ? state.currentUser.id : null);
-
-            // Clear the form fields, badges, and voice inputs so user follows the exact same procedure for a new assessment
-            resetAssessmentForm(true, false);
-
-            const banner = document.getElementById("banner-assessment-completed");
-            if (banner) banner.classList.remove("hidden");
           } catch (e) {
             console.warn("Could not save completed assessment to history", e);
           }
+
+          // Clear the form fields, badges, and voice inputs so user follows the exact same procedure for a new assessment
+          resetAssessmentForm(true, false);
+
+          const banner = document.getElementById("banner-assessment-completed");
+          if (banner) banner.classList.remove("hidden");
           showToast("Assessment complete & saved to History! Form reset — speak or enter details for a new assessment.", "success");
         }
       }

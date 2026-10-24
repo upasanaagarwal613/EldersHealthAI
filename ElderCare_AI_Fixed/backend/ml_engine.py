@@ -333,14 +333,46 @@ class ElderHealthEngine:
 
         recommendations_string = "; ".join(recs_list)
 
+        # Explainability & Risk Factor Attribution
+        risk_drivers, protective_factors = self.compute_explainability(
+            adl_score=adl_score,
+            adl_status=adl_status,
+            cognition_score=cognition_score,
+            depression_score=depression_score,
+            pain_level=pain_level,
+            num_comorbidities=num_comorbidities,
+            polypharmacy_flag=polypharmacy_flag,
+            moving=moving,
+            walking=walking,
+            bmi=bmi,
+            stroke=stroke,
+            heart_disease=heart_disease
+        )
+
+        # Radar chart dimensions (0-100 where 100 is best health / lowest risk)
+        risk_radar_dimensions = {
+            "ADL Functional Capacity": round(adl_score, 1),
+            "Emotional & Mood Balance": round(max(0, 100 - (depression_score * 6.67)), 1),
+            "Comorbidity Resilience": round(max(0, 100 - (num_comorbidities * 12.5)), 1),
+            "Pain Comfort Index": round(max(0, 100 - (pain_level * 10)), 1),
+            "Pharmacological Safety": round(100 if polypharmacy_flag == 0 else max(20, 100 - (medication_count * 10)), 1)
+        }
+
         return {
             "predictions": {
                 "health_risk_category": predicted_risk,
+                "health_risk_probabilities": risk_probabilities,
                 "risk_probabilities": risk_probabilities,
                 "care_requirement": predicted_care,
+                "care_requirement_probabilities": care_probabilities,
                 "care_probabilities": care_probabilities,
                 "health_status_score": health_status_score,
                 "health_score": health_status_score
+            },
+            "explainability": {
+                "top_risk_drivers": risk_drivers,
+                "protective_factors": protective_factors,
+                "risk_radar_dimensions": risk_radar_dimensions
             },
             "calculated_metrics": {
                 "adl_score": adl_score,
@@ -374,6 +406,51 @@ class ElderHealthEngine:
                 "num_comorbidities": num_comorbidities
             }
         }
+
+    def compute_explainability(self, adl_score, adl_status, cognition_score, depression_score, pain_level,
+                               num_comorbidities, polypharmacy_flag, moving, walking, bmi, stroke, heart_disease):
+        drivers = []
+        protective = []
+
+        # ADL Mobility
+        if walking == 1 or moving == 1:
+            drivers.append({"factor": "Mobility / Transfer Dependence", "impact": "High", "description": "Requires assistance to transfer or ambulate; heightened fall hazard and physical dependency."})
+        elif adl_score >= 80:
+            protective.append({"factor": "High Functional Independence", "impact": "High", "description": f"ADL score of {adl_score}% reflects robust daily activity self-reliance."})
+
+        # Comorbidities
+        if num_comorbidities >= 4:
+            drivers.append({"factor": f"High Comorbidity Burden ({num_comorbidities} chronic conditions)", "impact": "High", "description": "Multiple simultaneous chronic diseases accelerate frailty and hospital readmissions."})
+        elif num_comorbidities == 0:
+            protective.append({"factor": "Zero Chronic Comorbidities", "impact": "High", "description": "No major chronic metabolic or cardiovascular diseases reported."})
+
+        # Polypharmacy
+        if polypharmacy_flag == 1:
+            drivers.append({"factor": "Polypharmacy Risk", "impact": "Medium", "description": "Taking 5+ medications increases risk of drug-drug interactions, orthostatic hypotension, and delirium."})
+        else:
+            protective.append({"factor": "Low Medication Burden", "impact": "Low", "description": "Manageable prescription count with low adverse drug event risk."})
+
+        # Pain
+        if pain_level >= 5.0:
+            drivers.append({"factor": f"Moderate-to-Severe Pain (Level {pain_level}/10)", "impact": "Medium", "description": "Elevated pain limits physical therapy engagement and disturbs sleep quality."})
+
+        # Mood
+        if depression_score >= 8.0:
+            drivers.append({"factor": "Depressive Symptoms / Low Mood", "impact": "Medium", "description": f"Depression score ({depression_score}) highlights vulnerability to social withdrawal and appetite loss."})
+
+        # Stroke / Heart
+        if stroke == 1:
+            drivers.append({"factor": "History of Stroke", "impact": "High", "description": "Prior cerebrovascular event elevates neurological vulnerability and secondary event risk."})
+        if heart_disease == 1:
+            drivers.append({"factor": "Cardiovascular Disease", "impact": "Medium", "description": "Active heart condition requires ongoing hemodynamic and fluid balance surveillance."})
+
+        # BMI
+        if bmi < 18.5:
+            drivers.append({"factor": "Geriatric Underweight / Malnutrition Risk", "impact": "Medium", "description": f"Low BMI ({bmi}) indicates potential sarcopenia and involuntary weight loss."})
+        elif bmi > 32.0:
+            drivers.append({"factor": "Class II+ Obesity", "impact": "Low", "description": f"Elevated BMI ({bmi}) contributes to joint load and cardiovascular strain."})
+
+        return drivers, protective
 
     def generate_care_plan(self, risk_category, care_requirement, adl_score, adl_status,
                            eating, bathing, dressing, toileting, moving, walking,
