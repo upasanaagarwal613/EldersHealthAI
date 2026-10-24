@@ -498,6 +498,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     hearing_normal_phrases = [
         "hearing normal", "hear normally", "hearing is normal", "hearing is fine",
         "sunai theek deta", "theek sunai deta", "sahi sunai deta", "achha sunai deta", "accha sunai deta",
+        "sunai theek", "theek sunai", "sunai sahi", "sunai accha", "sunai achha",
         "sunne me koi dikkat", "sunne mein koi dikkat", "sunne me koi takleef", "sunne me koi pareshani",
         "no hearing problem", "no hearing issue", "no hearing trouble", "kaan theek", "kaan bilkul theek", "kaan sahi",
         "hear well", "i can hear well", "normal hearing", "hearing good", "aawaz theek sunai deti",
@@ -514,7 +515,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         "सुनने में तकलीफ", "कान से कम सुनाई देता", "कान में दिक्कत", "ऊंचा सुनता हूँ", "ऊँचा सुनता हूँ",
         "आवाज कम आती है", "बहरा", "हियरिंग प्रॉब्लम", "कान की मशीन"
     ]
-    if any(w in low for w in hearing_normal_phrases) or re.search(r'(?:sunne|hearing|kaan|कान|सुने|सुनने).{0,25}(?:koi\s+dikkat|koi\s+pareshani|koi\s+takleef|theek|bilkul\s+theek|sahi|normal|fine|कोई\s+दिक्कत|कोई\s+परेशानी|ठीक|सामान्य)', low):
+    if any(w in low for w in hearing_normal_phrases) or re.search(r'(?:sunne|hearing|kaan|sunai|कान|सुने|सुनने|सुनाई).{0,25}(?:koi\s+dikkat|koi\s+pareshani|koi\s+takleef|theek|bilkul\s+theek|sahi|normal|fine|कोई\s+दिक्कत|कोई\s+परेशानी|ठीक|सामान्य)', low):
         extracted["hearing_impairment"] = 0
     elif any(w in low for w in hearing_impaired_phrases) or re.search(r'(?:sunne|hearing|kaan|sunai|कान|सुनाई|सुनने).{0,25}(?:dikkat|pareshani|takleef|problem|issue|kam|loss|aid|nahi\s+deta|दिक्कत|परेशानी|तकलीफ|कम|नहीं\s+देता)', low):
         extracted["hearing_impairment"] = 1
