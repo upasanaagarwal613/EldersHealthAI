@@ -107,3 +107,32 @@ python test_suite.py
 | `POST` | `/api/predict` | Real-time ADL score, risk category, and care requirement prediction |
 | `GET` | `/api/residents` | Query, filter, and paginate 800 historical resident records |
 | `GET` | `/api/residents/<id>` | Retrieve full record for a specific resident by ID |
+| `POST` | `/api/audio/extract-form` | Extract Katz ADL, age, pain, conditions & voice feedback from Hindi/English transcript |
+| `POST` | `/api/audio/upload` | Upload audio file (.wav/.flac) and transcribe via backend SpeechRecognition |
+| `GET` | `/api/tts` | High-fidelity neural Text-to-Speech MP3 streaming (Hindi & English) via gTTS |
+| `POST` | `/api/sos/trigger` | Emergency SOS dispatch requiring voice transcript, GPS coordinates & hospital alert |
+
+---
+
+## Voice & Audio Assistant Architecture (100% Teammate-Ready)
+
+The platform includes a 4-layer resilient voice architecture designed to work effortlessly across all teammate systems (Windows, Mac, Linux):
+
+1. **Live Microphone (Speech-to-Text)**:
+   - Uses Web Speech API built into Google Chrome and Microsoft Edge.
+   - Real-time speech recognition for Hindi (`hi-IN`) and English (`en-US`).
+   - Supports natural pauses (3.5s multi-clause auto-segmentation) and live audio waveform animation.
+
+2. **Zero-Hardware Quick Voice Preset Chips**:
+   - For teammates testing without a microphone or where mic permissions are disabled, clickable voice presets (*"Hindi Demo"*, *"Urdu/Hinglish Demo"*, *"Bilingual Demo"*, *"Katz ADL Demo"*) immediately run NLP extraction and speech responses in 1 click.
+
+3. **Bilingual Clinical NLP Entity Extraction**:
+   - Server parses conversational Hindi, Devanagari numerals, Hinglish, and English.
+   - Maps speech directly to 6 Katz ADL functional scores (0: Dependent, 1: Assisted, 2: Independent), chronic diseases, pain VAS scores, and medications.
+   - Detects missing clinical fields and formulates conversational follow-up questions.
+
+4. **Dual-Layer High-Fidelity Text-to-Speech (TTS)**:
+   - **Layer 1 (Neural MP3 Stream)**: Backend `/api/tts` endpoint powered by `gTTS` streams authentic MP3 audio with native Hindi and English accents.
+   - **Layer 2 (Browser WebSpeech Fallback)**: Automatically activates `window.speechSynthesis` if browser blocks audio autoplay or when running offline.
+   - **Interactive Voice Controls**: Includes *"Test Assistant Voice"* and *"Replay Speech"* buttons, allowing instant audio verification anytime.
+

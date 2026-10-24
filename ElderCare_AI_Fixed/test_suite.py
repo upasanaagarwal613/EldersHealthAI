@@ -464,6 +464,20 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(data_full['checklist']['mood']['status'], 'provided')
         self.assertEqual(data_full['checklist']['hearing']['status'], 'provided')
 
+    def test_text_to_speech_stream(self):
+        """Test high-fidelity neural gTTS endpoint (/api/tts) for English and Hindi audio streaming"""
+        # English MP3 stream
+        res_en = self.app.get('/api/tts?text=ElderCare+AI+voice+test&lang=en')
+        self.assertEqual(res_en.status_code, 200)
+        self.assertEqual(res_en.content_type, 'audio/mpeg')
+        self.assertGreater(len(res_en.data), 1000)
+
+        # Hindi MP3 stream
+        res_hi = self.app.get('/api/tts?text=नमस्ते+आवाज़+परीक्षण&lang=hi')
+        self.assertEqual(res_hi.status_code, 200)
+        self.assertEqual(res_hi.content_type, 'audio/mpeg')
+        self.assertGreater(len(res_hi.data), 1000)
+
     def test_cohort_benchmark_matching(self):
         """Test standard 800-resident cohort benchmark comparison API"""
         res = self.app.get('/api/benchmark/compare?adl_score=83.3&health_score=75.0&pain_level=3.0&age=72')
