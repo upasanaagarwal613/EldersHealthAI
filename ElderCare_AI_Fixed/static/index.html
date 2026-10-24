@@ -1,0 +1,3537 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ElderHealth AI - Multi-Portal Geriatric Assessment & Care Platform</title>
+  <meta name="description"
+    content="Role-based Geriatric Health Risk Prediction, ADL Stratification, Family Support, and Caregiver Platform powered by Explainable Machine Learning.">
+  <meta name="theme-color" content="#070b14">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Chart.js for visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="theme-dark">
+
+  <!-- ========================================================================= -->
+  <!-- CREATIVE AUTHENTICATION OVERLAY (LOGIN / REGISTER / FORGOT OTP)           -->
+  <!-- ========================================================================= -->
+  <div id="auth-modal-overlay" class="auth-overlay">
+    <div class="auth-backdrop"></div>
+    <div class="auth-glow-blob blob-1"></div>
+    <div class="auth-glow-blob blob-2"></div>
+
+    <div class="auth-container glass-panel">
+      <div class="auth-shell">
+        <aside class="auth-hero-panel">
+          <div>
+            <div class="auth-logo-badge">
+              <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <h3>Care intelligence for elders, families, and clinicians.</h3>
+            <p>Assess daily living, predict health risk, and turn results into a clear care plan — in one calm
+              workspace.</p>
+            <ul class="auth-highlights">
+              <li><i class="fa-solid fa-check"></i> Katz ADL scoring with live BMI and polypharmacy alerts</li>
+              <li><i class="fa-solid fa-check"></i> Explainable ML risk tiers and a printable care sheet</li>
+              <li><i class="fa-solid fa-check"></i> Separate portals for elders, caregivers, and admins</li>
+            </ul>
+          </div>
+          <p class="demo-accounts-hint">Demo logins are pre-filled. Use 1-click access to explore each role.</p>
+        </aside>
+
+        <div class="auth-form-panel">
+          <!-- Brand & Header -->
+          <div class="auth-brand">
+            <div class="auth-logo-badge">
+              <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <h2>ElderHealth <span class="brand-accent">AI</span></h2>
+            <p class="auth-subtext">Sign in to your clinical portal</p>
+          </div>
+
+          <!-- Quick 1-Click Demo Accounts Switcher -->
+          <div class="demo-strip">
+            <span class="demo-strip-label"><i class="fa-solid fa-bolt text-emerald"></i> Quick 1-Click Demo:</span>
+            <div class="demo-strip-btns">
+              <button type="button" class="demo-btn demo-btn-user" id="demo-login-user" title="Login as Elder Resident">
+                <i class="fa-solid fa-user"></i> <span>Elder User</span>
+              </button>
+              <button type="button" class="demo-btn demo-btn-admin" id="demo-login-admin"
+                title="Login as Clinical Admin">
+                <i class="fa-solid fa-shield-halved"></i> <span>Admin</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Auth Mode Switch Tabs -->
+          <div class="auth-tabs-toggle">
+            <button type="button" class="auth-tab-btn active" id="tab-login-btn">
+              <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </button>
+            <button type="button" class="auth-tab-btn" id="tab-register-btn">
+              <i class="fa-solid fa-user-plus"></i> Create Account
+            </button>
+          </div>
+
+          <!-- 1. SIGN IN FORM -->
+          <form id="auth-login-form" class="auth-flow-form active" onsubmit="return false;">
+            <!-- Role Radio Selector -->
+            <div class="form-role-pills">
+              <label class="role-selector-pill">
+                <input type="radio" name="login-role" value="user" checked>
+                <span class="pill-content"><i class="fa-solid fa-user"></i> Elder Resident / User</span>
+              </label>
+              <label class="role-selector-pill">
+                <input type="radio" name="login-role" value="admin">
+                <span class="pill-content"><i class="fa-solid fa-shield-halved"></i> Administrator</span>
+              </label>
+            </div>
+
+            <div class="auth-input-group">
+              <label for="login-email"><i class="fa-solid fa-id-badge"></i> Email Address or 10-Digit Mobile
+                Number</label>
+              <div class="input-with-icon">
+                <input type="text" id="login-email" class="auth-input"
+                  placeholder="e.g. user@eldercair.in or 9876543210" value="user@eldercair.in" required
+                  autocomplete="username">
+              </div>
+              <div class="auth-input-helper">
+                <i class="fa-solid fa-circle-info"></i> Allowed email domains:
+                <span class="auth-domain-tags">
+                  <span class="auth-domain-tag">@gmail.com</span>
+                  <span class="auth-domain-tag">@yahoo.com</span>
+                  <span class="auth-domain-tag">@eldercair.in</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="auth-input-group">
+              <div class="label-row-auth">
+                <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+                <button type="button" class="link-btn-forgot" id="btn-open-forgot">Forgot Password?</button>
+              </div>
+              <div class="input-with-icon password-input-wrap">
+                <input type="password" id="login-password" class="auth-input" placeholder="••••••••" value="User@123"
+                  required autocomplete="current-password">
+                <button type="button" class="pwd-toggle-btn" data-target="login-password"
+                  title="Toggle password visibility">
+                  <i class="fa-solid fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="btn-auth-action" id="btn-submit-login">
+              <span>Sign In to Portal</span> <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </form>
+
+          <!-- 2. CREATE ACCOUNT FORM -->
+          <form id="auth-register-form" class="auth-flow-form" onsubmit="return false;">
+            <div class="form-role-pills">
+              <label class="role-selector-pill">
+                <input type="radio" name="reg-role" value="user" checked>
+                <span class="pill-content"><i class="fa-solid fa-user"></i> Elder User</span>
+              </label>
+              <label class="role-selector-pill">
+                <input type="radio" name="reg-role" value="admin">
+                <span class="pill-content"><i class="fa-solid fa-shield-halved"></i> Admin</span>
+              </label>
+            </div>
+
+            <div class="auth-grid-2col">
+              <div class="auth-input-group">
+                <label for="reg-fullname"><i class="fa-solid fa-id-card"></i> Full Name</label>
+                <input type="text" id="reg-fullname" class="auth-input" placeholder="e.g. Ramesh Chandra" required>
+              </div>
+              <div class="auth-input-group">
+                <label for="reg-email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                <input type="email" id="reg-email" class="auth-input" placeholder="e.g. ramesh@eldercair.in" required>
+                <div class="auth-input-helper">
+                  <span>Must use @gmail.com, @yahoo.com, or @eldercair.in</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="auth-grid-2col">
+              <div class="auth-input-group">
+                <label for="reg-password"><i class="fa-solid fa-lock"></i> Password</label>
+                <div class="password-input-wrap">
+                  <input type="password" id="reg-password" class="auth-input" placeholder="e.g. Elder@2026" required autocomplete="new-password">
+                  <button type="button" class="pwd-toggle-btn" data-target="reg-password"><i
+                      class="fa-solid fa-eye"></i></button>
+                </div>
+                <!-- Interactive Password Strength Meter & Requirements -->
+                <div class="password-strength-container" id="reg-strength-container">
+                  <div class="strength-meter-bar">
+                    <div class="strength-meter-fill" id="reg-strength-fill"></div>
+                  </div>
+                  <div class="strength-meter-status">
+                    <span id="reg-strength-badge" class="strength-badge strength-badge-none">Enter Strong Password</span>
+                  </div>
+                  <div class="strength-checklist">
+                    <div class="strength-check-item invalid" id="chk-len"><i class="fa-solid fa-circle-xmark"></i> 8+ characters</div>
+                    <div class="strength-check-item invalid" id="chk-upper"><i class="fa-solid fa-circle-xmark"></i> Uppercase (A-Z)</div>
+                    <div class="strength-check-item invalid" id="chk-lower"><i class="fa-solid fa-circle-xmark"></i> Lowercase (a-z)</div>
+                    <div class="strength-check-item invalid" id="chk-num"><i class="fa-solid fa-circle-xmark"></i> Number (0-9)</div>
+                    <div class="strength-check-item invalid" id="chk-special"><i class="fa-solid fa-circle-xmark"></i> Special char (@#$!)</div>
+                  </div>
+                </div>
+              </div>
+              <div class="auth-input-group">
+                <label for="reg-phone"><i class="fa-solid fa-phone"></i> Phone Number</label>
+                <input type="tel" id="reg-phone" class="auth-input" placeholder="e.g. 9876543210 (10 digits)">
+                <div class="auth-input-helper">
+                  <span>Valid 10-digit mobile number</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- User-Specific Form Fields -->
+            <div id="reg-extra-user" class="reg-role-extra">
+              <div class="auth-grid-3col">
+                <div class="auth-input-group">
+                  <label for="reg-age">Age</label>
+                  <input type="number" id="reg-age" class="auth-input" value="74" min="50" max="110">
+                </div>
+                <div class="auth-input-group">
+                  <label for="reg-gender">Gender</label>
+                  <select id="reg-gender" class="auth-input">
+                    <option value="M">Male</option>
+                    <option value="F">Female</option>
+                  </select>
+                </div>
+                <div class="auth-input-group">
+                  <label for="reg-blood">Blood Group</label>
+                  <select id="reg-blood" class="auth-input">
+                    <option value="O+">O+</option>
+                    <option value="A+">A+</option>
+                    <option value="B+">B+</option>
+                    <option value="AB+">AB+</option>
+                    <option value="O-">O-</option>
+                    <option value="A-">A-</option>
+                    <option value="B-">B-</option>
+                  </select>
+                </div>
+              </div>
+              <div class="auth-input-group">
+                <label for="reg-address"><i class="fa-solid fa-location-dot"></i> Home Address</label>
+                <input type="text" id="reg-address" class="auth-input" placeholder="Flat No, Apartment, City, State">
+              </div>
+            </div>
+
+            <button type="button" class="btn-auth-action" id="btn-submit-register">
+              <span>Create & Launch Account</span> <i class="fa-solid fa-user-plus"></i>
+            </button>
+          </form>
+
+          <!-- 3. FORGOT PASSWORD & OTP RESET FORM -->
+          <form id="auth-forgot-form" class="auth-flow-form" onsubmit="return false;">
+            <div class="forgot-header-nav">
+              <button type="button" class="btn-back-link" id="btn-back-to-signin">
+                <i class="fa-solid fa-arrow-left"></i> Back to Sign In
+              </button>
+              <h3>Password Recovery</h3>
+              <p class="auth-subtext">Enter your registered email to receive a 6-digit OTP code.</p>
+            </div>
+
+            <!-- STEP 1: Enter Email & Request OTP -->
+            <div id="forgot-step-1">
+              <div class="auth-input-group">
+                <label for="forgot-email-input"><i class="fa-solid fa-envelope"></i> Registered Email</label>
+                <input type="email" id="forgot-email-input" class="auth-input" placeholder="e.g. user@elderhealth.ai"
+                  value="user@elderhealth.ai" required>
+              </div>
+              <button type="button" class="btn-auth-action" id="btn-request-otp">
+                <span>Send 6-Digit OTP</span> <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </div>
+
+            <!-- STEP 2: Verify OTP & Enter New Password -->
+            <div id="forgot-step-2" class="hidden">
+              <!-- OTP Simulation Box (Shows code clearly so user can immediately test) -->
+              <div class="otp-verification-banner glass-panel">
+                <div class="otp-banner-top">
+                  <i class="fa-solid fa-shield-halved text-emerald"></i>
+                  <span>One-Time Password Issued</span>
+                </div>
+                <p class="otp-sub-notice">Active 6-digit verification code:</p>
+                <div class="otp-code-highlight" id="simulated-otp-code">------</div>
+                <div class="otp-action-row">
+                  <button type="button" class="btn-fill-otp" id="btn-autofill-otp">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-fill OTP
+                  </button>
+                  <span class="otp-countdown" id="otp-timer-badge">Expires: 10:00</span>
+                </div>
+              </div>
+
+              <div class="auth-input-group">
+                <label for="otp-code-entry"><i class="fa-solid fa-key"></i> Enter 6-Digit OTP Code</label>
+                <input type="text" id="otp-code-entry" class="auth-input otp-boxed-input" maxlength="6"
+                  placeholder="• • • • • •" required>
+              </div>
+
+              <div class="auth-grid-2col">
+                <div class="auth-input-group">
+                  <label for="reset-new-pwd"><i class="fa-solid fa-lock"></i> New Password</label>
+                  <div class="password-input-wrap">
+                    <input type="password" id="reset-new-pwd" class="auth-input" placeholder="New password" required>
+                    <button type="button" class="pwd-toggle-btn" data-target="reset-new-pwd"><i
+                        class="fa-solid fa-eye"></i></button>
+                  </div>
+                </div>
+                <div class="auth-input-group">
+                  <label for="reset-confirm-pwd"><i class="fa-solid fa-lock"></i> Confirm Password</label>
+                  <div class="password-input-wrap">
+                    <input type="password" id="reset-confirm-pwd" class="auth-input" placeholder="Confirm password"
+                      required>
+                    <button type="button" class="pwd-toggle-btn" data-target="reset-confirm-pwd"><i
+                        class="fa-solid fa-eye"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" class="btn-auth-action" id="btn-submit-reset-password">
+                <span>Verify & Reset Password</span> <i class="fa-solid fa-check"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- TOP APPLICATION BAR                                                       -->
+  <!-- ========================================================================= -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-section">
+        <div class="brand-logo">
+          <i class="fa-solid fa-heart-pulse"></i>
+        </div>
+        <div class="brand-text">
+          <h1>ElderHealth <span class="brand-accent">AI</span></h1>
+          <p class="brand-subtitle" id="portal-badge-subtitle">Elder & Caregiver Intelligence Platform</p>
+        </div>
+      </div>
+
+      <!-- DYNAMIC ROLE NAVIGATION TABS -->
+      <nav class="nav-tabs" role="tablist" id="main-nav-tabs">
+        <!-- Injected & Toggled dynamically via JavaScript based on role -->
+      </nav>
+
+      <div class="header-controls">
+        <button class="control-btn nav-menu-toggle" id="nav-menu-toggle" title="Open navigation">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <!-- Database Auto-Save Status Badge -->
+        <div class="autosave-pill" id="autosave-status-pill" title="Live Database Auto-Save Status">
+          <i class="fa-solid fa-cloud-arrow-up text-emerald"></i>
+          <span id="autosave-text">Auto-Saved</span>
+        </div>
+
+        <!-- 24/7 Emergency SOS Button -->
+        <button class="control-btn emergency-sos-header-btn" id="btn-header-emergency-sos" title="24/7 Emergency SOS - Alert Family & Nearby Hospitals">
+          <i class="fa-solid fa-triangle-exclamation text-rose"></i> <span class="btn-label font-bold text-rose">SOS Emergency</span>
+        </button>
+
+        <button class="control-btn" id="senior-mode-toggle" title="Toggle High Contrast & Senior Large Text Mode">
+          <i class="fa-solid fa-universal-access"></i> <span class="btn-label">Senior Mode</span>
+        </button>
+        <button class="control-btn" id="theme-toggle" title="Toggle Light / Dark Theme">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- Active User Profile Pill -->
+        <div class="user-header-profile" id="user-header-pill">
+          <div class="user-avatar-circle" id="user-avatar-initial">R</div>
+          <div class="user-meta">
+            <span class="user-display-name" id="user-display-name">Ramashish Verma</span>
+            <span class="user-role-badge badge-role-user" id="user-role-badge">Elder User</span>
+          </div>
+          <button class="btn-logout" id="btn-logout" title="Sign Out / Switch Portal">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN MULTI-PORTAL CONTENT AREA                                            -->
+  <!-- ========================================================================= -->
+  <main class="main-content">
+
+    <!-- Family Member Care Portal Indicator Banner -->
+    <div id="family-portal-banner" class="family-banner glass-panel hidden">
+      <div class="family-banner-content">
+        <div class="family-banner-icon">
+          <i class="fa-solid fa-people-roof"></i>
+        </div>
+        <div class="family-banner-text">
+          <div class="family-banner-title">
+            <span>Elder Space • Family Member Access</span>
+            <span class="family-relation-tag" id="family-banner-relation">Son</span>
+          </div>
+          <p class="family-banner-desc">
+            You are logged in to the Elder Space for <strong id="family-banner-elder-name">Ramashish Verma</strong>. You
+            have full access to review health assessments, clinical risk tiers, and care requirements.
+          </p>
+        </div>
+      </div>
+      <div class="family-banner-actions">
+        <button type="button" class="btn-sm btn-outline-action" id="btn-family-quick-call">
+          <i class="fa-solid fa-phone"></i> Call Elder
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- USER PORTAL - TAB 1: ASSESSMENT & REAL-TIME ML RISK EVALUATION          -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane active" id="assessment-tab">
+
+      <!-- Preset Cases Quick Bar -->
+      <div class="presets-bar glass-panel">
+        <div class="presets-title">
+          <i class="fa-solid fa-bolt text-emerald"></i>
+          <span>Sample Health Presets:</span>
+        </div>
+        <div class="presets-buttons">
+          <button class="preset-btn" data-preset="independent">
+            <span class="badge badge-low">Low Risk</span> Independent Elder (#15)
+          </button>
+          <button class="preset-btn" data-preset="assisted">
+            <span class="badge badge-mod">Moderate Risk</span> Daily Assistance (#1)
+          </button>
+          <button class="preset-btn" data-preset="frail">
+            <span class="badge badge-high">High Risk</span> Dependent & Frail (#10)
+          </button>
+          <button class="preset-btn" data-preset="complex">
+            <span class="badge badge-high">High Risk</span> Multi-Comorbid (#76)
+          </button>
+          <button class="preset-btn reset-btn" id="btn-reset-form">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Column Assessment Layout -->
+      <div class="assessment-grid">
+
+        <!-- LEFT COLUMN: INPUT FORM -->
+        <div class="form-column">
+          <form id="assessment-form" onsubmit="return false;">
+
+            <!-- =================================================================== -->
+            <!-- BILINGUAL AI VOICE ASSISTANT & AUDIO FORM AUTO-FILL                -->
+            <!-- =================================================================== -->
+            <div class="voice-assistant-hero glass-panel" id="voice-assistant-panel">
+              <div class="voice-hero-header">
+                <div class="voice-header-brand">
+                  <div class="voice-mic-badge pulse-glow">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                  </div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700;">AI Voice Assistant & Auto-Fill</h3>
+                      <span class="voice-lang-pill"><i class="fa-solid fa-language"></i> हिन्दी & English</span>
+                    </div>
+                    <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: var(--text-secondary);">
+                      Bol kar ya audio file upload karke form bharwayein. Assistant missing information bhi batayegi.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Language Toggle & Test Voice Button -->
+                <div class="voice-lang-switcher">
+                  <span class="lang-switch-label">Language:</span>
+                  <div class="voice-lang-options">
+                    <button type="button" class="lang-opt-btn active" data-lang="hi-IN" id="btn-lang-hindi">
+                      <span>🇮🇳 हिन्दी</span>
+                    </button>
+                    <button type="button" class="lang-opt-btn" data-lang="en-US" id="btn-lang-english">
+                      <span>🇬🇧 English</span>
+                    </button>
+                    <button type="button" class="btn-test-voice" id="btn-test-assistant-voice" title="Test Voice Output (Check Speakers)">
+                      <i class="fa-solid fa-volume-high"></i> Test Voice
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Voice Control Buttons & Real-Time Wave -->
+              <div class="voice-controls-row">
+                <button type="button" class="btn-voice-record" id="btn-voice-record">
+                  <i class="fa-solid fa-microphone"></i>
+                  <span id="voice-record-btn-text">Start Speaking (Mic)</span>
+                </button>
+
+                <label class="btn-voice-upload" for="voice-file-upload" title="Upload pre-recorded audio (.wav, .mp3, .m4a)">
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                  <span>Upload Audio File</span>
+                  <input type="file" id="voice-file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" style="display:none;">
+                </label>
+
+                <!-- Animated Equalizer Wave -->
+                <div class="sound-wave hidden" id="voice-sound-wave">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+
+                <div class="voice-status-badge" id="voice-status-badge">
+                  <i class="fa-solid fa-circle-dot text-emerald"></i>
+                  <span id="voice-status-text">Voice Assistant Ready</span>
+                </div>
+              </div>
+
+              <!-- Live Speech Transcript Box -->
+              <div class="voice-transcript-container">
+                <div class="transcript-header">
+                  <span><i class="fa-solid fa-comment-dots text-teal"></i> Audio Transcript / Clinical Speech:</span>
+                  <button type="button" class="btn-xs-text" id="btn-clear-transcript">
+                    <i class="fa-solid fa-trash-can"></i> Clear
+                  </button>
+                </div>
+                <textarea id="voice-transcript-text" class="voice-transcript-box" rows="2"
+                  placeholder="Aapki health details yahan transcript hongi. Example: Meri umar 74 saal hai, mujhe sugar hai..."></textarea>
+                <div class="transcript-actions">
+                  <button type="button" class="btn-sm btn-primary-action" id="btn-parse-transcript-text">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Extract & Auto-Populate Form
+                  </button>
+                </div>
+
+                <!-- Quick Spoken Presets -->
+                <div class="voice-presets-container" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">
+                  <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-bolt text-amber"></i> Quick Spoken Presets (Click to test voice auto-fill):
+                  </span>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" class="btn-voice-preset-chip" data-phrase="Meri umar 74 saal hai, mujhe sugar aur bp hai, mai khud naha sakta khud kha sakta hu">
+                      <i class="fa-solid fa-comment-dots"></i> 74y, Sugar + BP, Indep Eating & Bathing
+                    </button>
+                    <button type="button" class="btn-voice-preset-chip" data-phrase="Umar 80 saal, purush, gathiya aur dil ki bimari hai, nahane me madad chahiye, 4 dawaiyan leta hu">
+                      <i class="fa-solid fa-comment-dots"></i> 80y Male, Gathiya/Heart, Needs Help, 4 Meds
+                    </button>
+                    <button type="button" class="btn-voice-preset-chip" data-phrase="Meri umar 70 saal h, uthne baithne me sahara chahiye, mood theek hai, sunai theek deta hai">
+                      <i class="fa-solid fa-comment-dots"></i> 70y, Uthne-Baithne Sahara, Mood Theek, Normal Hearing
+                    </button>
+                    <button type="button" class="btn-voice-preset-chip" data-phrase="Age 68 years, female, no chronic diseases, fully independent, no pain, 1 daily medicine">
+                      <i class="fa-solid fa-comment-dots"></i> 68y Female, No Diseases, Independent
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bilingual Voice Assistant Speech Feedback Bubble -->
+              <div class="voice-feedback-bubble hidden" id="voice-feedback-bubble">
+                <div class="assistant-avatar">
+                  <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="bubble-content">
+                  <div class="bubble-title-row">
+                    <strong id="voice-assistant-title">Voice Assistant Feedback</strong>
+                    <button type="button" class="btn-speak-again" id="btn-replay-assistant-voice" title="Replay Voice Prompt">
+                      <i class="fa-solid fa-volume-high"></i> Listen Again
+                    </button>
+                  </div>
+                  <p id="voice-assistant-text"></p>
+                  <div id="voice-missing-fields-tags" class="missing-fields-wrap"></div>
+                </div>
+              </div>
+
+              <!-- Comprehensive Clinical Assessment Checklist (Check & Inquire) -->
+              <div class="voice-checklist-container" id="voice-checklist-container">
+                <div class="voice-checklist-header">
+                  <span class="voice-checklist-title">
+                    <i class="fa-solid fa-clipboard-check text-teal"></i> Clinical Parameter Audit (Kuch Bhi Chhoote Na):
+                  </span>
+                  <button type="button" class="btn-ask-next-inquiry" id="btn-ask-next-inquiry" title="Assistant will speak the next missing health question">
+                    <i class="fa-solid fa-microphone-lines"></i> <span id="lbl-ask-next">Ask Next Question</span>
+                  </button>
+                </div>
+                <div class="voice-checklist-grid" id="voice-checklist-grid">
+                  <!-- Badges populated dynamically with Answered / Needs Info indicators -->
+                  <div class="voice-check-badge status-missing" data-field="diseases" id="badge-chk-diseases">
+                    <span class="badge-tag-label"><i class="fa-solid fa-heart-pulse"></i> Diseases</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="eating" id="badge-chk-eating">
+                    <span class="badge-tag-label"><i class="fa-solid fa-utensils"></i> Eating</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="toileting" id="badge-chk-toileting">
+                    <span class="badge-tag-label"><i class="fa-solid fa-toilet"></i> Toileting</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="bathing" id="badge-chk-bathing">
+                    <span class="badge-tag-label"><i class="fa-solid fa-shower"></i> Bathing</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="dressing" id="badge-chk-dressing">
+                    <span class="badge-tag-label"><i class="fa-solid fa-shirt"></i> Dressing</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="moving" id="badge-chk-moving">
+                    <span class="badge-tag-label"><i class="fa-solid fa-bed"></i> Transferring</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="walking" id="badge-chk-walking">
+                    <span class="badge-tag-label"><i class="fa-solid fa-person-walking"></i> Walking</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="pain" id="badge-chk-pain">
+                    <span class="badge-tag-label"><i class="fa-solid fa-bolt"></i> Pain</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="medications" id="badge-chk-medications">
+                    <span class="badge-tag-label"><i class="fa-solid fa-pills"></i> Medications</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="age" id="badge-chk-age">
+                    <span class="badge-tag-label"><i class="fa-solid fa-cake-candles"></i> Age</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="gender" id="badge-chk-gender">
+                    <span class="badge-tag-label"><i class="fa-solid fa-venus-mars"></i> Gender</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
+                  <div class="voice-check-badge status-missing" data-field="weight" id="badge-chk-weight"><span class="badge-tag-label"><i class="fa-solid fa-weight-scale"></i> Weight</span><span class="badge-tag-status">? Needs Info</span></div>
+                  <div class="voice-check-badge status-missing" data-field="height" id="badge-chk-height"><span class="badge-tag-label"><i class="fa-solid fa-ruler-vertical"></i> Height</span><span class="badge-tag-status">? Needs Info</span></div>
+                  <div class="voice-check-badge status-missing" data-field="mood" id="badge-chk-mood"><span class="badge-tag-label"><i class="fa-solid fa-face-smile"></i> Mood</span><span class="badge-tag-status">? Needs Info</span></div>
+                  <div class="voice-check-badge status-missing" data-field="hearing" id="badge-chk-hearing"><span class="badge-tag-label"><i class="fa-solid fa-ear-listen"></i> Hearing</span><span class="badge-tag-status">? Needs Info</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 1: Demographics & Vitals -->
+            <div class="form-card glass-panel">
+              <div class="card-header">
+                <div class="card-icon icon-emerald"><i class="fa-solid fa-user"></i></div>
+                <div class="card-header-text">
+                  <h3>1. Demographics & Body Composition</h3>
+                  <p>Basic biometric metrics for nutritional and frailty evaluation</p>
+                </div>
+              </div>
+
+              <div class="card-body grid-2col">
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="input-age">Age (Years)</label>
+                    <span class="value-badge" id="val-age">Not provided</span>
+                  </div>
+                  <input type="number" id="input-age" min="40" max="120" class="auth-input assessment-number-input" placeholder="Enter value">
+                  <div class="slider-ticks"><span>65</span><span>75</span><span>85</span><span>95+</span></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="block-label">Biological Gender</label>
+                  <div class="segmented-control">
+                    <input type="radio" name="gender" id="gender-f" value="F">
+                    <label for="gender-f"><i class="fa-solid fa-venus"></i> Female</label>
+                    <input type="radio" name="gender" id="gender-m" value="M">
+                    <label for="gender-m"><i class="fa-solid fa-mars"></i> Male</label>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="input-weight">Weight (kg)</label>
+                    <span class="value-badge" id="val-weight">Not provided</span>
+                  </div>
+                  <input type="number" id="input-weight" min="35" max="120"
+                    class="auth-input assessment-number-input" placeholder="Enter value">
+                  <div class="slider-ticks"><span>35 kg</span><span>60 kg</span><span>90 kg</span><span>120 kg</span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="input-height">Height (cm)</label>
+                    <span class="value-badge" id="val-height">Not provided</span>
+                  </div>
+                  <input type="number" id="input-height" min="135" max="195" class="auth-input assessment-number-input" placeholder="Enter value">
+                  <div class="slider-ticks"><span>135 cm</span><span>155 cm</span><span>175 cm</span><span>195 cm</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Calculated BMI Strip -->
+              <div class="bmi-live-strip">
+                <div class="bmi-indicator">
+                  <span class="bmi-title">Calculated BMI:</span>
+                  <span class="bmi-number" id="live-bmi">—</span>
+                  <span class="badge badge-bmi" id="live-bmi-category">Awaiting details</span>
+                </div>
+                <div class="bmi-mini-bar">
+                  <div class="bmi-pointer" id="bmi-pointer" style="left: 35%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 2: Activities of Daily Living (ADL) -->
+            <div class="form-card glass-panel" id="adl-section">
+              <div class="card-header">
+                <div class="card-icon icon-teal"><i class="fa-solid fa-person-walking"></i></div>
+                <div class="card-header-text">
+                  <h3>2. Activities of Daily Living (ADL Assessment)</h3>
+                  <p>Katz Index 6-Domain Functional Independence Scoring</p>
+                </div>
+              </div>
+
+              <!-- Live ADL Summary Meter -->
+              <div class="adl-live-banner">
+                <div class="adl-score-box">
+                  <span class="adl-label">ADL Score:</span>
+                  <span class="adl-value" id="live-adl-score">Not provided</span>
+                </div>
+                <div class="adl-progress-wrap">
+                  <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="live-adl-bar" style="width: 66.67%;"></div>
+                  </div>
+                </div>
+                <div class="adl-status-tag">
+                  <span class="badge badge-status" id="live-adl-status">Awaiting answers</span>
+                </div>
+              </div>
+
+              <!-- 6 ADL Domains Grid -->
+              <div class="adl-grid">
+                <!-- Eating -->
+                <div class="adl-item-card" data-domain="eating">
+                  <div class="adl-item-header">
+                    <div>
+                      <i class="fa-solid fa-utensils"></i>
+                      <span>Eating / Feeding</span>
+                    </div>
+                    <span class="adl-answered-badge"><i class="fa-solid fa-circle-check"></i> Answered</span>
+                  </div>
+                  <div class="adl-options">
+                    <button type="button" class="adl-btn" data-score="0">0 (Fully Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="1">1 (Partially Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="2">2 (Independent)</button>
+                  </div>
+                </div>
+
+                <!-- Bathing -->
+                <div class="adl-item-card" data-domain="bathing">
+                  <div class="adl-item-header">
+                    <div>
+                      <i class="fa-solid fa-shower"></i>
+                      <span>Bathing / Hygiene</span>
+                    </div>
+                    <span class="adl-answered-badge"><i class="fa-solid fa-circle-check"></i> Answered</span>
+                  </div>
+                  <div class="adl-options">
+                    <button type="button" class="adl-btn" data-score="0">0 (Fully Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="1">1 (Partially Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="2">2 (Independent)</button>
+                  </div>
+                </div>
+
+                <!-- Dressing -->
+                <div class="adl-item-card" data-domain="dressing">
+                  <div class="adl-item-header">
+                    <div>
+                      <i class="fa-solid fa-shirt"></i>
+                      <span>Dressing</span>
+                    </div>
+                    <span class="adl-answered-badge"><i class="fa-solid fa-circle-check"></i> Answered</span>
+                  </div>
+                  <div class="adl-options">
+                    <button type="button" class="adl-btn" data-score="0">0 (Fully Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="1">1 (Partially Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="2">2 (Independent)</button>
+                  </div>
+                </div>
+
+                <!-- Toileting -->
+                <div class="adl-item-card" data-domain="toileting">
+                  <div class="adl-item-header">
+                    <div>
+                      <i class="fa-solid fa-restroom"></i>
+                      <span>Toileting & Continence</span>
+                    </div>
+                    <span class="adl-answered-badge"><i class="fa-solid fa-circle-check"></i> Answered</span>
+                  </div>
+                  <div class="adl-options">
+                    <button type="button" class="adl-btn" data-score="0">0 (Fully Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="1">1 (Partially Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="2">2 (Independent)</button>
+                  </div>
+                </div>
+
+                <!-- Moving (Transferring) -->
+                <div class="adl-item-card" data-domain="moving">
+                  <div class="adl-item-header">
+                    <div>
+                      <i class="fa-solid fa-chair"></i>
+                      <span>Moving / Transferring</span>
+                    </div>
+                    <span class="adl-answered-badge"><i class="fa-solid fa-circle-check"></i> Answered</span>
+                  </div>
+                  <div class="adl-options">
+                    <button type="button" class="adl-btn" data-score="0">0 (Fully Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="1">1 (Partially Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="2">2 (Independent)</button>
+                  </div>
+                </div>
+
+                <!-- Walking (Mobility) -->
+                <div class="adl-item-card" data-domain="walking">
+                  <div class="adl-item-header">
+                    <div>
+                      <i class="fa-solid fa-person-walking"></i>
+                      <span>Walking (Mobility)</span>
+                    </div>
+                    <span class="adl-answered-badge"><i class="fa-solid fa-circle-check"></i> Answered</span>
+                  </div>
+                  <div class="adl-options">
+                    <button type="button" class="adl-btn" data-score="0">0 (Fully Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="1">1 (Partially Dependent)</button>
+                    <button type="button" class="adl-btn" data-score="2">2 (Independent)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 3: Mood & Sensory Vitality -->
+            <div class="form-card glass-panel">
+              <div class="card-header">
+                <div class="card-icon icon-indigo"><i class="fa-solid fa-heart-pulse"></i></div>
+                <div class="card-header-text">
+                  <h3>3. Mood & Sensory Assessment</h3>
+                  <p>Geriatric depression index and sensory evaluation</p>
+                </div>
+              </div>
+
+              <div class="card-body grid-2col">
+                <div class="form-group col-span-2">
+                  <div class="label-row">
+                    <label for="input-depression">Depression / Mood Score (0-15)</label>
+                    <span class="value-badge" id="val-depression">Not provided</span>
+                  </div>
+                  <input type="number" id="input-depression" min="0" max="15"
+                    class="auth-input assessment-number-input" placeholder="Enter value">
+                  <div class="slider-ticks"><span>0 (Normal)</span><span>5 (Mild)</span><span>10
+                      (Moderate)</span><span>15 (Severe)</span></div>
+                </div>
+
+                <div class="form-group col-span-2">
+                  <label class="block-label">Hearing Impairment</label>
+                  <div class="segmented-control">
+                    <input type="radio" name="hearing" id="input-hearing-0" value="0">
+                    <label for="input-hearing-0"><i class="fa-solid fa-ear-listen"></i> Normal / Corrected</label>
+                    <input type="radio" name="hearing" id="input-hearing-1" value="1">
+                    <label for="input-hearing-1"><i class="fa-solid fa-ear-deaf"></i> Significant Impairment</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 4: Pain Assessment -->
+            <div class="form-card glass-panel">
+              <div class="card-header">
+                <div class="card-icon icon-rose"><i class="fa-solid fa-hand-holding-medical"></i></div>
+                <div class="card-header-text">
+                  <h3>4. Pain Evaluation (VAS 0-10)</h3>
+                  <p>Severity rating and localized anatomical site</p>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="block-label">Is Chronic or Acute Pain Present?</label>
+                  <div class="segmented-control">
+                    <input type="radio" name="pain_present" id="pain-no" value="0">
+                    <label for="pain-no"><i class="fa-solid fa-circle-check"></i> No Pain</label>
+                    <input type="radio" name="pain_present" id="pain-yes" value="1">
+                    <label for="pain-yes"><i class="fa-solid fa-triangle-exclamation"></i> Pain Reported</label>
+                  </div>
+                </div>
+
+                <div class="grid-2col" id="pain-details-wrap">
+                  <div class="form-group">
+                    <div class="label-row">
+                      <label for="input-pain-level">Pain Severity Level (0-10)</label>
+                      <span class="value-badge badge-rose" id="val-pain-level">Not provided</span>
+                    </div>
+                    <input type="number" id="input-pain-level" min="0" max="10"
+                      class="auth-input assessment-number-input" placeholder="Enter value">
+                    <div class="slider-ticks"><span>0 (None)</span><span>3 (Mild)</span><span>6 (Mod)</span><span>10
+                        (Severe)</span></div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="block-label">Primary Pain Localization</label>
+                    <div class="chips-container" id="pain-loc-chips">
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-knee" value="Knee"><span>Knee</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-back"
+                          value="Back"><span>Back</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-shoulder"
+                          value="Shoulder"><span>Shoulder</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-leg"
+                          value="Leg"><span>Leg</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-other"
+                          value="Other"><span>Other</span></label>
+                    </div>
+                    <div id="pain-other-custom-wrap" class="pain-other-custom-wrap hidden">
+                      <label for="input-pain-other" class="custom-pain-label"><i class="fa-solid fa-pen-to-square"></i>
+                        Specify Painful Body Part / Area:</label>
+                      <input type="text" id="input-pain-other" class="custom-pain-input"
+                        placeholder="e.g. Neck, Hip, Wrist, Lower Back, Foot..." autocomplete="off">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 5: Comorbidities & Polypharmacy -->
+            <div class="form-card glass-panel">
+              <div class="card-header">
+                <div class="card-icon icon-amber"><i class="fa-solid fa-notes-medical"></i></div>
+                <div class="card-header-text">
+                  <h3>5. Chronic Conditions & Medications</h3>
+                  <p>Comorbidity burden and polypharmacy evaluation</p>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <label class="block-label">Select Active Diagnosed Chronic Conditions:</label>
+                <div class="comorbidities-grid">
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-hypertension">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-heart-pulse"></i>
+                      <span>Hypertension</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-arthritis">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-bone"></i>
+                      <span>Arthritis</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-diabetes">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-droplet"></i>
+                      <span>Diabetes Mellitus</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-heart">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-heart"></i>
+                      <span>Heart Disease</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-stroke">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-head-side-virus"></i>
+                      <span>Stroke History</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-respiratory">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-lungs"></i>
+                      <span>Respiratory Disease</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-kidney">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-filter"></i>
+                      <span>Kidney Disease</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-other">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-hospital-user"></i>
+                      <span>Other / Unlisted Disease</span>
+                    </div>
+                  </label>
+                  <label class="checkbox-card">
+                    <input type="checkbox" id="comorb-none">
+                    <div class="checkbox-content">
+                      <i class="fa-solid fa-circle-check"></i>
+                      <span>No known chronic diseases</span>
+                    </div>
+                  </label>
+                  <div class="form-group" id="other-disease-name-wrap" style="display:none; grid-column:1/-1;">
+                    <label for="input-other-disease-name">Other disease name</label>
+                    <input type="text" id="input-other-disease-name" class="text-input" placeholder="Type the disease name" autocomplete="off">
+                  </div>
+                </div>
+
+                <!-- Prescription Medications & Polypharmacy Alert -->
+                <div class="form-group mt-4">
+                  <div class="label-row">
+                    <label for="input-meds">Daily Prescription Medication Count</label>
+                    <span class="value-badge" id="val-meds">Not provided</span>
+                  </div>
+                  <input type="number" id="input-meds" min="0" max="15" class="auth-input assessment-number-input" placeholder="Enter value">
+                  <div class="slider-ticks"><span>0</span><span>3</span><span>5
+                      (Polypharmacy)</span><span>10</span><span>15+</span></div>
+                </div>
+
+                <!-- Dynamic Polypharmacy Warning Box -->
+                <div class="polypharmacy-banner hidden" id="polypharmacy-alert">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                  <div class="alert-text">
+                    <strong>Polypharmacy Warning: 5+ Medications Prescribed</strong>
+                    <p>Elevated hazard for adverse drug reactions, dizziness, delirium, and orthostatic falls.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Generate Predictions Action Button -->
+            <div class="form-actions-bar">
+              <button type="button" class="btn-primary-action btn-pulse-ready" id="btn-predict">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span id="btn-predict-text">Run Final Assessment & Auto-Save AI Evaluation</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- RIGHT COLUMN: ML PREDICTIONS, RADAR, & CARE PROTOCOL OUTPUT -->
+        <div class="results-column" id="assessment-results">
+
+          <!-- 1. PREDICTION HERO CARD -->
+          <div class="result-hero-card glass-panel" id="card-risk-tier">
+            <div class="hero-top-row">
+              <div class="hero-badge-wrap">
+                <span class="badge badge-risk" id="res-risk-badge">Moderate Risk</span>
+                <h2 id="res-risk-category">Moderate Health Risk</h2>
+              </div>
+              <div class="hero-score-ring">
+                <div class="score-dial">
+                  <svg viewBox="0 0 100 100" class="dial-svg">
+                    <circle class="dial-bg" cx="50" cy="50" r="42"></circle>
+                    <circle class="dial-progress" id="score-dial-progress" cx="50" cy="50" r="42"></circle>
+                  </svg>
+                  <div class="dial-content">
+                    <span class="dial-num" id="res-health-score">64.8</span>
+                    <span class="dial-sub">Health Index</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="hero-desc" id="res-risk-desc">
+              Functional ADL assistance required with structured clinical monitoring to prevent hospitalizations.
+            </p>
+
+            <!-- Probability Distribution Bars -->
+            <div class="prob-distribution">
+              <span class="prob-label">ML Class Confidence:</span>
+              <div class="prob-bars">
+                <div class="prob-bar-item">
+                  <span class="p-name">Low</span>
+                  <div class="p-meter">
+                    <div class="p-fill fill-low" id="prob-bar-low" style="width: 25%;"></div>
+                  </div>
+                  <span class="p-pct" id="prob-pct-low">25%</span>
+                </div>
+                <div class="prob-bar-item">
+                  <span class="p-name">Moderate</span>
+                  <div class="p-meter">
+                    <div class="p-fill fill-mod" id="prob-bar-mod" style="width: 65%;"></div>
+                  </div>
+                  <span class="p-pct" id="prob-pct-mod">65%</span>
+                </div>
+                <div class="prob-bar-item">
+                  <span class="p-name">High</span>
+                  <div class="p-meter">
+                    <div class="p-fill fill-high" id="prob-bar-high" style="width: 10%;"></div>
+                  </div>
+                  <span class="p-pct" id="prob-pct-high">10%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1B. STANDARD 800-RESIDENT COHORT BENCHMARK COMPARISON CARD -->
+          <div class="result-card glass-panel" id="card-cohort-benchmark">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="card-icon icon-emerald"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="card-header-text">
+                  <h3>Peer Cohort Benchmark Comparison</h3>
+                  <p>Matched against Standard 800-Resident Clinical Dataset Averages</p>
+                </div>
+              </div>
+              <span class="badge badge-emerald" id="benchmark-cohort-size-tag">
+                <i class="fa-solid fa-users"></i> 800 Cohort Residents
+              </span>
+            </div>
+
+            <div class="card-body">
+              <div class="benchmark-comparison-grid">
+                <!-- ADL Comparison -->
+                <div class="benchmark-stat-card">
+                  <span class="bm-label">ADL Independence</span>
+                  <div class="bm-values">
+                    <strong class="bm-user" id="bm-user-adl">83.3%</strong>
+                    <span class="bm-peer" id="bm-peer-adl">Cohort Avg: 74.2%</span>
+                  </div>
+                  <div class="bm-meter">
+                    <div class="bm-bar-user" id="bm-bar-user-adl" style="width: 83.3%;"></div>
+                  </div>
+                  <span class="bm-status positive" id="bm-status-adl">
+                    <i class="fa-solid fa-arrow-trend-up"></i> +9.1% Higher Autonomy
+                  </span>
+                </div>
+
+                <!-- Health Score Comparison -->
+                <div class="benchmark-stat-card">
+                  <span class="bm-label">Health Status Score</span>
+                  <div class="bm-values">
+                    <strong class="bm-user" id="bm-user-health">78.5</strong>
+                    <span class="bm-peer" id="bm-peer-health">Cohort Avg: 68.5</span>
+                  </div>
+                  <div class="bm-meter">
+                    <div class="bm-bar-user" id="bm-bar-user-health" style="width: 78.5%;"></div>
+                  </div>
+                  <span class="bm-status positive" id="bm-status-health">
+                    <i class="fa-solid fa-shield-heart"></i> Top 35th Percentile
+                  </span>
+                </div>
+
+                <!-- Pain Level Comparison -->
+                <div class="benchmark-stat-card">
+                  <span class="bm-label">Pain Burden Level</span>
+                  <div class="bm-values">
+                    <strong class="bm-user" id="bm-user-pain">3.0 / 10</strong>
+                    <span class="bm-peer" id="bm-peer-pain">Cohort Avg: 4.3 / 10</span>
+                  </div>
+                  <div class="bm-meter">
+                    <div class="bm-bar-user bg-emerald" id="bm-bar-user-pain" style="width: 30%;"></div>
+                  </div>
+                  <span class="bm-status positive" id="bm-status-pain">
+                    <i class="fa-solid fa-circle-check"></i> Below Cohort Pain Level
+                  </span>
+                </div>
+              </div>
+
+              <!-- Cohort Insights List -->
+              <div class="benchmark-insights-box" id="benchmark-insights-list" style="margin-top: 14px;">
+                <div class="bm-insight-item">
+                  <i class="fa-solid fa-circle-info text-teal"></i>
+                  <span>ADL Independence is higher than 68% of peer residents aged 70+.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. CARE REQUIREMENT DIRECTIVE CARD (ENHANCED) -->
+          <div class="result-card glass-panel" id="card-care-tier-container">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="card-icon icon-teal"><i class="fa-solid fa-stethoscope"></i></div>
+                <div class="card-header-text">
+                  <h3>Recommended Care Requirement Tier</h3>
+                  <p>Multidisciplinary nursing directives, caregiver staffing & surveillance intensity</p>
+                </div>
+              </div>
+              <div class="tier-badge-container">
+                <span class="care-tier-pill-badge" id="res-tier-badge">
+                  <i class="fa-solid fa-shield-heart"></i> Tier 2: Intermediate Assisted Support
+                </span>
+              </div>
+            </div>
+
+            <!-- Active Tier Banner with Visual Level Hierarchy -->
+            <div class="care-tier-banner-enhanced">
+              <div class="care-tier-hero-row">
+                <div class="care-icon-box"><i class="fa-solid fa-hand-holding-heart"></i></div>
+                <div class="care-tier-title-wrap">
+                  <div class="care-tier-code-tag" id="res-tier-code">LEVEL II CLASSIFICATION</div>
+                  <h4 id="res-care-tier">Assistance with daily activities and regular monitoring</h4>
+                  <p class="care-tier-rationale-text" id="res-clinical-rationale">
+                    Assigned based on ADL functional dependency in transferring and walking, active localized pain, and chronic conditions requiring scheduled daily support and fall precaution protocol.
+                  </p>
+                </div>
+              </div>
+
+              <!-- 3-Tier Progression Continuum -->
+              <div class="tier-spectrum-bar">
+                <div class="spectrum-segment" id="spec-tier-1">
+                  <span class="spec-marker">Tier I</span>
+                  <span class="spec-label">Independent Wellness</span>
+                </div>
+                <div class="spectrum-segment active" id="spec-tier-2">
+                  <span class="spec-marker">Tier II</span>
+                  <span class="spec-label">Assisted Daily Living</span>
+                </div>
+                <div class="spectrum-segment" id="spec-tier-3">
+                  <span class="spec-marker">Tier III</span>
+                  <span class="spec-label">Intensive Skilled Nursing</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 Care Pillars Directive Grid -->
+            <div class="care-pillars-grid">
+              <div class="care-pillar-card">
+                <div class="pillar-icon text-teal"><i class="fa-regular fa-clock"></i></div>
+                <div class="pillar-content">
+                  <span class="pillar-title">Surveillance & Check-ins</span>
+                  <strong class="pillar-val" id="res-monitoring-freq">Semi-weekly check-ins with scheduled daily assistance</strong>
+                  <small class="pillar-sub"><i class="fa-solid fa-eye text-teal"></i> Morning & evening vital stability</small>
+                </div>
+              </div>
+
+              <div class="care-pillar-card">
+                <div class="pillar-icon text-indigo"><i class="fa-solid fa-user-nurse"></i></div>
+                <div class="pillar-content">
+                  <span class="pillar-title">Clinical Nursing Review</span>
+                  <strong class="pillar-val" id="res-nurse-interval">Monthly comprehensive clinical review</strong>
+                  <small class="pillar-sub"><i class="fa-solid fa-stethoscope text-indigo"></i> Medication & chronic disease review</small>
+                </div>
+              </div>
+
+              <div class="care-pillar-card">
+                <div class="pillar-icon text-rose"><i class="fa-solid fa-person-falling"></i></div>
+                <div class="pillar-content">
+                  <span class="pillar-title">Fall & Mobility Safeguards</span>
+                  <strong class="pillar-val" id="res-fall-precaution">MODERATE - Assistive devices recommended</strong>
+                  <small class="pillar-sub"><i class="fa-solid fa-shield-halved text-rose"></i> Grab bars & transfer belt</small>
+                </div>
+              </div>
+
+              <div class="care-pillar-card">
+                <div class="pillar-icon text-emerald"><i class="fa-solid fa-user-shield"></i></div>
+                <div class="pillar-content">
+                  <span class="pillar-title">Caregiver Coverage & Role</span>
+                  <strong class="pillar-val" id="res-caregiver-hours">4 - 8 Hours/Day (Structured Daily Assistance)</strong>
+                  <small class="pillar-sub" id="res-caregiver-skill"><i class="fa-solid fa-certificate text-emerald"></i> Certified Aide / Trained Family</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clinical Targets Strip -->
+            <div class="care-targets-strip">
+              <div class="target-item">
+                <span class="target-label"><i class="fa-solid fa-heart-pulse text-rose"></i> BP Target:</span>
+                <span class="target-val" id="res-target-bp">&lt; 130/80 mmHg</span>
+              </div>
+              <div class="target-item">
+                <span class="target-label"><i class="fa-solid fa-droplet text-amber"></i> Fasting Glucose:</span>
+                <span class="target-val" id="res-target-glucose">80 - 130 mg/dL</span>
+              </div>
+              <div class="target-item">
+                <span class="target-label"><i class="fa-solid fa-fire text-teal"></i> Pain Target:</span>
+                <span class="target-val" id="res-target-pain">Score &le; 2.0 / 10</span>
+              </div>
+              <div class="target-item">
+                <span class="target-label"><i class="fa-solid fa-bottle-water text-emerald"></i> Daily Hydration:</span>
+                <span class="target-val" id="res-target-hydration">1.8 - 2.2 Liters</span>
+              </div>
+            </div>
+
+            <!-- Care Sheet Quick Actions -->
+            <div class="care-tier-action-bar">
+              <div class="care-action-left">
+                <button type="button" class="btn-primary-action btn-sm" id="btn-view-caresheet-modal">
+                  <i class="fa-solid fa-file-waveform"></i> View Full Client Care Sheet
+                </button>
+                <button type="button" class="btn-outline-action btn-sm" id="btn-quick-print-caresheet">
+                  <i class="fa-solid fa-print"></i> Print Care Sheet
+                </button>
+              </div>
+              <span class="text-xs text-secondary"><i class="fa-solid fa-circle-check text-emerald"></i> Verified Clinical Care Directive</span>
+            </div>
+          </div>
+
+          <!-- 3. RESILIENCE RADAR CHART (Chart.js) -->
+          <div class="result-card glass-panel">
+            <div class="card-header">
+              <div class="card-icon icon-indigo"><i class="fa-solid fa-chart-line"></i></div>
+              <div class="card-header-text">
+                <h3>6-Axis Geriatric Resilience Profile</h3>
+                <p>Capacity index where outer perimeter (100) indicates optimum wellness</p>
+              </div>
+            </div>
+            <div class="radar-chart-container">
+              <canvas id="risk-radar-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- 4. EXPLAINABLE AI ATTRIBUTION -->
+          <div class="result-card glass-panel">
+            <div class="card-header">
+              <div class="card-icon icon-emerald"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+              <div class="card-header-text">
+                <h3>Explainable AI (Risk Accelerators vs Protective)</h3>
+                <p>Key clinical determinants driving individual risk tier</p>
+              </div>
+            </div>
+
+            <div class="xai-columns">
+              <div class="xai-box xai-drivers">
+                <h4><i class="fa-solid fa-triangle-exclamation text-rose"></i> Risk Accelerators</h4>
+                <ul class="factor-list" id="drivers-list">
+                  <!-- Dynamically populated -->
+                </ul>
+              </div>
+              <div class="xai-box xai-protective">
+                <h4><i class="fa-solid fa-shield-halved text-emerald"></i> Protective Assets</h4>
+                <ul class="factor-list" id="protective-list">
+                  <!-- Dynamically populated -->
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. ACTIONABLE CLINICAL PROTOCOL LIST -->
+          <div class="result-card glass-panel">
+            <div class="card-header">
+              <div class="card-icon icon-amber"><i class="fa-solid fa-clipboard-check"></i></div>
+              <div class="card-header-text">
+                <h3>Personalized Clinical Action Plan</h3>
+                <p>Caregiver directives, nursing orders, and emergency triggers</p>
+              </div>
+            </div>
+
+            <div class="protocol-sections">
+              <div class="protocol-block">
+                <h5><i class="fa-solid fa-hands-holding-child"></i> ADL Functional Interventions</h5>
+                <ul class="action-bullet-list" id="adl-protocols-list"></ul>
+              </div>
+              <div class="protocol-block">
+                <h5><i class="fa-solid fa-kit-medical"></i> Medical Surveillance & Disease Orders</h5>
+                <ul class="action-bullet-list" id="clinical-recs-list"></ul>
+              </div>
+              <div class="protocol-block protocol-emergency">
+                <h5><i class="fa-solid fa-truck-medical text-rose"></i> Immediate Emergency Escalation Triggers</h5>
+                <ul class="action-bullet-list text-rose" id="emergency-triggers-list"></ul>
+              </div>
+            </div>
+
+            <!-- Export & Print Actions -->
+            <div class="export-actions-strip">
+              <button type="button" class="btn-outline-action" id="btn-print-careplan">
+                <i class="fa-solid fa-print"></i> Print Clinical Care Sheet
+              </button>
+              <button type="button" class="btn-outline-action" id="btn-export-json">
+                <i class="fa-solid fa-file-arrow-down"></i> Export Clinical JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- 6. CONDITION-BASED ACTIVITY RECOMMENDATIONS & RECOVERY ROUTINE -->
+          <div class="result-card glass-panel" id="card-activity-recommendations">
+            <div class="card-header">
+              <div class="card-icon icon-teal"><i class="fa-solid fa-person-walking-arrow-right"></i></div>
+              <div class="card-header-text">
+                <h3>Condition-Based Activity Recommendations</h3>
+                <p>Personalized therapeutic exercises & daily habits targeting active pain, ADL mobility, and chronic conditions</p>
+              </div>
+            </div>
+
+            <div class="activity-recs-meta-bar">
+              <div class="recs-meta-text">
+                <span class="badge badge-teal" id="recs-condition-badge"><i class="fa-solid fa-notes-medical"></i> Clinical Condition Matched</span>
+                <span class="text-sm text-secondary" id="recs-subtitle-text">Activities tailored to your assessment</span>
+              </div>
+              <div class="recs-actions-group">
+                <span class="badge-auto-enrolled" id="recs-auto-status-badge">
+                  <i class="fa-solid fa-circle-check text-emerald"></i> Auto-Enrolled into Daily Tasks
+                </span>
+                <button type="button" class="btn-outline-action btn-sm" id="btn-jump-recovery-tab">
+                  <i class="fa-solid fa-calendar-check"></i> Open Full Tracker Tab
+                </button>
+              </div>
+            </div>
+
+            <!-- Auto-tasks Guidance Banner -->
+            <div class="auto-tasks-guide-banner">
+              <i class="fa-solid fa-wand-magic-sparkles text-teal"></i>
+              <span>All recommended activities have been <strong>automatically enrolled into your daily tasks</strong>. Mark them as completed below to immediately see your progress on the Recovery Chart!</span>
+            </div>
+
+            <div class="activity-recs-list" id="recommended-activities-container">
+              <!-- Dynamically rendered activity cards -->
+            </div>
+          </div>
+
+          <!-- 7. RECOVERY & IMPROVEMENT PROGRESS (LIVE REPORT CHART) -->
+          <div class="result-card glass-panel" id="card-report-recovery-progress">
+            <div class="chart-header-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+              <div class="card-header" style="margin-bottom: 0; padding: 0;">
+                <div class="card-icon icon-emerald"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="card-header-text">
+                  <h3>Recovery & Improvement Progress Chart</h3>
+                  <p id="report-chart-status-headline">Track daily task adherence, functional recovery index, and pain reduction</p>
+                </div>
+              </div>
+              <div class="chart-time-pills">
+                <button type="button" class="chart-pill-btn" data-report-days="7">7 Days</button>
+                <button type="button" class="chart-pill-btn active" data-report-days="14">14 Days</button>
+                <button type="button" class="chart-pill-btn" data-report-days="30">30 Days</button>
+              </div>
+            </div>
+
+            <!-- 4 Summary Stat Cards -->
+            <div class="recovery-stats-grid" style="margin-bottom: 18px;">
+              <div class="rec-stat-card">
+                <span class="rec-stat-label">Today's Adherence</span>
+                <span class="rec-stat-val text-emerald" id="report-stat-adherence-val">0.0%</span>
+                <span class="rec-stat-sub" id="report-stat-tasks-count">0 / 0 Completed Today</span>
+              </div>
+              <div class="rec-stat-card">
+                <span class="rec-stat-label">Recovery Vitality Index</span>
+                <span class="rec-stat-val text-teal" id="report-stat-recovery-score-val">58.0 <small style="font-size: 0.9rem; font-weight: 500;">/ 100</small></span>
+                <span class="rec-stat-sub text-teal" id="report-stat-recovery-gain"><i class="fa-solid fa-arrow-trend-up"></i> Functional Gain</span>
+              </div>
+              <div class="rec-stat-card">
+                <span class="rec-stat-label">Pain Severity</span>
+                <span class="rec-stat-val text-rose" id="report-stat-pain-val">4.5 <small style="font-size: 0.9rem; font-weight: 500;">/ 10</small></span>
+                <span class="rec-stat-sub text-emerald" id="report-stat-pain-delta"><i class="fa-solid fa-arrow-down"></i> Therapeutic Relief</span>
+              </div>
+              <div class="rec-stat-card">
+                <span class="rec-stat-label">Rehabilitation Routine</span>
+                <span class="rec-stat-val text-amber" id="report-stat-streak-val">Active</span>
+                <span class="rec-stat-sub text-amber"><i class="fa-solid fa-circle-check"></i> Auto-Synced</span>
+              </div>
+            </div>
+
+            <!-- Live Chart Canvas -->
+            <div class="chart-canvas-container" style="position: relative; height: 320px; width: 100%;">
+              <canvas id="report-recovery-progress-chart"></canvas>
+            </div>
+
+            <div class="report-chart-footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px;">
+              <small class="text-secondary"><i class="fa-solid fa-circle-info text-teal"></i> Marking tasks completed above immediately updates this chart in real time.</small>
+              <button type="button" class="btn-outline-action btn-sm" id="btn-report-go-tracker">
+                <i class="fa-solid fa-calendar-check"></i> Open Full Daily Tracker Tab
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- USER PORTAL - TAB: DAILY RECOVERY TRACKER & PROGRESS CHART             -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="recovery-tracker-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-teal"><i class="fa-solid fa-calendar-check"></i></div>
+          <div>
+            <h2>Daily Recovery & Health Task Tracker</h2>
+            <p>Track prescribed condition-based activities, monitor daily completion streaks, and follow your functional recovery over time.</p>
+          </div>
+        </div>
+        <div class="recovery-meta-strip">
+          <span class="streak-pill-badge" id="tracker-streak-badge">
+            <i class="fa-solid fa-fire"></i> <span id="streak-days-count">3-Day</span> Recovery Streak
+          </span>
+          <span class="live-save-status" id="tracker-adherence-pill">
+            <i class="fa-solid fa-circle-check text-emerald"></i> <span id="today-adherence-label">80% Done Today</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="recovery-main-grid">
+        <!-- LEFT COLUMN: TODAY'S ACTIVE TASKS & CHECKLIST -->
+        <div class="today-tasks-container">
+          <!-- Progress Header Box -->
+          <div class="tasks-progress-header">
+            <div class="tasks-progress-top">
+              <span class="tasks-progress-title">
+                <i class="fa-solid fa-list-check text-emerald"></i> Today's Prescribed Tasks
+              </span>
+              <span class="badge badge-low" id="today-tasks-count">4 / 5 Completed</span>
+            </div>
+            <div class="tasks-meter-bar">
+              <div class="tasks-meter-fill" id="today-tasks-meter" style="width: 80%;"></div>
+            </div>
+            <div class="tasks-action-bar" style="margin-top: 14px;">
+              <small class="text-secondary"><i class="fa-regular fa-calendar"></i> <span id="tracker-current-date">Today's Schedule</span></small>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn-primary-action btn-sm" id="btn-open-add-task-modal">
+                  <i class="fa-solid fa-plus"></i> Add Custom Task
+                </button>
+                <button type="button" class="btn-outline-action btn-sm" id="btn-refresh-tasks">
+                  <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Daily Checklist Items -->
+          <div class="daily-checklist-items" id="daily-tasks-checklist-container">
+            <!-- Dynamically populated tasks -->
+          </div>
+
+          <!-- Daily Vitals & Pain Reduction Logger Card -->
+          <div class="recovery-vitals-logger-card">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-icon icon-rose" style="width: 32px; height: 32px; font-size: 0.9rem;"><i class="fa-solid fa-heart-pulse"></i></div>
+              <div class="card-header-text">
+                <h4 style="font-size: 0.95rem; font-weight: 700;">Log Today's Pain & Mobility Check-In</h4>
+                <p style="font-size: 0.78rem;">Records your daily improvement point on the recovery progression chart</p>
+              </div>
+            </div>
+            <div class="vitals-logger-grid">
+              <div class="form-group">
+                <label for="input-daily-pain" style="font-size: 0.8rem; font-weight: 600;">Current Pain Severity (0 - 10)</label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <input type="range" id="input-daily-pain" min="0" max="10" step="0.5" value="3.5" style="flex: 1;" oninput="document.getElementById('val-daily-pain-badge').innerText = this.value">
+                  <span class="value-badge" id="val-daily-pain-badge" style="font-size: 0.85rem; padding: 4px 10px;">3.5</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="input-daily-notes" style="font-size: 0.8rem; font-weight: 600;">Daily Feeling / Rehabilitation Notes</label>
+                <input type="text" id="input-daily-notes" class="text-input" placeholder="e.g. Knee felt much looser after morning quad stretch" style="font-size: 0.82rem; padding: 6px 12px;">
+              </div>
+            </div>
+            <div style="text-align: right; margin-top: 10px;">
+              <button type="button" class="btn-primary-action btn-sm" id="btn-save-daily-vitals">
+                <i class="fa-solid fa-check-double"></i> Save Check-In Vitals
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: RECOVERY & IMPROVEMENT PROGRESS CHART -->
+        <div class="progress-chart-panel">
+          <!-- 4 Summary Stat Cards -->
+          <div class="recovery-stats-grid">
+            <div class="rec-stat-card">
+              <span class="rec-stat-label">Adherence Rate</span>
+              <span class="rec-stat-val text-emerald" id="stat-adherence-val">84.2%</span>
+              <span class="rec-stat-sub"><i class="fa-solid fa-arrow-trend-up"></i> Active Routine Adherence</span>
+            </div>
+            <div class="rec-stat-card">
+              <span class="rec-stat-label">Recovery Index</span>
+              <span class="rec-stat-val text-teal" id="stat-recovery-score-val">78.0 <small style="font-size: 0.9rem; font-weight: 500;">/ 100</small></span>
+              <span class="rec-stat-sub text-teal"><i class="fa-solid fa-circle-check"></i> +20.0 pts gain</span>
+            </div>
+            <div class="rec-stat-card">
+              <span class="rec-stat-label">Pain Severity</span>
+              <span class="rec-stat-val text-rose" id="stat-pain-val">3.5 <small style="font-size: 0.9rem; font-weight: 500;">/ 10</small></span>
+              <span class="rec-stat-sub text-emerald"><i class="fa-solid fa-arrow-down"></i> -1.7 pts reduction</span>
+            </div>
+            <div class="rec-stat-card">
+              <span class="rec-stat-label">Consecutive Streak</span>
+              <span class="rec-stat-val text-amber" id="stat-streak-val">3 Days</span>
+              <span class="rec-stat-sub text-amber"><i class="fa-solid fa-award"></i> Optimal Progress</span>
+            </div>
+          </div>
+
+          <!-- Main Chart Card -->
+          <div class="result-card glass-panel" style="margin-bottom: 0;">
+            <div class="chart-header-row">
+              <div class="card-header" style="margin-bottom: 0; padding: 0;">
+                <div class="card-icon icon-emerald"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="card-header-text">
+                  <h3>Recovery & Improvement Progress Chart</h3>
+                  <p id="chart-status-headline">Tracking daily adherence, pain reduction & recovery score</p>
+                </div>
+              </div>
+              <div class="chart-time-filters">
+                <button type="button" class="chart-filter-btn" data-days="7">7 Days</button>
+                <button type="button" class="chart-filter-btn active" data-days="14">14 Days</button>
+                <button type="button" class="chart-filter-btn" data-days="30">30 Days</button>
+              </div>
+            </div>
+
+            <div class="recovery-chart-canvas-wrap">
+              <canvas id="recovery-progress-chart"></canvas>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 0.76rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 8px;">
+              <span><i class="fa-solid fa-circle" style="color: #10b981;"></i> Recovery Vitality Index (0-100)</span>
+              <span><i class="fa-solid fa-circle" style="color: #22d3ee;"></i> Task Adherence (%)</span>
+              <span><i class="fa-solid fa-circle" style="color: #fb7185;"></i> Pain Level (0-10)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- USER PORTAL - 7-DAY PERSONALIZED HEALTH IMPROVEMENT CYCLE               -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="cycle-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-teal"><i class="fa-solid fa-arrows-spin"></i></div>
+          <div>
+            <h2>7-Day Clinical Health Improvement Cycle</h2>
+            <p>Targeted restorative cycle based on your assessment. Submit daily activity proof & 30-sec micro-assessment to monitor recovery.</p>
+          </div>
+        </div>
+        <div class="pane-action-badge">
+          <span class="live-save-status" id="cycle-status-badge">
+            <i class="fa-solid fa-circle-check text-emerald"></i> Cycle Active
+          </span>
+        </div>
+      </div>
+
+      <!-- Cycle Header Metrics Trajectory Strip -->
+      <div class="cycle-trajectory-strip glass-panel">
+        <div class="cycle-metric-box">
+          <span class="cycle-m-label"><i class="fa-solid fa-calendar-days text-teal"></i> Active Progress</span>
+          <span class="cycle-m-val" id="cycle-progress-text">Day 1 of 7</span>
+          <span class="cycle-m-sub" id="cycle-target-focus">Functional Independence & Pain Relief</span>
+        </div>
+        <div class="cycle-metric-box">
+          <span class="cycle-m-label"><i class="fa-solid fa-heart-circle-bolt text-rose"></i> Pain Trajectory</span>
+          <span class="cycle-m-val text-rose" id="cycle-pain-trajectory">--</span>
+          <span class="cycle-m-sub text-emerald" id="cycle-pain-relief-pct"><i class="fa-solid fa-arrow-trend-down"></i> Monitoring</span>
+        </div>
+        <div class="cycle-metric-box">
+          <span class="cycle-m-label"><i class="fa-solid fa-person-walking text-emerald"></i> ADL Score Trajectory</span>
+          <span class="cycle-m-val text-emerald" id="cycle-adl-trajectory">--</span>
+          <span class="cycle-m-sub text-emerald" id="cycle-adl-gain-pts"><i class="fa-solid fa-arrow-trend-up"></i> Baseline</span>
+        </div>
+        <div class="cycle-metric-box">
+          <span class="cycle-m-label"><i class="fa-solid fa-chart-pie text-cyan"></i> Task Adherence</span>
+          <span class="cycle-m-val text-cyan" id="cycle-adherence-pct">0%</span>
+          <span class="cycle-m-sub">Prescribed Proofs Logged</span>
+        </div>
+      </div>
+
+      <!-- 7-Day Timeline Selector Grid -->
+      <div class="cycle-days-timeline" id="cycle-days-timeline">
+        <!-- Day 1 to Day 7 cards rendered dynamically -->
+      </div>
+
+      <!-- Main Active Day Interactive Workstation -->
+      <div class="cycle-workstation-grid">
+        <!-- Left: Day Tasks Checklist & Instructions -->
+        <div class="cycle-tasks-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-emerald"><i class="fa-solid fa-list-check"></i></div>
+            <div class="card-header-text">
+              <h3 id="current-day-title">Day 1: Baseline Stabilization & Joint Decompression</h3>
+              <p id="current-day-objective">Focus on gentle mobility, deep breathing, and hydration.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="cycle-tasks-list" id="current-day-tasks-list">
+              <!-- Daily tasks with checkboxes rendered dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Proof Submission + 30-Second Micro-Assessment -->
+        <div class="cycle-proof-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-teal"><i class="fa-solid fa-camera-rotate"></i></div>
+            <div class="card-header-text">
+              <h3>Daily Activity Proof & Micro-Assessment</h3>
+              <p>Submit proof of completion and a 30-sec health rating</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <form id="form-cycle-daily-proof" onsubmit="return false;">
+              <!-- Proof Input -->
+              <div class="form-group mb-3">
+                <label class="block-label"><i class="fa-solid fa-certificate text-emerald"></i> Task Completion Proof / Note:</label>
+                <div class="proof-type-toggle">
+                  <button type="button" class="proof-type-btn active" data-type="text" id="btn-proof-type-text">
+                    <i class="fa-solid fa-pen"></i> Written Observation
+                  </button>
+                  <button type="button" class="proof-type-btn" data-type="photo" id="btn-proof-type-photo">
+                    <i class="fa-solid fa-camera"></i> Photo / Upload
+                  </button>
+                </div>
+                <textarea id="cycle-proof-text" class="auth-input" rows="2"
+                  placeholder="e.g. Completed 15 min gentle knee stretch and drank 2L water. Walking felt lighter today."></textarea>
+                <input type="file" id="cycle-proof-file" class="auth-input hidden" accept="image/*">
+              </div>
+
+              <!-- Micro-Assessment (Pain, Vitality, Mobility) -->
+              <div class="micro-assessment-section">
+                <div class="micro-header">
+                  <i class="fa-solid fa-stopwatch text-teal"></i>
+                  <span>30-Second Daily Micro-Assessment:</span>
+                </div>
+
+                <!-- 1. Pain Slider -->
+                <div class="form-group mb-2">
+                  <div class="label-row">
+                    <label for="cycle-micro-pain"><i class="fa-solid fa-fire text-rose"></i> Pain Severity Today (0-10):</label>
+                    <span class="value-badge text-rose" id="cycle-val-pain">3.0 / 10</span>
+                  </div>
+                  <input type="range" id="cycle-micro-pain" min="0" max="10" step="0.5" value="3.0" class="slider-control slider-pain">
+                  <div class="slider-ticks"><span>0 (No pain)</span><span>3 (Mild)</span><span>6 (Moderate)</span><span>8+ (Severe)</span></div>
+                </div>
+
+                <!-- 2. Vitality Rating (1-5 Stars) -->
+                <div class="form-group mb-2">
+                  <label class="block-label"><i class="fa-solid fa-bolt text-amber"></i> Daily Vitality & Energy (1 to 5 Stars):</label>
+                  <div class="vitality-star-rating" id="vitality-star-group">
+                    <button type="button" class="star-btn active" data-val="1">⭐</button>
+                    <button type="button" class="star-btn active" data-val="2">⭐</button>
+                    <button type="button" class="star-btn active" data-val="3">⭐</button>
+                    <button type="button" class="star-btn active" data-val="4">⭐</button>
+                    <button type="button" class="star-btn" data-val="5">⭐</button>
+                    <span class="vitality-badge text-amber" id="vitality-text">4/5 - Good Vitality</span>
+                  </div>
+                </div>
+
+                <!-- 3. Mobility Comfort Selection -->
+                <div class="form-group mb-3">
+                  <label class="block-label"><i class="fa-solid fa-person-walking text-cyan"></i> Mobility & Walking Comfort:</label>
+                  <select id="cycle-micro-mobility" class="auth-input">
+                    <option value="Smooth and steady">Smooth & Steady (No pain during walking)</option>
+                    <option value="Mild stiffness">Mild Stiffness (Manageable with light warm-up)</option>
+                    <option value="Moderate assistance needed">Moderate (Need stick or caregiver support)</option>
+                    <option value="Severe Inability / Bedridden">Severe Inability / Bedridden (Cannot ambulate)</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="button" class="btn-primary-action" id="btn-submit-cycle-proof" style="width: 100%;">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Log Daily Proof & Submit Micro-Assessment</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Baseline vs Today Trajectory Comparison Section -->
+      <div class="cycle-comparison-card glass-panel" style="margin-top: 24px;">
+        <div class="card-header">
+          <div class="card-icon icon-emerald"><i class="fa-solid fa-arrow-trend-up"></i></div>
+          <div class="card-header-text">
+            <h3>Health Recovery Trajectory: Day 1 Baseline vs Today</h3>
+            <p>Quantitative clinical progression measured across ADL domains and pain markers</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="trajectory-table-grid">
+            <div class="traj-col">
+              <div class="traj-card header-day1">
+                <span class="traj-badge">Baseline (Day 1)</span>
+                <div class="traj-metric-row">
+                  <span>ADL Independence:</span>
+                  <strong id="traj-day1-adl">66.7%</strong>
+                </div>
+                <div class="traj-metric-row">
+                  <span>Pain Severity:</span>
+                  <strong id="traj-day1-pain">4.5 / 10</strong>
+                </div>
+                <div class="traj-metric-row">
+                  <span>Vitality:</span>
+                  <strong id="traj-day1-vitality">3 / 5 ⭐</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="traj-arrow-col">
+              <i class="fa-solid fa-circle-arrow-right text-emerald"></i>
+            </div>
+
+            <div class="traj-col">
+              <div class="traj-card header-today">
+                <span class="traj-badge text-emerald">Today (Day <span id="traj-current-day-num">1</span>)</span>
+                <div class="traj-metric-row">
+                  <span>ADL Independence:</span>
+                  <strong class="text-emerald" id="traj-today-adl">71.7%</strong>
+                </div>
+                <div class="traj-metric-row">
+                  <span>Pain Severity:</span>
+                  <strong class="text-rose" id="traj-today-pain">3.0 / 10</strong>
+                </div>
+                <div class="traj-metric-row">
+                  <span>Vitality:</span>
+                  <strong class="text-amber" id="traj-today-vitality">4 / 5 ⭐</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="traj-col traj-summary-col">
+              <div class="traj-card header-summary">
+                <span class="traj-badge text-cyan">Net Health Trajectory</span>
+                <div class="traj-summary-stat">
+                  <span class="summary-big-gain" id="traj-net-gain">+12.0%</span>
+                  <span class="summary-gain-label">Clinical Improvement Score</span>
+                </div>
+                <p class="traj-summary-desc" id="traj-summary-desc">
+                  Your body is accepting daily therapeutic exercises smoothly. Pain level is declining and functional stamina is building up.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- USER PORTAL - TAB 2: MY PROFILE & MEDICAL VITALS (AUTO-SAVING)          -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="user-profile-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-emerald"><i class="fa-solid fa-id-card"></i></div>
+          <div>
+            <h2>Elder Personal Profile & Medical Vitals</h2>
+            <p>Your details and clinical history are automatically saved into the database as you edit.</p>
+          </div>
+        </div>
+        <div class="pane-action-badge">
+          <span class="live-save-status"><i class="fa-solid fa-circle-check text-emerald"></i> Auto-Save Enabled</span>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <!-- Personal Information Card -->
+        <div class="form-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-teal"><i class="fa-solid fa-user-pen"></i></div>
+            <div class="card-header-text">
+              <h3>Demographics & Contact Information</h3>
+              <p>Primary identification and residence details</p>
+            </div>
+          </div>
+
+          <form id="form-user-profile-edit" class="card-body">
+            <div class="auth-grid-2col">
+              <div class="form-group">
+                <label for="prof-fullname">Full Name</label>
+                <input type="text" id="prof-fullname" class="text-input" value="Ramashish Verma">
+              </div>
+              <div class="form-group">
+                <label for="prof-email">Email (Login ID)</label>
+                <input type="email" id="prof-email" class="text-input" value="user@elderhealth.ai" disabled>
+              </div>
+            </div>
+
+            <div class="auth-grid-3col">
+              <div class="form-group">
+                <label for="prof-phone">Phone Number</label>
+                <input type="tel" id="prof-phone" class="text-input" value="+91 98765 43210">
+              </div>
+              <div class="form-group">
+                <label for="prof-age">Age (Years)</label>
+                <input type="number" id="prof-age" class="text-input" value="76" min="50" max="110">
+              </div>
+              <div class="form-group">
+                <label for="prof-gender">Gender</label>
+                <select id="prof-gender" class="text-input">
+                  <option value="M" selected>Male</option>
+                  <option value="F">Female</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="auth-grid-2col">
+              <div class="form-group">
+                <label for="prof-blood">Blood Group</label>
+                <select id="prof-blood" class="text-input">
+                  <option value="O+" selected>O+</option>
+                  <option value="A+">A+</option>
+                  <option value="B+">B+</option>
+                  <option value="AB+">AB+</option>
+                  <option value="O-">O-</option>
+                  <option value="A-">A-</option>
+                  <option value="B-">B-</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="prof-emergency">Primary Emergency Phone</label>
+                <input type="text" id="prof-emergency" class="text-input" value="+91 98123 45678 (Son - Rajesh)">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-address"><i class="fa-solid fa-location-dot"></i> Home Address</label>
+              <input type="text" id="prof-address" class="text-input"
+                value="Flat 402, Green Meadows Enclave, New Delhi">
+            </div>
+
+            <div class="form-group">
+              <label for="prof-notes"><i class="fa-solid fa-notes-medical"></i> Medical Notes & Known Allergies</label>
+              <textarea id="prof-notes" class="text-input textarea-notes"
+                rows="3">Hypertension controlled on Amlodipine; mild bilateral knee osteoarthritis. No known drug allergies.</textarea>
+            </div>
+
+            <div class="profile-actions">
+              <button type="button" class="btn-primary-action" id="btn-save-profile">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Save Profile Details
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Quick Health Summary Card -->
+        <div class="profile-summary-side">
+          <div class="form-card glass-panel">
+            <div class="card-header">
+              <div class="card-icon icon-rose"><i class="fa-solid fa-heart-pulse"></i></div>
+              <div class="card-header-text">
+                <h3>Current Vitals Snapshot</h3>
+                <p>Synced with your active assessment</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="vital-badge-row">
+                <div class="vital-tile">
+                  <span class="vital-label">Last ADL Score</span>
+                  <span class="vital-val text-emerald" id="prof-val-adl">66.7%</span>
+                </div>
+                <div class="vital-tile">
+                  <span class="vital-label">Health Index</span>
+                  <span class="vital-val text-teal" id="prof-val-score">64.8</span>
+                </div>
+                <div class="vital-tile">
+                  <span class="vital-label">Risk Tier</span>
+                  <span class="vital-val text-amber" id="prof-val-risk">Moderate</span>
+                </div>
+                <div class="vital-tile">
+                  <span class="vital-label">Blood Group</span>
+                  <span class="vital-val text-rose" id="prof-val-blood">O+</span>
+                </div>
+              </div>
+              <div class="profile-guideline-box">
+                <i class="fa-solid fa-shield-heart text-emerald"></i>
+                <p>Your emergency contact and blood group are embedded directly into your printable Clinical Care Sheet.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- USER PORTAL - TAB 3: FAMILY & CAREGIVER CONTACTS                        -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="user-family-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-indigo"><i class="fa-solid fa-people-roof"></i></div>
+          <div>
+            <h2>Family Members & Emergency Caregivers</h2>
+            <p>Manage family members and primary guardians linked to your elder care record.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-primary-action btn-sm" id="btn-open-add-family">
+          <i class="fa-solid fa-user-plus"></i> Add Family Member
+        </button>
+      </div>
+
+      <!-- Family Members Grid -->
+      <div class="family-members-grid" id="family-members-container">
+        <!-- Populated via JavaScript -->
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- USER PORTAL - TAB 4: PAST HEALTH RECORDS & TEST ASSESSMENTS             -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="user-history-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-teal"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <div>
+            <h2>Health Assessment History & Records</h2>
+            <p>Chronological timeline of all auto-saved health tests and AI evaluations.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-table-wrapper glass-panel">
+        <table class="history-table" id="user-history-table">
+          <thead>
+            <tr>
+              <th>Date & Time</th>
+              <th>Health Risk Category</th>
+              <th>Katz ADL Score</th>
+              <th>Health Index</th>
+              <th>Care Requirement Tier</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="user-history-tbody">
+            <!-- Populated via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- PROVIDER PORTAL - TAB 1: OVERVIEW, RUPEE EARNINGS & WORKING HOURS       -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="provider-overview-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-emerald"><i class="fa-solid fa-user-doctor"></i></div>
+          <div>
+            <h2>Care Provider Dashboard & Earnings (₹ INR)</h2>
+            <p>Overview of your registered care hours, services delivered, and earnings in Indian Rupees.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-primary-action btn-sm" id="btn-open-log-service">
+          <i class="fa-solid fa-file-medical"></i> Log Care Service
+        </button>
+      </div>
+
+      <!-- Provider 4 KPI Stat Tiles -->
+      <div class="stats-grid-4col">
+        <!-- 1. Total Earnings in Rupees -->
+        <div class="stat-card glass-panel border-emerald">
+          <div class="stat-card-icon icon-emerald"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">Total Rupees Earned</span>
+            <h3 class="stat-value text-emerald" id="prv-stat-earnings">₹23,100</h3>
+            <span class="stat-subtext"><i class="fa-solid fa-arrow-trend-up"></i> Updated across completed visits</span>
+          </div>
+        </div>
+
+        <!-- 2. Total Working Hours -->
+        <div class="stat-card glass-panel border-teal">
+          <div class="stat-card-icon icon-teal"><i class="fa-solid fa-clock"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">Total Care Hours</span>
+            <h3 class="stat-value text-teal" id="prv-stat-hours">38.5 hrs</h3>
+            <span class="stat-subtext">Verified timesheet hours</span>
+          </div>
+        </div>
+
+        <!-- 3. Completed Services -->
+        <div class="stat-card glass-panel border-indigo">
+          <div class="stat-card-icon icon-indigo"><i class="fa-solid fa-clipboard-check"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">Completed Services</span>
+            <h3 class="stat-value text-indigo" id="prv-stat-services">4 Visits</h3>
+            <span class="stat-subtext">Elder home & clinic visits</span>
+          </div>
+        </div>
+
+        <!-- 4. Hourly Rate -->
+        <div class="stat-card glass-panel border-amber">
+          <div class="stat-card-icon icon-amber"><i class="fa-solid fa-tag"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">Current Hourly Rate</span>
+            <h3 class="stat-value text-amber" id="prv-stat-rate">₹600 / hr</h3>
+            <span class="stat-subtext">Configurable in ID profile</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Services Table -->
+      <div class="form-card glass-panel mt-4">
+        <div class="card-header">
+          <div class="card-icon icon-teal"><i class="fa-solid fa-list-check"></i></div>
+          <div class="card-header-text">
+            <h3>Recent Care Sessions & Payout Records</h3>
+            <p>Latest geriatric visits delivered and fee details in ₹</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="clinical-table" id="prv-overview-services-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Patient Name</th>
+                <th>Service Performed</th>
+                <th>Hours</th>
+                <th>Amount (₹)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="prv-overview-services-tbody">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- PROVIDER PORTAL - TAB 2: CAREGIVER ID & PROFILE MANAGEMENT              -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="provider-id-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-teal"><i class="fa-solid fa-id-badge"></i></div>
+          <div>
+            <h2>Digital Caregiver ID & Credentials</h2>
+            <p>Your official registered provider badge, accreditation, and rates.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-primary-action btn-sm" id="btn-edit-provider-id">
+          <i class="fa-solid fa-pen-to-square"></i> Edit ID & Profile
+        </button>
+      </div>
+
+      <div class="provider-id-layout">
+        <!-- Digital Credential Badge Card -->
+        <div class="digital-id-card glass-panel">
+          <div class="id-card-banner">
+            <div class="id-hospital-brand">
+              <i class="fa-solid fa-heart-pulse text-emerald"></i>
+              <span>ElderHealth Care Network</span>
+            </div>
+            <span class="verified-seal"><i class="fa-solid fa-certificate"></i> Verified Provider</span>
+          </div>
+
+          <div class="id-body">
+            <div class="id-photo-frame">
+              <div class="id-avatar-circle" id="id-card-avatar">S</div>
+            </div>
+            <div class="id-details">
+              <h3 id="id-card-name">Sister Sarah Sharma (RN)</h3>
+              <p class="id-role text-teal">Registered Geriatric Care Specialist</p>
+              <div class="id-badge-code">
+                <span>Caregiver ID:</span> <strong id="id-card-code">PRV-DEL-1042</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="id-attributes-grid">
+            <div class="id-attr">
+              <span class="attr-lbl">Qualification</span>
+              <strong class="attr-val" id="id-card-qual">B.Sc. Nursing, Palliative Care</strong>
+            </div>
+            <div class="id-attr">
+              <span class="attr-lbl">Experience</span>
+              <strong class="attr-val" id="id-card-exp">8 Years</strong>
+            </div>
+            <div class="id-attr">
+              <span class="attr-lbl">Care Rate</span>
+              <strong class="attr-val text-emerald" id="id-card-rate">₹600 / hr</strong>
+            </div>
+            <div class="id-attr">
+              <span class="attr-lbl">Total Hours</span>
+              <strong class="attr-val" id="id-card-hours">38.5 hrs</strong>
+            </div>
+          </div>
+
+          <div class="id-bio-box">
+            <span class="attr-lbl">Professional Summary:</span>
+            <p id="id-card-bio">Senior Care Specialist focusing on restorative mobility, cognitive enrichment, and
+              post-hospitalization elder transition.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- PROVIDER PORTAL - TAB 3: SKILLS & SPECIALIZATIONS                       -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="provider-skills-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-indigo"><i class="fa-solid fa-star"></i></div>
+          <div>
+            <h2>Clinical Skills & Care Specializations</h2>
+            <p>Add and manage certified elder care skills displayed to families and physicians.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="skills-management-card glass-panel">
+        <!-- Add Skill Bar -->
+        <div class="add-skill-bar">
+          <input type="text" id="input-new-skill" class="auth-input"
+            placeholder="e.g. Catheter Care, Palliative Therapy...">
+          <button type="button" class="btn-primary-action btn-sm" id="btn-add-skill">
+            <i class="fa-solid fa-plus"></i> Add Skill
+          </button>
+        </div>
+
+        <!-- Quick-Add Popular Skills -->
+        <div class="quick-skills-strip">
+          <span class="quick-label">Suggested Geriatric Skills:</span>
+          <div class="quick-chips">
+            <button type="button" class="quick-chip-btn" data-skill="Dementia & Memory Care">+ Dementia Care</button>
+            <button type="button" class="quick-chip-btn" data-skill="Post-Stroke Rehabilitation">+ Post-Stroke
+              Rehab</button>
+            <button type="button" class="quick-chip-btn" data-skill="ADL Hygiene & Bathing">+ ADL Hygiene</button>
+            <button type="button" class="quick-chip-btn" data-skill="Medication Administration">+ Medication
+              Mgmt</button>
+            <button type="button" class="quick-chip-btn" data-skill="Fall Prevention Protocols">+ Fall
+              Prevention</button>
+            <button type="button" class="quick-chip-btn" data-skill="Wound & Pressure Sore Care">+ Wound Care</button>
+            <button type="button" class="quick-chip-btn" data-skill="Diabetic Foot Surveillance">+ Diabetic Foot
+              Care</button>
+            <button type="button" class="quick-chip-btn" data-skill="Dysphagia Feeding Assist">+ Dysphagia
+              Feeding</button>
+          </div>
+        </div>
+
+        <!-- Active Skills Chips Cloud -->
+        <div class="current-skills-box">
+          <h4>Your Active Certified Skills:</h4>
+          <div class="skills-chips-cloud" id="provider-skills-cloud">
+            <!-- Injected via JavaScript -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- PROVIDER PORTAL - TAB 4: SERVICE LOGS & TIMESHEET                       -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="provider-services-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-teal"><i class="fa-solid fa-business-time"></i></div>
+          <div>
+            <h2>Service Timesheet & Rupee Earnings Log</h2>
+            <p>Comprehensive record of all care visits, duration in hours, and payments received in ₹.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-primary-action btn-sm" id="btn-open-log-service-2">
+          <i class="fa-solid fa-plus"></i> Record New Service
+        </button>
+      </div>
+
+      <div class="history-table-wrapper glass-panel">
+        <table class="history-table" id="prv-full-services-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Resident / Patient</th>
+              <th>Care Service Performed</th>
+              <th>Working Hours</th>
+              <th>Amount (₹)</th>
+              <th>Status</th>
+              <th>Clinical Notes</th>
+            </tr>
+          </thead>
+          <tbody id="prv-full-services-tbody">
+            <!-- Populated via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- ADMIN PORTAL - TAB 1: PLATFORM EXECUTIVE OVERVIEW & USER REGISTRY       -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="admin-overview-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-indigo"><i class="fa-solid fa-chart-pie"></i></div>
+          <div>
+            <h2>Clinical Administration & ML Decision Intelligence</h2>
+            <p>Supervise elder patient profiles, monitor live ML telemetry, and click any resident to review their comprehensive clinical health dossier & predictions.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin KPI Tiles -->
+      <div class="stats-grid-4col">
+        <div class="stat-card glass-panel border-teal">
+          <div class="stat-card-icon icon-teal"><i class="fa-solid fa-users"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">Registered Elders</span>
+            <h3 class="stat-value text-teal" id="adm-kpi-users">1</h3>
+            <span class="stat-subtext">Unique elder patients</span>
+          </div>
+        </div>
+
+        <div class="stat-card glass-panel border-indigo">
+          <div class="stat-card-icon icon-indigo"><i class="fa-solid fa-brain"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">ML Prediction Engine</span>
+            <h3 class="stat-value text-indigo" id="adm-kpi-ml-accuracy">94.2%</h3>
+            <span class="stat-subtext">Multi-Output Ensemble v2.4</span>
+          </div>
+        </div>
+
+        <div class="stat-card glass-panel border-emerald">
+          <div class="stat-card-icon icon-emerald"><i class="fa-solid fa-file-waveform"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">Total Assessments</span>
+            <h3 class="stat-value text-emerald" id="adm-kpi-assessments">1</h3>
+            <span class="stat-subtext">Auto-saved clinical evaluations</span>
+          </div>
+        </div>
+
+        <div class="stat-card glass-panel border-rose">
+          <div class="stat-card-icon icon-rose"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <div class="stat-card-info">
+            <span class="stat-label">High-Risk Escalations</span>
+            <h3 class="stat-value text-rose" id="adm-kpi-highrisk">0</h3>
+            <span class="stat-subtext">Urgent clinical interventions</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Executive ML Decision Intelligence & Telemetry -->
+      <div class="admin-ml-card glass-panel">
+        <div class="card-header" style="padding-bottom: 8px;">
+          <div class="card-icon icon-indigo"><i class="fa-solid fa-brain"></i></div>
+          <div class="card-header-text">
+            <h3>Geriatric ML Decision Support System (v2.4 Telemetry)</h3>
+            <p>Multi-Output Supervised Ensemble for Katz ADL, Risk Stratification & Prescriptive Care Directives</p>
+          </div>
+          <span class="admin-ml-metric-pill"><i class="fa-solid fa-bolt"></i> Live Model Serving</span>
+        </div>
+
+        <div class="admin-ml-grid">
+          <!-- Col 1: Model Architecture & Specs -->
+          <div class="admin-ml-subpanel">
+            <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 10px;"><i class="fa-solid fa-microchip text-indigo"></i> Architecture & Validation</h4>
+            <div style="font-size: 0.84rem; display: flex; flex-direction: column; gap: 8px;">
+              <div><strong>Core Model:</strong> Multi-Output Gradient Boosting &amp; Random Forest</div>
+              <div><strong>Validation Accuracy:</strong> <span class="text-emerald font-bold">94.2%</span> (5-Fold CV)</div>
+              <div><strong>Weighted F1-Score:</strong> <span class="text-teal font-bold">0.931</span> | ROC-AUC: <span class="font-bold">0.962</span></div>
+              <div><strong>Inference Latency:</strong> <span class="text-indigo font-bold">8.4 ms</span> (Edge REST API)</div>
+              <div><strong>Trained Cohort:</strong> 1,200 Geriatric Resident Clinical Profiles</div>
+            </div>
+          </div>
+
+          <!-- Col 2: Live Population Risk Distribution -->
+          <div class="admin-ml-subpanel">
+            <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 10px;"><i class="fa-solid fa-chart-simple text-rose"></i> Population Risk Stratification</h4>
+            <div class="admin-feat-bar">
+              <span><i class="fa-solid fa-circle text-rose" style="font-size: 0.6rem;"></i> High Risk</span>
+              <strong class="text-rose" id="adm-dist-high">0 (0%)</strong>
+            </div>
+            <div class="admin-feat-progress-track">
+              <div class="admin-feat-progress-fill" id="adm-bar-high" style="width: 0%; background: #ef4444;"></div>
+            </div>
+
+            <div class="admin-feat-bar">
+              <span><i class="fa-solid fa-circle text-amber" style="font-size: 0.6rem;"></i> Moderate Risk</span>
+              <strong class="text-amber" id="adm-dist-mod">0 (0%)</strong>
+            </div>
+            <div class="admin-feat-progress-track">
+              <div class="admin-feat-progress-fill" id="adm-bar-mod" style="width: 0%; background: #f59e0b;"></div>
+            </div>
+
+            <div class="admin-feat-bar">
+              <span><i class="fa-solid fa-circle text-emerald" style="font-size: 0.6rem;"></i> Low Risk</span>
+              <strong class="text-emerald" id="adm-dist-low">0 (0%)</strong>
+            </div>
+            <div class="admin-feat-progress-track">
+              <div class="admin-feat-progress-fill" id="adm-bar-low" style="width: 0%; background: #10b981;"></div>
+            </div>
+          </div>
+
+          <!-- Col 3: Feature Importance Weights -->
+          <div class="admin-ml-subpanel">
+            <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 10px;"><i class="fa-solid fa-scale-balanced text-teal"></i> Clinical Feature Importance</h4>
+            <div style="font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;">
+              <div style="display:flex; justify-content:space-between;"><span>1. Mobility &amp; Transferring</span><strong>28.4%</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>2. Comorbidities Multiplicity</span><strong>21.7%</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>3. Toileting &amp; Continence</span><strong>17.5%</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>4. Pain Severity &amp; Joint Index</span><strong>14.2%</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>5. Polypharmacy (&gt;4 Daily Meds)</span><strong>11.1%</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>6. Age &amp; Frailty Indicators</span><strong>7.1%</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unique Resident Directory Table -->
+      <div class="form-card glass-panel mt-4">
+        <div class="card-header">
+          <div class="card-icon icon-indigo"><i class="fa-solid fa-address-book"></i></div>
+          <div class="card-header-text">
+            <h3>Registered Elder Resident Clinical Registry</h3>
+            <p>Showing unique residents (1 row per elder). Click any row or <strong>'View Health Dossier'</strong> to inspect complete medical history, Katz ADL assessments, and AI predictions.</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="clinical-table" id="adm-users-table">
+            <thead>
+              <tr>
+                <th>Resident Profile</th>
+                <th>Demographics</th>
+                <th>Contact Details</th>
+                <th>Assessments</th>
+                <th>Latest ML Risk</th>
+                <th>Care Tier</th>
+                <th>Health Score</th>
+                <th>Clinical Action</th>
+              </tr>
+            </thead>
+            <tbody id="adm-users-tbody">
+              <!-- Injected via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- SHARED / ADMIN TAB: 800-RESIDENT DATASET EXPLORER                       -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="records-tab">
+      <div class="records-header glass-panel">
+        <div class="records-title-group">
+          <h2><i class="fa-solid fa-database text-teal"></i> 800-Resident Cohort Dataset Explorer</h2>
+          <p>Search, filter, and inspect clinical records from the 800-patient geriatric baseline dataset.</p>
+        </div>
+
+        <div class="records-controls-row">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="records-search" placeholder="Search by resident ID, pain site, ADL status...">
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-risk">Risk Tier:</label>
+            <select id="filter-risk" class="select-filter">
+              <option value="All">All Tiers</option>
+              <option value="Low">Low Risk</option>
+              <option value="Moderate">Moderate Risk</option>
+              <option value="High">High Risk</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-adl">ADL Status:</label>
+            <select id="filter-adl" class="select-filter">
+              <option value="All">All Statuses</option>
+              <option value="Independent">Independent</option>
+              <option value="Partially Dependent">Partially Dependent</option>
+              <option value="Fully Dependent">Fully Dependent</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-container glass-panel">
+        <table class="clinical-table" id="residents-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Demographics</th>
+              <th>ADL Score</th>
+              <th>ADL Status</th>
+              <th>Cognition</th>
+              <th>Pain (VAS)</th>
+              <th>Comorbidities</th>
+              <th>Risk Category</th>
+              <th>Care Tier</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="residents-table-body">
+            <!-- Dynamic rows inserted via JS -->
+          </tbody>
+        </table>
+
+        <!-- Table Pagination Controls -->
+        <div class="pagination-bar" id="pagination-controls">
+          <span class="page-info" id="pagination-info">Showing 1-15 of 800 records</span>
+          <div class="pagination-buttons">
+            <button class="page-btn" id="btn-prev-page"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+            <span class="current-page-badge" id="current-page-badge">Page 1</span>
+            <button class="page-btn" id="btn-next-page">Next <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- SHARED / ADMIN TAB: ML ANALYTICS & MODEL METRICS                        -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="analytics-tab">
+      <div class="analytics-header glass-panel">
+        <div class="analytics-title">
+          <h2><i class="fa-solid fa-microchip text-emerald"></i> Machine Learning Clinical Evaluation Architecture</h2>
+          <p>Trained with 5-Fold Stratified Cross-Validation on the 800-patient geriatric cohort</p>
+        </div>
+      </div>
+
+      <!-- 3-Column Model Performance Overview -->
+      <div class="model-cards-grid">
+        <!-- Model 1: Health Risk Category -->
+        <div class="model-card glass-panel">
+          <div class="model-card-top">
+            <span class="model-type-badge">Classification</span>
+            <h3>Health Risk Stratifier</h3>
+          </div>
+          <p class="model-algorithm">Random Forest Classifier (150 Estimators)</p>
+          <div class="metrics-row">
+            <div class="metric-item">
+              <span class="m-val text-emerald" id="m1-acc">67.5%</span>
+              <span class="m-lbl">Test Accuracy</span>
+            </div>
+            <div class="metric-item">
+              <span class="m-val text-teal" id="m1-cv">66.8%</span>
+              <span class="m-lbl">5-Fold CV Mean</span>
+            </div>
+            <div class="metric-item">
+              <span class="m-val text-indigo" id="m1-f1">0.67</span>
+              <span class="m-lbl">F1-Score</span>
+            </div>
+          </div>
+          <p class="model-desc">Stratifies elderly individuals into Low, Moderate, or High risk tiers based on Katz ADL,
+            cognition, and comorbidity load.</p>
+        </div>
+
+        <!-- Model 2: Care Requirement Navigator -->
+        <div class="model-card glass-panel">
+          <div class="model-card-top">
+            <span class="model-type-badge">Classification</span>
+            <h3>Care Requirement Navigator</h3>
+          </div>
+          <p class="model-algorithm">Gradient Boosting Classifier (120 Estimators)</p>
+          <div class="metrics-row">
+            <div class="metric-item">
+              <span class="m-val text-emerald" id="m2-acc">83.8%</span>
+              <span class="m-lbl">Test Accuracy</span>
+            </div>
+            <div class="metric-item">
+              <span class="m-val text-teal" id="m2-cv">81.5%</span>
+              <span class="m-lbl">5-Fold CV Mean</span>
+            </div>
+            <div class="metric-item">
+              <span class="m-val text-indigo" id="m2-f1">0.84</span>
+              <span class="m-lbl">F1-Score</span>
+            </div>
+          </div>
+          <p class="model-desc">Predicts optimal care intensity: Basic Preventive Care, Daily Assistance, or High-Level
+            Clinical Monitoring.</p>
+        </div>
+
+        <!-- Model 3: Health Status Score Regressor -->
+        <div class="model-card glass-panel">
+          <div class="model-card-top">
+            <span class="model-type-badge">Regression</span>
+            <h3>Health Status Regressor</h3>
+          </div>
+          <p class="model-algorithm">Random Forest Regressor (150 Estimators)</p>
+          <div class="metrics-row">
+            <div class="metric-item">
+              <span class="m-val text-emerald" id="m3-r2">0.472</span>
+              <span class="m-lbl">R² Variance</span>
+            </div>
+            <div class="metric-item">
+              <span class="m-val text-teal" id="m3-mae">9.04</span>
+              <span class="m-lbl">MAE</span>
+            </div>
+            <div class="metric-item">
+              <span class="m-val text-indigo" id="m3-rmse">11.35</span>
+              <span class="m-lbl">RMSE</span>
+            </div>
+          </div>
+          <p class="model-desc">Continuous 0-100 composite geriatric health index calibrated with clinical regression
+            benchmarks.</p>
+        </div>
+      </div>
+
+      <!-- Feature Importances Section -->
+      <div class="feature-importance-grid mt-4">
+        <div class="feature-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-emerald"><i class="fa-solid fa-ranking-star"></i></div>
+            <div class="card-header-text">
+              <h3>Top Feature Importances (Health Risk Stratification)</h3>
+              <p>Relative weight of biometric and functional predictors in model decisions</p>
+            </div>
+          </div>
+          <div class="features-bars-list" id="risk-features-list">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+
+        <div class="feature-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-teal"><i class="fa-solid fa-chart-column"></i></div>
+            <div class="card-header-text">
+              <h3>Confusion Matrix (Risk Categories)</h3>
+              <p>Predicted vs Actual class distributions across holdout test set</p>
+            </div>
+          </div>
+          <div class="matrix-wrapper" id="confusion-matrix-box">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- SHARED TAB: CLINICAL CARE PROTOCOLS                                     -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="protocols-tab">
+      <div class="protocols-header glass-panel">
+        <div class="protocols-title">
+          <h2><i class="fa-solid fa-book-medical text-indigo"></i> Clinical Care Protocols & Nursing Practice Guidelines
+          </h2>
+          <p>Evidence-based geriatric protocols for Activities of Daily Living, chronic comorbidity oversight, and fall
+            prevention.</p>
+        </div>
+      </div>
+
+      <div class="protocols-grid">
+        <div class="protocol-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-teal"><i class="fa-solid fa-person-walking-with-cane"></i></div>
+            <h3>Fall Prevention & Mobility Safety</h3>
+          </div>
+          <div class="card-body">
+            <ul class="guideline-list">
+              <li><strong>Bed-to-Chair Transfers:</strong> Always utilize a gait belt and secure non-slip footwear prior
+                to standing.</li>
+              <li><strong>Environmental Scan:</strong> Eliminate throw rugs, secure loose telephone/lamp cables, and
+                maintain 100-lux nightlight illumination.</li>
+              <li><strong>Physical Therapy:</strong> Daily 15-minute progressive balance retraining and sit-to-stand
+                quad strengthening.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="protocol-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-emerald"><i class="fa-solid fa-pills"></i></div>
+            <h3>Polypharmacy Reconciliation</h3>
+          </div>
+          <div class="card-body">
+            <ul class="guideline-list">
+              <li><strong>Deprescribing Review:</strong> Bi-monthly clinical audit for high anticholinergic-burden and
+                sedative medications.</li>
+              <li><strong>Orthostatic Checks:</strong> Measure supine and 3-minute standing BP in elders on 3+
+                antihypertensive medications.</li>
+              <li><strong>Dosage Organizers:</strong> Weekly blister packs or color-coded smart dispenser alarms.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="protocol-card glass-panel">
+          <div class="card-header">
+            <div class="card-icon icon-indigo"><i class="fa-solid fa-brain"></i></div>
+            <h3>Dementia & Cognitive Engagement</h3>
+          </div>
+          <div class="card-body">
+            <ul class="guideline-list">
+              <li><strong>Circadian Routine:</strong> Strict morning sunlight exposure, structured mealtimes, and
+                low-stimulus evening winding.</li>
+              <li><strong>Orientation Prompts:</strong> Prominently displayed digital calendar, clock, and caregiver
+                daily schedule whiteboards.</li>
+              <li><strong>De-escalation:</strong> Validate feelings, avoid direct confrontation, and redirect agitation
+                through calming music.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS: ADD FAMILY MEMBER                                                 -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-add-family">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-user-plus text-indigo"></i> Add Family Member / Emergency Contact</h3>
+        <button type="button" class="btn-modal-close" id="btn-close-family-modal"><i
+            class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-add-family" class="modal-body" onsubmit="return false;">
+        <div class="family-login-info-box">
+          <i class="fa-solid fa-key"></i>
+          <div>
+            <strong>Elder Space Login Credentials:</strong>
+            <div>Family members can log in using their email or phone number to view assessments and care plans.</div>
+          </div>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="fam-name">Full Name <span class="text-rose">*</span></label>
+          <input type="text" id="fam-name" class="auth-input" placeholder="e.g. Rajesh Verma" required>
+        </div>
+
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="fam-relation">Relationship <span class="text-rose">*</span></label>
+            <select id="fam-relation" class="auth-input">
+              <option value="Son">Son</option>
+              <option value="Daughter">Daughter</option>
+              <option value="Spouse">Spouse</option>
+              <option value="Sibling">Sibling</option>
+              <option value="Grandchild">Grandchild</option>
+              <option value="Guardian">Legal Guardian</option>
+              <option value="Caregiver">Designated Caregiver</option>
+            </select>
+          </div>
+          <div class="auth-input-group">
+            <label for="fam-phone">10-Digit Mobile Number <span class="text-rose">*</span></label>
+            <input type="tel" id="fam-phone" class="auth-input" placeholder="e.g. 9812345678" required>
+            <div class="auth-input-helper">
+              <span>Valid 10-digit number (e.g. 9812345678)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="fam-email">Email Address <span class="text-rose">*</span></label>
+            <input type="email" id="fam-email" class="auth-input" placeholder="e.g. rajesh.verma@eldercair.in" required>
+            <div class="auth-input-helper">
+              <span>Domains: @gmail.com, @yahoo.com, @eldercair.in</span>
+            </div>
+          </div>
+          <div class="auth-input-group">
+            <label for="fam-password">Login Password</label>
+            <div class="password-input-wrap">
+              <input type="password" id="fam-password" class="auth-input" placeholder="e.g. Family@123"
+                value="Family@123">
+              <button type="button" class="pwd-toggle-btn" data-target="fam-password"><i
+                  class="fa-solid fa-eye"></i></button>
+            </div>
+            <div class="auth-input-helper">
+              <span>Used by family member to sign in</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="fam-address">Address / City</label>
+          <input type="text" id="fam-address" class="auth-input" placeholder="Sector 14, Gurugram">
+        </div>
+
+        <div class="auth-input-group">
+          <label class="checkbox-label-simple">
+            <input type="checkbox" id="fam-primary">
+            <span>Set as Primary Emergency Guardian</span>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline-action" id="btn-cancel-family">Cancel</button>
+          <button type="button" class="btn-primary-action" id="btn-save-family">
+            <i class="fa-solid fa-user-plus"></i> Add to Family & Enable Login
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS: ADD RECOVERY HEALTH TASK                                         -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-add-recovery-task">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-calendar-plus text-emerald"></i> Add Daily Recovery Health Task</h3>
+        <button type="button" class="btn-modal-close" id="btn-close-task-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-add-recovery-task" class="modal-body" onsubmit="return false;">
+        <div class="auth-input-group">
+          <label for="input-task-title">Task Title / Activity Name <span class="text-rose">*</span></label>
+          <input type="text" id="input-task-title" class="auth-input" placeholder="e.g. 15-Minute Quad & Knee Extension Stretch" required>
+        </div>
+
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="input-task-category">Category</label>
+            <select id="input-task-category" class="auth-input">
+              <option value="Mobility & Strength">Mobility & Strength</option>
+              <option value="Pain Relief">Pain Relief</option>
+              <option value="Cardiovascular Wellness">Cardiovascular Wellness</option>
+              <option value="Metabolic Regulation">Metabolic Regulation</option>
+              <option value="Functional ADL">Functional ADL</option>
+              <option value="Vitality & Hydration">Vitality & Hydration</option>
+              <option value="Daily Surveillance">Daily Surveillance</option>
+            </select>
+          </div>
+          <div class="auth-input-group">
+            <label for="input-task-frequency">Target Cadence</label>
+            <select id="input-task-frequency" class="auth-input">
+              <option value="Daily">Daily</option>
+              <option value="Morning">Morning (8:00 AM)</option>
+              <option value="Evening Routine">Evening Routine</option>
+              <option value="Twice Daily">Twice Daily</option>
+              <option value="After Lunch">After Meals</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="input-task-condition">Condition Targeted</label>
+            <input type="text" id="input-task-condition" class="auth-input" placeholder="e.g. Knee Osteoarthritis, Hypertension">
+          </div>
+          <div class="auth-input-group">
+            <label for="input-task-duration">Duration (Minutes)</label>
+            <input type="number" id="input-task-duration" class="auth-input" value="15" min="2" max="120">
+          </div>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="input-task-instruction">Instructions / Guidance Notes</label>
+          <textarea id="input-task-instruction" class="auth-input" rows="2" placeholder="e.g. Sit upright on sturdy chair. Repeat 10 slow extensions per leg."></textarea>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="input-task-benefit">Expected Health Benefit</label>
+          <input type="text" id="input-task-benefit" class="auth-input" placeholder="e.g. Stabilizes patellofemoral joint and eases walking stiffness.">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline-action" id="btn-cancel-task-modal">Cancel</button>
+          <button type="button" class="btn-primary-action" id="btn-submit-recovery-task">
+            <i class="fa-solid fa-plus"></i> Add to Daily Routine
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: PROACTIVE DECOMPENSATION CHECK-IN DIALOGUE                         -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-decompensation-alert">
+    <div class="modal-content glass-panel decompensation-modal-shell">
+      <div class="decompensation-header">
+        <div class="pulse-warning-icon">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 style="margin: 0; font-size: 1.25rem;">Health Alert: Urgent Check-In</h3>
+          <p class="decompensation-sub">Geriatric Decompensation Surveillance Flag</p>
+        </div>
+      </div>
+
+      <div class="decompensation-body">
+        <div class="decompensation-speech-card">
+          <p class="speech-hindi">"Aapki tabiyat kharab lag rahi hai, kya aap theek hain?"</p>
+          <p class="speech-english">"Are you feeling unwell? Acute pain escalation or low vitality detected."</p>
+        </div>
+
+        <div class="decompensation-reason-box" id="decompensation-reason-text">
+          <i class="fa-solid fa-circle-exclamation text-rose"></i>
+          <span>Noticeable pain escalation or severe drop in vitality reported.</span>
+        </div>
+
+        <p class="decompensation-prompt">
+          Agar aapko medical madad chahiye ya tabiyat kharab hai, to kripya <strong>"Ha, Tabiyat Kharab Hai"</strong> par click karein.
+          Turant parivaar ke sadasyon aur aas-paas ke hospitals ko alert bheja jayega aur first-aid dawai guidance di jayegi.
+        </p>
+
+        <div class="decompensation-actions">
+          <button type="button" class="btn-danger-emergency" id="btn-decompensation-yes">
+            <i class="fa-solid fa-bell"></i>
+            <span>Ha, Tabiyat Kharab Hai (Yes, SOS Emergency)</span>
+          </button>
+          <button type="button" class="btn-outline-action" id="btn-decompensation-no">
+            <i class="fa-solid fa-shield-heart"></i>
+            <span>Nahi, Main Theek Hu (I'm Okay / False Alarm)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: EMERGENCY SOS COMMAND CENTER (VOICE-ACTIVATED, 20KM HOSPITALS, AMBULANCES) -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-emergency-sos">
+    <div class="modal-content glass-panel emergency-sos-modal-shell">
+      <div class="modal-header emergency-header-strip">
+        <div class="emergency-brand-title">
+          <div class="emergency-alarm-icon pulse-sos">
+            <i class="fa-solid fa-truck-medical"></i>
+          </div>
+          <div>
+            <h3 style="margin: 0;">ElderCare 24/7 Emergency SOS Protocol</h3>
+            <p style="margin: 2px 0 0 0; font-size: 0.8rem; opacity: 0.9;">Voice-Triggered Instant Dispatch • 20 km Verified Hospitals • Ambulances &amp; Bilingual First-Aid</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" id="btn-close-sos-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body emergency-sos-body">
+        <!-- Live Geolocation Radar Strip -->
+        <div class="emergency-location-strip" id="emergency-location-strip">
+          <div class="location-live-info">
+            <div class="gps-radar-icon">
+              <i class="fa-solid fa-location-crosshairs"></i>
+            </div>
+            <div class="location-text-col">
+              <span class="location-title" id="sos-location-title">
+                <i class="fa-solid fa-satellite-dish text-rose"></i> Live Location: <span id="sos-gps-coords">Locating elder's city &amp; coordinates...</span>
+              </span>
+              <span class="location-resolved-address" id="sos-gps-address">Acquiring city positioning...</span>
+            </div>
+          </div>
+          <div class="location-actions-col">
+            <a id="sos-maps-link" href="#" target="_blank" class="btn-xs-maps hidden">
+              <i class="fa-solid fa-map-location-dot"></i> View on Google Maps
+            </a>
+            <button type="button" class="btn-xs-refresh-gps" id="btn-refresh-gps" title="Re-acquire Live GPS / City">
+              <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+          </div>
+
+          <!-- City Selector & Verification Bar -->
+          <div class="sos-city-selector-bar">
+            <div class="sos-city-pill">
+              <i class="fa-solid fa-city text-rose"></i>
+              <span>City / शहर:</span>
+              <select id="sos-city-selector" class="sos-city-select" title="Detected City (Select to switch city)">
+                <option value="auto" selected>🛰️ Auto-Detect from Live GPS (सटीक स्थान)</option>
+                <option value="Mathura">📍 Mathura / Vrindavan (मथुरा)</option>
+                <option value="Meerut">📍 Meerut (मेरठ)</option>
+                <option value="Lucknow">📍 Lucknow (लखनऊ)</option>
+                <option value="Jaipur">📍 Jaipur (जयपुर)</option>
+                <option value="Kanpur">📍 Kanpur (कानपुर)</option>
+                <option value="Delhi NCR">📍 Delhi NCR (दिल्ली)</option>
+                <option value="Noida">📍 Noida (नोएडा)</option>
+                <option value="Gurugram">📍 Gurugram (गुरुग्राम)</option>
+                <option value="Mumbai">📍 Mumbai (मुंबई)</option>
+                <option value="Bengaluru">📍 Bengaluru (बेंगलुरु)</option>
+                <option value="Hyderabad">📍 Hyderabad (हैदराबाद)</option>
+                <option value="Ahmedabad">📍 Ahmedabad (अहमदाबाद)</option>
+                <option value="Kolkata">📍 Kolkata (कोलकाता)</option>
+                <option value="Chennai">📍 Chennai (चेन्नई)</option>
+                <option value="Pune">📍 Pune (पुणे)</option>
+                <option value="Indore">📍 Indore (इंदौर)</option>
+                <option value="Bhopal">📍 Bhopal (भोपाल)</option>
+                <option value="Chandigarh">📍 Chandigarh / Mohali (चंडीगढ़)</option>
+                <option value="Patna">📍 Patna (पटना)</option>
+                <option value="Varanasi">📍 Varanasi (वाराणसी)</option>
+                <option value="Agra">📍 Agra (आगरा)</option>
+              </select>
+            </div>
+            <span class="sos-city-verified-tag" id="sos-city-tag"><i class="fa-solid fa-location-crosshairs text-teal"></i> <span id="sos-city-status-label">Detecting City:</span> <strong id="sos-detected-city-name" style="margin-left: 3px;">Live GPS</strong></span>
+          </div>
+        </div>
+
+        <!-- 24/7 National Ambulance One-Touch Quick Dial Bar -->
+        <div class="emergency-ambulance-banner">
+          <div class="ambulance-banner-header">
+            <span class="amb-badge"><i class="fa-solid fa-phone-volume"></i> Direct Ambulance Helplines</span>
+            <small style="color: var(--text-muted);">Tap to call ambulance immediately (तुरंत एम्बुलेंस को कॉल करें)</small>
+          </div>
+          <div class="ambulance-buttons-grid" id="sos-ambulance-grid">
+            <a href="tel:108" class="btn-ambulance-item btn-amb-108" id="btn-call-amb-108">
+              <div class="amb-icon-wrap"><i class="fa-solid fa-truck-medical"></i></div>
+              <div class="amb-info">
+                <strong>Call 108 (National Ambulance)</strong>
+                <small>Free 24/7 ALS/BLS Rapid Dispatch</small>
+              </div>
+              <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Dial 108</span>
+            </a>
+            <a href="tel:112" class="btn-ambulance-item btn-amb-112" id="btn-call-amb-112">
+              <div class="amb-icon-wrap"><i class="fa-solid fa-shield-halved"></i></div>
+              <div class="amb-info">
+                <strong>Call 112 (Universal Emergency)</strong>
+                <small>GPS Police, Fire &amp; Medical Triage</small>
+              </div>
+              <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Dial 112</span>
+            </a>
+            <a href="tel:102" class="btn-ambulance-item btn-amb-102" id="btn-call-amb-102">
+              <div class="amb-icon-wrap"><i class="fa-solid fa-wheelchair"></i></div>
+              <div class="amb-info">
+                <strong>Call 102 (Elder / Patient Transport)</strong>
+                <small>Senior Citizen Free Ambulance</small>
+              </div>
+              <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Dial 102</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Voice Input / Audio Note Intake (MANDATORY TO TRIGGER) -->
+        <div class="emergency-voice-intake-card">
+          <!-- Voice requirement warning strip -->
+          <div class="voice-requirement-notice" id="sos-voice-notice">
+            <div class="voice-req-icon"><i class="fa-solid fa-microphone-lines"></i></div>
+            <div class="voice-req-text">
+              <strong>Voice Input Required to Trigger SOS (आवाज रिकॉर्ड करना अनिवार्य है):</strong>
+              <p>Emergency dispatch activates ONLY after your voice is captured. Please click the mic and speak clearly in Hindi or English.</p>
+            </div>
+            <div class="voice-status-pill unverified" id="sos-voice-pill">
+              <i class="fa-solid fa-circle-exclamation"></i> Voice Pending
+            </div>
+          </div>
+
+          <div class="intake-title-row">
+            <label style="font-weight: 600; display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-microphone text-rose"></i>
+              <span>Emergency Voice Audio Note (बोलकर परेशानी बताएं):</span>
+            </label>
+            <span class="emergency-lang-badge">🇮🇳 Hindi / 🇬🇧 English Voice Recognition</span>
+          </div>
+
+          <div class="emergency-speech-row">
+            <button type="button" class="btn-emergency-mic" id="btn-sos-mic-record">
+              <i class="fa-solid fa-microphone"></i> <span id="sos-mic-label">Record Voice Note (बोलें)</span>
+            </button>
+            <div class="sos-soundwave hidden" id="sos-soundwave">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span class="emergency-speech-status" id="sos-speech-status">Mic Ready - Tap to Speak</span>
+          </div>
+
+          <textarea id="sos-transcript-text" class="auth-input mt-2" rows="2"
+            placeholder="Kripya mic button daba kar apni pareshani bolein... e.g. 'Mujhe bohot tezz chest pain ho raha hai aur saans lene me dikkat ho rahi hai...'"></textarea>
+
+          <div class="quick-emergency-tags">
+            <span class="tag-label">Quick Voice Presets (आवाज संकेत):</span>
+            <button type="button" class="sos-tag-btn" data-tag="Bohot tez seene me dard ho raha hai aur saans phool rahi hai">❤️ Chest Pain (Dil me dard)</button>
+            <button type="button" class="sos-tag-btn" data-tag="Elder bathroom me gir gaye hain aur chot lagi hai">🚨 Fall &amp; Fracture (Gir gaye hain)</button>
+            <button type="button" class="sos-tag-btn" data-tag="Saans lene me bohot jyada dikkat ho rahi hai dam ghut raha hai">🫁 Breathing Issue (Saans fulna)</button>
+            <button type="button" class="sos-tag-btn" data-tag="Bohot tez chakkar aa rahe hain aur behoshi jaisa lag raha hai">💫 Severe Dizziness / Low BP</button>
+            <button type="button" class="sos-tag-btn" data-tag="Chehra tedha ho gaya hai aur bolne me dikkat aa rahi hai">⚡ Suspected Stroke / Paralysis</button>
+            <button type="button" class="sos-tag-btn" data-tag="Sugar bohot kam ho gayi hai kapkapi aur pasina aa raha hai">🍬 Low Sugar (Hypoglycemia)</button>
+          </div>
+
+          <button type="button" class="btn-dispatch-sos disabled" id="btn-trigger-sos-dispatch">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="btn-dispatch-sos-text">SPEAK INTO MIC TO UNLOCK SOS DISPATCH</span>
+          </button>
+          <small class="dispatch-hint text-center" id="dispatch-hint" style="display: block; margin-top: 6px; color: var(--text-muted); font-size: 0.76rem;">
+            <i class="fa-solid fa-lock text-amber"></i> SOS transmission is locked until voice input is received.
+          </small>
+        </div>
+
+        <!-- Real-Time Dispatched Feed (Family, Hospitals <= 20km, Bilingual First-Aid) -->
+        <div class="emergency-feed-container hidden" id="emergency-feed-container">
+          <div class="emergency-dispatched-banner">
+            <i class="fa-solid fa-circle-check text-emerald"></i>
+            <div>
+              <strong>EMERGENCY SOS DISPATCHED: Family &amp; Nearest Hospitals Alerted</strong>
+              <small style="display: block; opacity: 0.9;">Emergency alerts transmitted to verified emergency facilities within 20 km of your location.</small>
+            </div>
+          </div>
+
+          <!-- 3-Column Emergency Response Grid -->
+          <div class="emergency-response-grid">
+            <!-- 1. Family Contacts Notified -->
+            <div class="response-card glass-panel">
+              <div class="res-card-header">
+                <i class="fa-solid fa-people-roof text-emerald"></i>
+                <h4>Family Kin Notified</h4>
+              </div>
+              <div class="res-card-body" id="sos-family-list">
+                <!-- Injected dynamically -->
+              </div>
+            </div>
+
+            <!-- 2. Nearest Hospitals Alerted (Strictly <= 20 km) -->
+            <div class="response-card glass-panel">
+              <div class="res-card-header" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-hospital text-rose"></i>
+                  <h4>Nearest Hospitals (&le; 20 km)</h4>
+                </div>
+                <span class="badge badge-rose" style="font-size: 0.68rem;" id="sos-hospital-count-badge">Within 20 km</span>
+              </div>
+              <div class="res-card-body" id="sos-hospitals-list">
+                <!-- Injected dynamically with distance & call buttons -->
+              </div>
+            </div>
+
+            <!-- 3. Immediate First Aid & Medication Instructions with Bilingual Voice Controls -->
+            <div class="response-card glass-panel">
+              <div class="res-card-header" style="justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-kit-medical text-teal"></i>
+                  <h4>Immediate First-Aid Protocol</h4>
+                </div>
+                <!-- Bilingual Voice Controls -->
+                <div class="first-aid-voice-controls">
+                  <button type="button" class="btn-voice-ctrl btn-voice-both" id="btn-speak-both" title="Listen in Both Hindi &amp; English">
+                    <i class="fa-solid fa-play"></i> Both
+                  </button>
+                  <button type="button" class="btn-voice-ctrl" id="btn-speak-hindi" title="Listen in Hindi (हिंदी)">
+                    🇮🇳 Hindi
+                  </button>
+                  <button type="button" class="btn-voice-ctrl" id="btn-speak-english" title="Listen in English">
+                    🇬🇧 English
+                  </button>
+                  <button type="button" class="btn-voice-ctrl btn-test-voice" id="btn-test-sos-voice" title="Test Audio / Speaker Output">
+                    <i class="fa-solid fa-volume-high"></i> Test Sound
+                  </button>
+                  <button type="button" class="btn-voice-ctrl btn-voice-stop" id="btn-stop-speech" title="Stop Audio">
+                    <i class="fa-solid fa-stop"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="res-card-body">
+                <div class="voice-live-status-pill hidden" id="sos-speech-live-status">
+                  <span class="pulse-dot"></span>
+                  <span id="sos-speech-live-text">Speaking in Hindi...</span>
+                </div>
+
+                <div class="first-aid-bilingual">
+                  <div class="fa-lang-block" id="block-fa-hindi">
+                    <div class="fa-block-title">
+                      <strong class="text-teal"><i class="fa-solid fa-language"></i> 🇮🇳 Hindi Guidance (हिंदी निर्देश):</strong>
+                      <button type="button" class="btn-mini-play" id="btn-mini-hindi" title="Play Hindi"><i class="fa-solid fa-volume-high"></i></button>
+                    </div>
+                    <p id="sos-first-aid-hindi">Aaram se baith jayein. Gehri saans lein...</p>
+                    <ul class="fa-action-list" id="sos-first-aid-actions-hindi"></ul>
+                  </div>
+
+                  <div class="fa-lang-block" id="block-fa-english">
+                    <div class="fa-block-title">
+                      <strong class="text-teal"><i class="fa-solid fa-language"></i> 🇬🇧 English Guidance:</strong>
+                      <button type="button" class="btn-mini-play" id="btn-mini-english" title="Play English"><i class="fa-solid fa-volume-high"></i></button>
+                    </div>
+                    <p id="sos-first-aid-english">Rest in a semi-upright posture. Loosen tight clothing...</p>
+                    <ul class="fa-action-list" id="sos-first-aid-actions-english"></ul>
+                  </div>
+
+                  <div class="fa-meds-block">
+                    <strong class="text-rose"><i class="fa-solid fa-pills"></i> Emergency Medication Protocol:</strong>
+                    <p id="sos-first-aid-meds">Sorbitrate / Chewable Aspirin (if prescribed by physician).</p>
+                    <div class="fa-precautions-row" id="sos-first-aid-precautions"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS: EDIT PROVIDER ID & INFO                                           -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-edit-provider">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-pen-to-square text-teal"></i> Edit Caregiver ID & Credentials</h3>
+        <button type="button" class="btn-modal-close" id="btn-close-prv-modal"><i
+            class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-edit-provider" class="modal-body" onsubmit="return false;">
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="edit-prv-code">Provider Caregiver ID</label>
+            <input type="text" id="edit-prv-code" class="auth-input" value="PRV-DEL-1042" required>
+          </div>
+          <div class="auth-input-group">
+            <label for="edit-prv-rate">Hourly Care Rate (₹ INR)</label>
+            <input type="number" id="edit-prv-rate" class="auth-input" value="600" min="200" max="5000" required>
+          </div>
+        </div>
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="edit-prv-qual">Qualification / Degree</label>
+            <input type="text" id="edit-prv-qual" class="auth-input" value="B.Sc. Nursing, Palliative Care" required>
+          </div>
+          <div class="auth-input-group">
+            <label for="edit-prv-exp">Experience (Years)</label>
+            <input type="number" id="edit-prv-exp" class="auth-input" value="8" min="0" max="40">
+          </div>
+        </div>
+        <div class="auth-input-group">
+          <label for="edit-prv-bio">Professional Bio & Clinical Philosophy</label>
+          <textarea id="edit-prv-bio" class="auth-input"
+            rows="3">Senior Care Specialist focusing on restorative mobility, cognitive enrichment, and post-hospitalization elder transition.</textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline-action" id="btn-cancel-prv">Cancel</button>
+          <button type="button" class="btn-primary-action" id="btn-save-prv-id">Save Provider Credentials</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS: LOG NEW CARE SERVICE (HOURS & RUPEES)                             -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-log-service">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-medical text-emerald"></i> Log Elder Care Service & Timesheet</h3>
+        <button type="button" class="btn-modal-close" id="btn-close-service-modal"><i
+            class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="form-log-service" class="modal-body" onsubmit="return false;">
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="srv-patient">Elder / Patient Name</label>
+            <input type="text" id="srv-patient" class="auth-input" placeholder="e.g. Ramashish Verma" required>
+          </div>
+          <div class="auth-input-group">
+            <label for="srv-date">Service Date</label>
+            <input type="date" id="srv-date" class="auth-input" required>
+          </div>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="srv-name">Service Performed</label>
+          <input type="text" id="srv-name" class="auth-input"
+            placeholder="e.g. Morning ADL Assistance & Mobility Gait Retraining" required>
+        </div>
+
+        <div class="auth-grid-2col">
+          <div class="auth-input-group">
+            <label for="srv-hours">Care Hours Worked</label>
+            <input type="number" id="srv-hours" class="auth-input" value="3.0" step="0.5" min="0.5" max="24" required>
+          </div>
+          <div class="auth-input-group">
+            <label for="srv-fee">Fee Earned in Rupees (₹ INR)</label>
+            <input type="number" id="srv-fee" class="auth-input" value="1800" step="50" min="0" required>
+          </div>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="srv-status">Service Status</label>
+          <select id="srv-status" class="auth-input">
+            <option value="Completed" selected>Completed</option>
+            <option value="Ongoing">Ongoing</option>
+            <option value="Scheduled">Scheduled</option>
+          </select>
+        </div>
+
+        <div class="auth-input-group">
+          <label for="srv-notes">Clinical Notes & Observations</label>
+          <textarea id="srv-notes" class="auth-input" rows="2"
+            placeholder="e.g. Resting BP 130/82, assisted walking for 20 mins, took morning medicines."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline-action" id="btn-cancel-service">Cancel</button>
+          <button type="button" class="btn-primary-action" id="btn-save-service">Save Service & Update Earnings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ADMIN COMPREHENSIVE RESIDENT HEALTH DOSSIER & ML TELEMETRY         -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-admin-user-dossier">
+    <div class="modal-content glass-panel modal-dossier-dialog">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="card-icon icon-teal" style="width: 36px; height: 36px; font-size: 1rem;"><i class="fa-solid fa-notes-medical"></i></div>
+          <div>
+            <h3 style="margin: 0;">Resident Clinical Health Dossier</h3>
+            <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted);">Past Health History, Katz ADL Diagnostics, 7-Day Cycle &amp; ML Predictions</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" id="btn-close-admin-dossier" title="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="dossier-scroll-body" id="admin-dossier-content">
+        <!-- Rendered dynamically via openUserDossierModal(userId) -->
+      </div>
+      <div class="modal-actions" style="padding: 12px 20px; border-top: 1px solid var(--border-color); background: rgba(15, 23, 42, 0.02); margin: 0;">
+        <button type="button" class="btn-outline-action btn-sm" id="btn-dismiss-admin-dossier">Close Dossier</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: INTERACTIVE ON-SCREEN CLIENT CARE SHEET PREVIEW                     -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-client-care-sheet">
+    <div class="modal-box care-sheet-modal-box">
+      <div class="care-sheet-modal-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="care-icon-box" style="width: 42px; height: 42px;"><i class="fa-solid fa-file-waveform text-teal"></i></div>
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700;">Clinical Care Directives Summary Sheet</h3>
+            <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">Comprehensive Multidisciplinary Geriatric Care &amp; Rehabilitation Plan</p>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="btn-primary-action btn-sm" id="btn-modal-print-sheet">
+            <i class="fa-solid fa-print"></i> Print / Save PDF
+          </button>
+          <button type="button" class="btn-close-modal" id="btn-close-caresheet-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <div class="care-sheet-modal-scroll" id="care-sheet-preview-content">
+        <!-- Rendered mirror of the comprehensive clinical care sheet -->
+        <div class="sheet-paper-container">
+          <div class="sheet-header-block">
+            <div class="sheet-brand">
+              <h3>ElderHealth Clinical Decision Support Platform</h3>
+              <p>Multidisciplinary Geriatric Care Directives &amp; Functional Recovery Plan</p>
+            </div>
+            <div class="sheet-meta-box">
+              <p><strong>Evaluation Date:</strong> <span class="cs-eval-date">October 11, 2026</span></p>
+              <p><strong>Record ID:</strong> <span class="cs-record-id">EHA-2026-9042</span></p>
+              <p><strong>Care Tier:</strong> <span class="cs-tier-code-badge">LEVEL II ASSISTED</span></p>
+            </div>
+          </div>
+
+          <!-- Section 1: Elder Biometrics -->
+          <div class="sheet-section">
+            <h4 class="sheet-section-title"><i class="fa-solid fa-user-doctor"></i> 1. Elder Biometric Profile &amp; Contact</h4>
+            <div class="sheet-grid-3">
+              <div class="sheet-field"><span class="sheet-lbl">Full Name:</span> <strong class="cs-name">Elder Resident</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Age / Gender:</span> <strong class="cs-age-gender">74 Years / Male</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Blood Group:</span> <strong class="cs-blood-group">O+</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Height / Weight:</span> <strong class="cs-height-weight">168 cm / 64.0 kg</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">BMI (Category):</span> <strong class="cs-bmi">22.7 (Normal)</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Emergency Contact:</span> <strong class="cs-emergency-contact">+91 98123 45678 (Son)</strong></div>
+            </div>
+          </div>
+
+          <!-- Section 2: Functional Independence & Katz ADL -->
+          <div class="sheet-section">
+            <h4 class="sheet-section-title"><i class="fa-solid fa-person-walking-arrow-right"></i> 2. Functional Independence (Katz ADL Assessment)</h4>
+            <div class="sheet-overview-strip">
+              <p><strong>Katz ADL Score:</strong> <span class="cs-adl-score">66.7%</span> | <strong>Status:</strong> <span class="cs-adl-status">Partially Dependent</span> | <strong>Active Pain:</strong> <span class="cs-pain-status">Level 4.5/10 (Knee)</span></p>
+            </div>
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th>ADL Domain</th>
+                  <th>Functional Capacity</th>
+                  <th>Clinical Status</th>
+                  <th>Required Nursing / Caregiver Assistance</th>
+                </tr>
+              </thead>
+              <tbody id="cs-adl-table-body">
+                <!-- Dynamically populated rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Section 3: AI Stratification & Care Requirement Tier -->
+          <div class="sheet-section">
+            <h4 class="sheet-section-title"><i class="fa-solid fa-stethoscope"></i> 3. Clinical Stratification &amp; Recommended Care Requirement Tier</h4>
+            <div class="sheet-tier-card-highlight">
+              <div class="sheet-tier-header">
+                <div>
+                  <span class="sheet-tier-sub-tag">PRESCRIBED CARE TIER</span>
+                  <h4 class="cs-care-tier-title">Assistance with daily activities and regular monitoring</h4>
+                </div>
+                <span class="sheet-badge-tier cs-tier-badge-pill">Tier 2: Intermediate Assisted Support</span>
+              </div>
+              <p class="sheet-rationale-para"><strong>Clinical Assignment Rationale:</strong> <span class="cs-clinical-rationale">Assigned based on ADL functional dependency in transferring and walking, active localized pain, and chronic conditions requiring scheduled daily support.</span></p>
+
+              <div class="sheet-grid-2" style="margin-top: 10px;">
+                <div class="sheet-field"><span class="sheet-lbl">Surveillance Cadence:</span> <strong class="cs-monitoring-freq">Semi-weekly check-ins</strong></div>
+                <div class="sheet-field"><span class="sheet-lbl">Nursing Assessment:</span> <strong class="cs-nursing-schedule">Monthly comprehensive clinical review</strong></div>
+                <div class="sheet-field"><span class="sheet-lbl">Fall Precaution Grade:</span> <strong class="cs-fall-risk">MODERATE - Assistive devices recommended</strong></div>
+                <div class="sheet-field"><span class="sheet-lbl">Caregiver Staffing Coverage:</span> <strong class="cs-caregiver-hours">4 - 8 Hours/Day (Structured Daily Assistance)</strong></div>
+                <div class="sheet-field" style="grid-column: 1 / -1;"><span class="sheet-lbl">Recommended Caregiver Skill:</span> <strong class="cs-caregiver-skill">Certified Home Health Aide (CHHA) or Trained Family Caregiver</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Chronic Disease Regimen & Vital Targets -->
+          <div class="sheet-section">
+            <h4 class="sheet-section-title"><i class="fa-solid fa-heart-pulse"></i> 4. Chronic Conditions &amp; Clinical Vital Targets</h4>
+            <div class="sheet-grid-2">
+              <div class="sheet-field"><span class="sheet-lbl">Active Chronic Conditions:</span> <strong class="cs-comorbidities-list">Hypertension, Arthritis</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Polypharmacy Regimen:</span> <strong class="cs-polypharmacy-status">Standard Regimen (&lt; 5 Rx)</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Target Blood Pressure:</span> <strong class="cs-target-bp">&lt; 130/80 mmHg</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Target Fasting Glucose:</span> <strong class="cs-target-glucose">80 - 130 mg/dL</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Therapeutic Pain Target:</span> <strong class="cs-target-pain">Score ≤ 2.0 / 10</strong></div>
+              <div class="sheet-field"><span class="sheet-lbl">Daily Hydration Target:</span> <strong class="cs-target-hydration">1.8 - 2.2 Liters/day</strong></div>
+            </div>
+          </div>
+
+          <!-- Section 5: Prescribed Daily Condition Activities -->
+          <div class="sheet-section">
+            <h4 class="sheet-section-title"><i class="fa-solid fa-list-check"></i> 5. Prescribed Daily Condition Recovery Activities (Auto-Enrolled)</h4>
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th>Prescribed Activity</th>
+                  <th>Target Condition</th>
+                  <th>Duration &amp; Cadence</th>
+                  <th>Clinical Purpose &amp; How-To Instruction</th>
+                </tr>
+              </thead>
+              <tbody id="cs-activities-table-body">
+                <!-- Dynamically populated activities -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Section 6: Emergency Escalation Triggers -->
+          <div class="sheet-section">
+            <h4 class="sheet-section-title text-rose"><i class="fa-solid fa-triangle-exclamation text-rose"></i> 6. Emergency Escalation Triggers &amp; Immediate Action Protocol</h4>
+            <div class="sheet-emergency-box">
+              <p><strong>Execute immediate emergency transfer (Call 108/112 &amp; Primary Physician) if any of the following occur:</strong></p>
+              <ul id="cs-emergency-list" class="sheet-bullet-list">
+                <!-- Dynamically populated -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Section 7: Formal Sign-Off -->
+          <div class="sheet-section sheet-signoff-section">
+            <h4 class="sheet-section-title"><i class="fa-solid fa-signature"></i> 7. Multidisciplinary Clinical Sign-Off</h4>
+            <div class="sheet-signatures-grid">
+              <div class="sign-block">
+                <div class="sign-line"></div>
+                <p><strong>Attending Geriatric Physician / CDS Officer</strong></p>
+                <small>Reg. No: __________________ Date: ______________</small>
+              </div>
+              <div class="sign-block">
+                <div class="sign-line"></div>
+                <p><strong>Supervising Clinical Nurse Specialist (RN)</strong></p>
+                <small>Staff ID: __________________ Date: ______________</small>
+              </div>
+              <div class="sign-block">
+                <div class="sign-line"></div>
+                <p><strong>Family Caregiver / Resident Acknowledgement</strong></p>
+                <small>Relationship: ____________ Date: ______________</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="care-sheet-modal-footer">
+        <small class="text-secondary"><i class="fa-solid fa-shield-halved text-teal"></i> Official Clinical Directives generated by ElderHealth AI Decision Support System.</small>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-outline-action btn-sm" id="btn-modal-close-sheet">Close</button>
+          <button type="button" class="btn-primary-action btn-sm" id="btn-modal-print-bottom">
+            <i class="fa-solid fa-print"></i> Print Full Sheet
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PRINT / EXPORT CLINICAL CARE SUMMARY SHEET (A4 Printable Layout)           -->
+  <!-- ========================================================================= -->
+  <div id="print-sheet" class="print-container">
+    <div class="print-header">
+      <div class="print-brand">
+        <h2>ElderHealth AI - Clinical Care Directives Summary</h2>
+        <p>Comprehensive Geriatric Risk Stratification &amp; Multidisciplinary Care Plan</p>
+      </div>
+      <div class="print-meta">
+        <p><strong>Evaluation Date:</strong> <span id="p-eval-date"></span></p>
+        <p><strong>Record ID:</strong> <span id="p-record-id">EHA-2026-9042</span></p>
+        <p><strong>Care Tier:</strong> <span id="p-tier-code-badge">LEVEL II ASSISTED</span></p>
+      </div>
+    </div>
+
+    <div class="print-section">
+      <h3>1. Elder Biometric Profile &amp; Contact</h3>
+      <div class="print-grid-3">
+        <p><strong>Name:</strong> <span id="p-name">Ramashish Verma</span></p>
+        <p><strong>Age / Gender:</strong> <span id="p-age-gender">74 / Male</span></p>
+        <p><strong>Blood Group:</strong> <span id="p-blood-group">O+</span></p>
+        <p><strong>Height / Weight:</strong> <span id="p-height-weight">168 cm / 64.0 kg</span></p>
+        <p><strong>BMI:</strong> <span id="p-bmi">22.7 (Normal weight)</span></p>
+        <p><strong>Emergency Contact:</strong> <span id="p-emergency-phone">+91 98123 45678 (Son)</span></p>
+      </div>
+    </div>
+
+    <div class="print-section">
+      <h3>2. Functional Independence (Katz ADL Assessment)</h3>
+      <div class="print-grid-2">
+        <p><strong>ADL Score:</strong> <span id="p-adl-score">66.67%</span> (Status: <span id="p-adl-status">Partially Dependent</span>)</p>
+        <p><strong>Pain Status:</strong> <span id="p-pain">Level 4.5/10 (Knee)</span></p>
+      </div>
+      <table class="print-table" style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9pt;">
+        <thead>
+          <tr style="border-bottom: 1px solid #94a3b8; text-align: left;">
+            <th style="padding: 4px;">ADL Domain</th>
+            <th style="padding: 4px;">Score</th>
+            <th style="padding: 4px;">Status</th>
+            <th style="padding: 4px;">Care Directive</th>
+          </tr>
+        </thead>
+        <tbody id="p-adl-table-body">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="print-section">
+      <h3>3. Clinical Stratification &amp; Recommended Care Requirement Tier</h3>
+      <div class="print-highlight-box">
+        <p><strong>Predicted Health Risk Category:</strong> <span id="p-risk-category">Moderate</span> (Health Status Score: <span id="p-health-score">64.8</span>/100)</p>
+        <p><strong>Recommended Care Requirement Tier:</strong> <strong id="p-care-tier">Assistance with daily activities and regular monitoring</strong> (<span id="p-tier-badge">Tier 2: Intermediate Assisted Support</span>)</p>
+        <p><strong>Clinical Assignment Rationale:</strong> <span id="p-clinical-rationale">Assigned based on ADL functional dependency and chronic condition monitoring.</span></p>
+        <div class="print-grid-2" style="margin-top: 6px;">
+          <p><strong>Monitoring Cadence:</strong> <span id="p-monitoring-schedule">Semi-weekly check-ins</span></p>
+          <p><strong>Nursing Review:</strong> <span id="p-nurse-interval">Monthly review</span></p>
+          <p><strong>Fall Precaution:</strong> <span id="p-fall-risk">Moderate</span></p>
+          <p><strong>Caregiver Staffing:</strong> <span id="p-caregiver-hours">4 - 8 Hours/Day</span> (<span id="p-caregiver-skill">Certified Aide / Trained Family</span>)</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="print-section">
+      <h3>4. Chronic Conditions, Polypharmacy &amp; Clinical Targets</h3>
+      <div class="print-grid-2">
+        <p><strong>Chronic Comorbidities:</strong> <span id="p-comorbidities">Hypertension, Arthritis</span></p>
+        <p><strong>Polypharmacy Flag:</strong> <span id="p-polypharmacy">Standard (&lt; 5 medications)</span></p>
+        <p><strong>Target Blood Pressure:</strong> <span id="p-target-bp">&lt; 130/80 mmHg</span></p>
+        <p><strong>Target Fasting Glucose:</strong> <span id="p-target-glucose">80 - 130 mg/dL</span></p>
+        <p><strong>Pain Target:</strong> <span id="p-target-pain">Score ≤ 2.0/10</span></p>
+        <p><strong>Daily Hydration:</strong> <span id="p-target-hydration">1.8 - 2.2 Liters</span></p>
+      </div>
+    </div>
+
+    <div class="print-section">
+      <h3>5. Prescribed Daily Condition Recovery Activities (Auto-Enrolled)</h3>
+      <table class="print-table" style="width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 9pt;">
+        <thead>
+          <tr style="border-bottom: 1px solid #94a3b8; text-align: left;">
+            <th style="padding: 4px;">Prescribed Activity</th>
+            <th style="padding: 4px;">Condition Target</th>
+            <th style="padding: 4px;">Duration</th>
+            <th style="padding: 4px;">Clinical Benefit &amp; Instruction</th>
+          </tr>
+        </thead>
+        <tbody id="p-activities-table-body">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="print-section">
+      <h3>6. Tailored Caregiver Interventions &amp; Orders</h3>
+      <ul id="p-directives-list" style="margin: 4px 0 0 16px; font-size: 9.5pt;">
+        <!-- Directives inserted via JS -->
+      </ul>
+    </div>
+
+    <div class="print-section">
+      <h3 style="color: #b91c1c;">7. Emergency Escalation Triggers</h3>
+      <ul id="p-emergency-list" style="color: #b91c1c; margin: 4px 0 0 16px; font-size: 9.5pt;">
+        <!-- Populated via JS -->
+      </ul>
+    </div>
+
+    <div class="print-footer" style="margin-top: 20px; padding-top: 10px; border-top: 1px solid #cbd5e1;">
+      <div style="display: flex; justify-content: space-between; font-size: 9pt;">
+        <div>Physician Signature: ___________________________ Date: ______________</div>
+        <div>Supervising Nurse: ___________________________ Date: ______________</div>
+      </div>
+      <p style="text-align: center; margin-top: 10px;"><small>ElderHealth Clinical Decision Support System - Official Care Directive Document</small></p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification" class="toast-notification"></div>
+
+  <!-- Custom JS -->
+  <script src="js/app.js"></script>
+</body>
+
+</html>

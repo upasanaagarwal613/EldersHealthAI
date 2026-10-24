@@ -1,0 +1,273 @@
+{
+  "dataset_summary": {
+    "total_records": 800,
+    "age_mean": 79.87125,
+    "age_min": 65,
+    "age_max": 95,
+    "gender_distribution": {
+      "F": 541,
+      "M": 259
+    },
+    "risk_distribution": {
+      "Moderate": 531,
+      "Low": 164,
+      "High": 105
+    },
+    "care_distribution": {
+      "Assistance with daily activities and regular monitoring": 549,
+      "High-level assistance and frequent monitoring": 179,
+      "Basic preventive care and routine monitoring": 72
+    },
+    "adl_status_distribution": {
+      "Partially Dependent": 482,
+      "Independent": 214,
+      "Fully Dependent": 104
+    },
+    "adl_score_mean": 58.718824999999995,
+    "health_status_score_mean": 57.059875000000005,
+    "cognition_score_mean": 69.76575000000001,
+    "depression_score_mean": 5.1045,
+    "comorbidities_distribution": {
+      "diabetes": 727,
+      "hypertension": 570,
+      "heart_disease": 361,
+      "arthritis": 197,
+      "stroke": 86,
+      "respiratory_disease": 35,
+      "kidney_disease": 17,
+      "other_chronic_condition": 4
+    }
+  },
+  "model_performance": {
+    "risk_classifier": {
+      "model_type": "Random Forest Classifier",
+      "accuracy": 0.675,
+      "f1_score": 0.6313708509252605,
+      "cv_accuracy_mean": 0.6675000000000001,
+      "cv_accuracy_std": 0.018285923547909765,
+      "classes": [
+        "High",
+        "Low",
+        "Moderate"
+      ],
+      "confusion_matrix": [
+        [
+          7,
+          0,
+          14
+        ],
+        [
+          0,
+          6,
+          27
+        ],
+        [
+          4,
+          7,
+          95
+        ]
+      ],
+      "classification_report": {
+        "High": {
+          "precision": 0.6363636363636364,
+          "recall": 0.3333333333333333,
+          "f1-score": 0.4375,
+          "support": 21.0
+        },
+        "Low": {
+          "precision": 0.46153846153846156,
+          "recall": 0.18181818181818182,
+          "f1-score": 0.2608695652173913,
+          "support": 33.0
+        },
+        "Moderate": {
+          "precision": 0.6985294117647058,
+          "recall": 0.8962264150943396,
+          "f1-score": 0.7851239669421488,
+          "support": 106.0
+        },
+        "accuracy": 0.675,
+        "macro avg": {
+          "precision": 0.5988105032222679,
+          "recall": 0.47045931008195163,
+          "f1-score": 0.49449784405318004,
+          "support": 160.0
+        },
+        "weighted avg": {
+          "precision": 0.6414907702591526,
+          "recall": 0.675,
+          "f1-score": 0.6313708509252605,
+          "support": 160.0
+        }
+      },
+      "top_features": [
+        {
+          "feature": "cognition_score",
+          "importance": 0.09114331542007108
+        },
+        {
+          "feature": "depression_score",
+          "importance": 0.08641985835363532
+        },
+        {
+          "feature": "pain_level",
+          "importance": 0.0856230341938121
+        },
+        {
+          "feature": "mood_score",
+          "importance": 0.08360342386334307
+        },
+        {
+          "feature": "weight_kg",
+          "importance": 0.07418491388034779
+        },
+        {
+          "feature": "height_cm",
+          "importance": 0.07412044721474428
+        },
+        {
+          "feature": "BMI",
+          "importance": 0.06926731250363015
+        },
+        {
+          "feature": "age",
+          "importance": 0.06329639564510856
+        },
+        {
+          "feature": "adl_score",
+          "importance": 0.0514745922283975
+        },
+        {
+          "feature": "health_condition_burden",
+          "importance": 0.037896150594990165
+        },
+        {
+          "feature": "pain_location_encoded",
+          "importance": 0.0369112198201622
+        },
+        {
+          "feature": "num_comorbidities",
+          "importance": 0.035611314602484026
+        }
+      ]
+    },
+    "care_classifier": {
+      "model_type": "Gradient Boosting Classifier",
+      "accuracy": 0.8375,
+      "f1_score": 0.832148431326063,
+      "cv_accuracy_mean": 0.8150000000000001,
+      "cv_accuracy_std": 0.023251344047172853,
+      "classes": [
+        "Assistance with daily activities and regular monitoring",
+        "Basic preventive care and routine monitoring",
+        "High-level assistance and frequent monitoring"
+      ],
+      "confusion_matrix": [
+        [
+          101,
+          6,
+          2
+        ],
+        [
+          8,
+          2,
+          0
+        ],
+        [
+          10,
+          0,
+          31
+        ]
+      ],
+      "classification_report": {
+        "Assistance with daily activities and regular monitoring": {
+          "precision": 0.8487394957983193,
+          "recall": 0.926605504587156,
+          "f1-score": 0.8859649122807017,
+          "support": 109.0
+        },
+        "Basic preventive care and routine monitoring": {
+          "precision": 0.25,
+          "recall": 0.2,
+          "f1-score": 0.2222222222222222,
+          "support": 10.0
+        },
+        "High-level assistance and frequent monitoring": {
+          "precision": 0.9393939393939394,
+          "recall": 0.7560975609756098,
+          "f1-score": 0.8378378378378378,
+          "support": 41.0
+        },
+        "accuracy": 0.8375,
+        "macro avg": {
+          "precision": 0.679377811730753,
+          "recall": 0.6275676885209219,
+          "f1-score": 0.6486749907802539,
+          "support": 160.0
+        },
+        "weighted avg": {
+          "precision": 0.834548478482302,
+          "recall": 0.8375,
+          "f1-score": 0.832148431326063,
+          "support": 160.0
+        }
+      },
+      "top_features": [
+        {
+          "feature": "adl_score",
+          "importance": 0.21825617636233405
+        },
+        {
+          "feature": "adl_status_encoded",
+          "importance": 0.116356880965173
+        },
+        {
+          "feature": "dressing",
+          "importance": 0.0948766309420638
+        },
+        {
+          "feature": "pain_level",
+          "importance": 0.06812268867334734
+        },
+        {
+          "feature": "cognition_score",
+          "importance": 0.06046337635463908
+        },
+        {
+          "feature": "mood_score",
+          "importance": 0.05636036457722684
+        },
+        {
+          "feature": "weight_kg",
+          "importance": 0.05150463352359201
+        },
+        {
+          "feature": "BMI",
+          "importance": 0.045932836546047406
+        },
+        {
+          "feature": "depression_score",
+          "importance": 0.042922835079763605
+        },
+        {
+          "feature": "height_cm",
+          "importance": 0.041042801264484
+        },
+        {
+          "feature": "age",
+          "importance": 0.03509681602629732
+        },
+        {
+          "feature": "moving",
+          "importance": 0.03485861681843633
+        }
+      ]
+    },
+    "score_regressor": {
+      "model_type": "Random Forest Regressor",
+      "r2_score": 0.4722012505432813,
+      "mae": 9.035926691223366,
+      "rmse": 11.348891142452509
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "gender": {
+    "F": 0,
+    "M": 1
+  },
+  "adl_status": {
+    "Fully Dependent": 0,
+    "Independent": 1,
+    "Partially Dependent": 2
+  },
+  "pain_location": {
+    "Back": 0,
+    "Knee": 1,
+    "Leg": 2,
+    "Other": 3,
+    "Shoulder": 4,
+    "NaN": 5
+  },
+  "risk_classes": [
+    "High",
+    "Low",
+    "Moderate"
+  ],
+  "care_classes": [
+    "Assistance with daily activities and regular monitoring",
+    "Basic preventive care and routine monitoring",
+    "High-level assistance and frequent monitoring"
+  ],
+  "feature_cols": [
+    "age",
+    "gender_encoded",
+    "weight_kg",
+    "height_cm",
+    "BMI",
+    "eating",
+    "bathing",
+    "dressing",
+    "toileting",
+    "moving",
+    "walking",
+    "adl_score",
+    "adl_status_encoded",
+    "cognition_score",
+    "hearing_impairment",
+    "depression_score",
+    "pain_present",
+    "pain_level",
+    "pain_location_encoded",
+    "num_comorbidities",
+    "diabetes",
+    "hypertension",
+    "heart_disease",
+    "arthritis",
+    "stroke",
+    "respiratory_disease",
+    "kidney_disease",
+    "other_chronic_condition",
+    "medication_count",
+    "polypharmacy_flag",
+    "mood_score",
+    "health_condition_burden"
+  ]
+}
