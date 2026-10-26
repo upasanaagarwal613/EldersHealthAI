@@ -1402,6 +1402,14 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertTrue(res_ps["is_ready_for_assessment"])
         self.assertEqual(len(res_ps["missing_fields"]), 0)
 
+        # 6. Verify 15-of-15 One-Click preset phrase extracts all 15 dimensions without any missing field
+        preset_phrase = "Main ek 75 saal ka purush hu, wazan 68 kilo hai, lambai 168 centimeter hai, koi bimari nahi hai, koi dard nahi hai, zero dawai leta hu, mood theek hai, sunai theek deta hai, khana khud kha leta hu, toilet khud jata hu, nahana khud kar leta hu, kapde khud pehan leta hu, bistar se khud uth jata hu, aur bina sahare chal leta hu."
+        res_preset = extract_clinical_entities_from_text(preset_phrase)
+        self.assertTrue(res_preset["is_ready_for_assessment"])
+        self.assertEqual(len(res_preset["missing_fields"]), 0)
+        for field in CORE_CLINICAL_FIELDS:
+            self.assertEqual(res_preset["checklist"][field]["status"], "provided", f"Field {field} should be provided in 15 of 15 preset")
+
 if __name__ == "__main__":
     unittest.main()
 

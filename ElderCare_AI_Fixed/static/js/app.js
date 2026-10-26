@@ -438,12 +438,28 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!provided.has("pain_location") && !state.pain_location) missing.push("pain location");
     }
     if (Number(state.other_chronic_condition) === 1 && !String(state.other_disease_name || "").trim()) missing.push("other disease name");
+
+    const completedCount = Math.max(0, 15 - missing.length);
+    const isAllComplete = missing.length === 0;
+
+    const counterBadge = document.getElementById("checklist-count-badge");
+    if (counterBadge) {
+      counterBadge.textContent = isAllComplete ? "15 of 15 Ready!" : `${completedCount} of 15 Ready`;
+      counterBadge.className = `checklist-count-badge ${isAllComplete ? "all-ready" : "in-progress"}`;
+    }
+
+    const btnPill = document.getElementById("btn-validation-pill");
+    if (btnPill) {
+      btnPill.textContent = isAllComplete ? "15 of 15 Ready!" : `${completedCount} of 15`;
+      btnPill.className = `btn-validation-pill ${isAllComplete ? "ready" : "locked"}`;
+    }
+
     const btn = document.getElementById("btn-predict");
     if (btn) {
-      btn.disabled = missing.length > 0;
-      btn.setAttribute("aria-disabled", missing.length > 0 ? "true" : "false");
-      btn.title = missing.length ? `Please provide: ${missing.join(", ")}` : "All 15 required clinical validations are ready for final assessment";
-      btn.classList.toggle("glow", missing.length === 0);
+      btn.disabled = !isAllComplete;
+      btn.setAttribute("aria-disabled", !isAllComplete ? "true" : "false");
+      btn.title = !isAllComplete ? `Please provide: ${missing.join(", ")} (${completedCount} of 15 completed)` : "All 15 of 15 required clinical validations are ready for final assessment";
+      btn.classList.toggle("glow", isAllComplete);
     }
     let note = document.getElementById("assessment-readiness-note");
     if (!note && btn && btn.parentElement) {
@@ -451,7 +467,9 @@ document.addEventListener("DOMContentLoaded", () => {
       note.setAttribute("role", "status"); btn.parentElement.appendChild(note);
     }
     if (note) {
-      note.textContent = missing.length ? `Assessment locked — please provide ${missing.length} more required item(s) out of 15 compulsory validations: ${missing.join(", ").replaceAll("_", " ")}. You can use the form or voice assistant.` : "All 15 required clinical validations are complete. You can run the final assessment.";
+      note.textContent = !isAllComplete
+        ? `Assessment locked (${completedCount} of 15 completed) — please provide ${missing.length} more required item(s) out of 15 compulsory validations: ${missing.join(", ").replaceAll("_", " ")}. You can use the form or voice assistant.`
+        : "Assessment ready (15 of 15 completed)! All 15 required clinical validations are complete. You can run the final assessment.";
     }
   }
 
@@ -6249,6 +6267,19 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         };
       });
+
+      // Update Checklist Count Badge (e.g. 15 of 15 Ready)
+      const answeredCount = keys.filter(k => checklist[k] && checklist[k].status === "provided").length;
+      const counterBadge = document.getElementById("checklist-count-badge");
+      if (counterBadge) {
+        counterBadge.textContent = answeredCount === 15 ? "15 of 15 Ready!" : `${answeredCount} of 15 Ready`;
+        counterBadge.className = `checklist-count-badge ${answeredCount === 15 ? "all-ready" : "in-progress"}`;
+      }
+      const btnPill = document.getElementById("btn-validation-pill");
+      if (btnPill) {
+        btnPill.textContent = answeredCount === 15 ? "15 of 15 Ready!" : `${answeredCount} of 15`;
+        btnPill.className = `btn-validation-pill ${answeredCount === 15 ? "ready" : "locked"}`;
+      }
 
       // Update Ask Next Question button label
       const lblNext = document.getElementById("lbl-ask-next");

@@ -529,6 +529,9 @@
                     <i class="fa-solid fa-bolt text-amber"></i> Quick Spoken Presets (Click to test voice auto-fill):
                   </span>
                   <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <button type="button" class="btn-voice-preset-chip preset-15-complete" style="border-color: rgba(16,185,129,0.6); background: rgba(16,185,129,0.16); color: #10b981; font-weight: 700;" data-phrase="Main ek 75 saal ka purush hu, wazan 68 kilo hai, lambai 168 centimeter hai, koi bimari nahi hai, koi dard nahi hai, zero dawai leta hu, mood theek hai, sunai theek deta hai, khana khud kha leta hu, toilet khud jata hu, nahana khud kar leta hu, kapde khud pehan leta hu, bistar se khud uth jata hu, aur bina sahare chal leta hu.">
+                      <i class="fa-solid fa-circle-check text-emerald"></i> 15 of 15 Complete Assessment (One-Click All Validations)
+                    </button>
                     <button type="button" class="btn-voice-preset-chip" data-phrase="Meri umar 74 saal hai, mujhe sugar aur bp hai, mai khud naha sakta khud kha sakta hu">
                       <i class="fa-solid fa-comment-dots"></i> 74y, Sugar + BP, Indep Eating & Bathing
                     </button>
@@ -566,7 +569,8 @@
               <div class="voice-checklist-container" id="voice-checklist-container">
                 <div class="voice-checklist-header">
                   <span class="voice-checklist-title">
-                    <i class="fa-solid fa-clipboard-check text-teal"></i> Clinical Parameter Audit (Kuch Bhi Chhoote Na):
+                    <i class="fa-solid fa-clipboard-check text-teal"></i> Clinical Parameter Audit:
+                    <span class="checklist-count-badge in-progress" id="checklist-count-badge">0 of 15 Ready</span>
                   </span>
                   <button type="button" class="btn-ask-next-inquiry" id="btn-ask-next-inquiry" title="Assistant will speak the next missing health question">
                     <i class="fa-solid fa-microphone-lines"></i> <span id="lbl-ask-next">Ask Next Question</span>
@@ -1011,6 +1015,7 @@
               <button type="button" class="btn-primary-action btn-pulse-ready" id="btn-predict">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span id="btn-predict-text">Run Final Assessment & Auto-Save AI Evaluation</span>
+                <span class="btn-validation-pill locked" id="btn-validation-pill">0 of 15</span>
               </button>
             </div>
           </form>
