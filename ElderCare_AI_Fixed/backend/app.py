@@ -249,10 +249,24 @@ def user_assessments():
         return jsonify({"success": False, "error": "user_id and prediction_results are required."}), 400
 
     assessment_id = db.save_health_assessment(int(user_id), input_data, prediction_results)
+    
+    # Auto-regenerate 7-day cycle if previous cycle is completed or requested
+    new_cycle_generated = False
+    new_cycle_summary = None
+    try:
+        active_cycle_summary = db.get_seven_day_cycle_summary(int(user_id))
+        if active_cycle_summary.get("is_cycle_completed") or data.get("auto_regenerate_cycle"):
+            new_cycle_summary = db.regenerate_seven_day_cycle(int(user_id), assessment_id=assessment_id)
+            new_cycle_generated = True
+    except Exception as ce:
+        print(f"Notice: Cycle auto-regeneration check: {ce}")
+
     return jsonify({
         "success": True,
         "message": "Health record auto-saved successfully to database.",
-        "assessment_id": assessment_id
+        "assessment_id": assessment_id,
+        "new_cycle_generated": new_cycle_generated,
+        "new_cycle_summary": new_cycle_summary
     })
 
 # =========================================================================
@@ -372,6 +386,12 @@ def predict():
         if user_id:
             try:
                 saved_id = db.save_health_assessment(int(user_id), data, result)
+                try:
+                    c_sum = db.get_seven_day_cycle_summary(int(user_id))
+                    if c_sum.get("is_cycle_completed"):
+                        db.regenerate_seven_day_cycle(int(user_id), assessment_id=saved_id)
+                except Exception:
+                    pass
             except Exception as save_err:
                 print(f"Notice: Auto-save warning: {save_err}")
 
@@ -869,10 +889,12 @@ def compare_with_cohort_benchmarks():
 
 @app.route("/api/cycle/current", methods=["GET"])
 def get_current_seven_day_cycle():
-    """Returns active 7-day health improvement cycle, daily tasks, proofs and recovery trajectory"""
+    """Returns active or specified 7-day health improvement cycle, daily tasks, proofs, and trajectory"""
     try:
         user_id = int(request.args.get("user_id", 1))
-        summary = db.get_seven_day_cycle_summary(user_id)
+        cycle_id = request.args.get("cycle_id")
+        cid = int(cycle_id) if cycle_id else None
+        summary = db.get_seven_day_cycle_summary(user_id, cycle_id=cid)
         return jsonify({
             "success": True,
             "data": summary
@@ -898,6 +920,56 @@ def submit_cycle_daily_proof_log():
             "success": True,
             "data": result,
             "summary": summary
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+@app.route("/api/cycle/history", methods=["GET"])
+def get_cycle_history():
+    """Returns chronological list of all active and completed 7-day care cycles for user"""
+    try:
+        user_id = int(request.args.get("user_id", 1))
+        history = db.get_user_cycles_history(user_id)
+        return jsonify({
+            "success": True,
+            "data": history
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+@app.route("/api/cycle/regenerate", methods=["POST"])
+def regenerate_cycle():
+    """Archives active cycle as Completed and generates new 7-Day cycle tailored to latest assessment"""
+    try:
+        payload = request.get_json() or {}
+        user_id = int(payload.get("user_id", 1))
+        assessment_id = payload.get("assessment_id")
+        aid = int(assessment_id) if assessment_id else None
+
+        new_summary = db.regenerate_seven_day_cycle(user_id, assessment_id=aid, force=True)
+        return jsonify({
+            "success": True,
+            "message": f"Cycle #{new_summary.get('cycle_number', 1)} successfully generated based on assessment!",
+            "data": new_summary
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+@app.route("/api/cycle/complete", methods=["POST"])
+def complete_cycle():
+    """Explicitly marks active cycle as Completed and archived in history"""
+    try:
+        payload = request.get_json() or {}
+        user_id = int(payload.get("user_id", 1))
+        cycle_id = payload.get("cycle_id")
+        cid = int(cycle_id) if cycle_id else None
+
+        db.complete_seven_day_cycle(user_id, cycle_id=cid)
+        summary = db.get_seven_day_cycle_summary(user_id, cycle_id=cid)
+        return jsonify({
+            "success": True,
+            "message": "7-Day cycle successfully archived to history.",
+            "data": summary
         })
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400

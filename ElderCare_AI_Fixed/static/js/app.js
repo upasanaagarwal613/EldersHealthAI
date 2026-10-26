@@ -5953,6 +5953,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeCycleData = null;
   let activeSelectedDay = 1;
   let currentVitalityScore = 4;
+  let currentViewedCycleId = null;
 
   function initSevenDayCycleModule() {
     const btnJumpCycle = document.getElementById("btn-jump-cycle-tab");
@@ -5964,6 +5965,82 @@ document.addEventListener("DOMContentLoaded", () => {
           if (t.getAttribute("data-tab") === "cycle-tab") t.classList.add("active");
           else t.classList.remove("active");
         });
+      });
+    }
+
+    // Cycle History Switcher Dropdown
+    const cycleHistorySelect = document.getElementById("cycle-history-select");
+    if (cycleHistorySelect) {
+      cycleHistorySelect.addEventListener("change", (e) => {
+        const val = e.target.value;
+        currentViewedCycleId = val ? parseInt(val) : null;
+        loadSevenDayCycleData(currentViewedCycleId);
+      });
+    }
+
+    // Re-generate Cycle Button
+    async function handleCycleRegeneration() {
+      const userId = (state.currentUser && state.currentUser.id) || 1;
+      try {
+        showToast("Generating personalized 7-day care cycle based on latest assessment...", "info");
+        const res = await fetch("/api/cycle/regenerate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, force: true })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast(json.message || "New 7-Day Care Cycle generated successfully!", "success");
+          currentViewedCycleId = null;
+          activeSelectedDay = 1;
+          await loadSevenDayCycleData();
+        } else {
+          showToast(json.error || "Failed to regenerate care cycle", "error");
+        }
+      } catch (err) {
+        showToast("Error generating new care cycle", "error");
+      }
+    }
+
+    const btnRegenCycle = document.getElementById("btn-regenerate-cycle");
+    if (btnRegenCycle) {
+      btnRegenCycle.addEventListener("click", handleCycleRegeneration);
+    }
+
+    const btnBannerRegen = document.getElementById("btn-complete-regenerate-action");
+    if (btnBannerRegen) {
+      btnBannerRegen.addEventListener("click", handleCycleRegeneration);
+    }
+
+    // Jump to Assessment button
+    const btnJumpAssess = document.getElementById("btn-jump-new-assessment-action");
+    if (btnJumpAssess) {
+      btnJumpAssess.addEventListener("click", () => {
+        switchTab("assessment-tab");
+        const navTabs = document.querySelectorAll("#main-nav-tabs .nav-tab");
+        navTabs.forEach(t => {
+          if (t.getAttribute("data-tab") === "assessment-tab") t.classList.add("active");
+          else t.classList.remove("active");
+        });
+        showToast("Complete your health assessment. Your next 7-day cycle will auto-tailor to your results!", "info");
+      });
+    }
+
+    // Modal: All Cycles History
+    const modalCycleHistory = document.getElementById("modal-cycle-history");
+    const btnOpenHistoryModal = document.getElementById("btn-open-cycle-history-modal");
+    const btnCloseHistoryModal = document.getElementById("btn-close-cycle-history-modal");
+
+    if (btnOpenHistoryModal && modalCycleHistory) {
+      btnOpenHistoryModal.addEventListener("click", () => {
+        modalCycleHistory.classList.remove("hidden");
+        renderCycleHistoryModal();
+      });
+    }
+
+    if (btnCloseHistoryModal && modalCycleHistory) {
+      btnCloseHistoryModal.addEventListener("click", () => {
+        modalCycleHistory.classList.add("hidden");
       });
     }
 
@@ -6021,6 +6098,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnSubmitProof = document.getElementById("btn-submit-cycle-proof");
     if (btnSubmitProof) {
       btnSubmitProof.addEventListener("click", async () => {
+        if (activeCycleData && activeCycleData.status === "Completed") {
+          showToast("This cycle is archived and completed. Start a new cycle from latest assessment to log proofs.", "warning");
+          return;
+        }
+
         const userId = (state.currentUser && state.currentUser.id) || 1;
         const completedTaskIds = [];
         document.querySelectorAll(".cycle-task-check:checked").forEach(cb => {
@@ -6076,13 +6158,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function loadSevenDayCycleData() {
+  async function loadSevenDayCycleData(targetCycleId = null) {
     const userId = (state.currentUser && state.currentUser.id) || 1;
     try {
-      const res = await fetch(`/api/cycle/current?user_id=${userId}`);
+      const url = targetCycleId
+        ? `/api/cycle/current?user_id=${userId}&cycle_id=${targetCycleId}`
+        : `/api/cycle/current?user_id=${userId}`;
+      const res = await fetch(url);
       const json = await res.json();
       if (json.success && json.data) {
         activeCycleData = json.data;
+        populateCycleHistoryDropdown(json.data.history || [], json.data.cycle_id);
         renderCycleUI(json.data);
       }
     } catch (e) {
@@ -6090,12 +6176,139 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function populateCycleHistoryDropdown(history, activeId) {
+    const select = document.getElementById("cycle-history-select");
+    if (!select || !history || history.length === 0) return;
+
+    select.innerHTML = history.map(h => {
+      const isSel = h.id === activeId;
+      const statusIcon = h.status === "Active" ? "🔄 Active" : "📜 Completed";
+      const dates = h.completed_at
+        ? `${h.start_date} to ${h.completed_at.slice(0, 10)}`
+        : `Started ${h.start_date}`;
+      const cleanFocus = h.target_focus.length > 35 ? h.target_focus.slice(0, 32) + "..." : h.target_focus;
+
+      return `<option value="${h.id}" ${isSel ? 'selected' : ''}>
+        Cycle #${h.cycle_number} (${statusIcon}) — ${escapeHtml(cleanFocus)} [${dates}]
+      </option>`;
+    }).join("");
+  }
+
+  function renderCycleHistoryModal() {
+    const list = document.getElementById("cycle-history-modal-list");
+    if (!list || !activeCycleData || !activeCycleData.history) return;
+
+    list.innerHTML = activeCycleData.history.map(c => {
+      const isCurrent = c.id === activeCycleData.cycle_id;
+      const isActive = c.status === "Active";
+      const badgeCls = isActive ? "active-badge" : "completed-badge";
+      const statusText = isActive ? "Active In-Progress" : "Completed & Archived";
+      const dates = c.completed_at
+        ? `Timeline: ${c.start_date} to ${c.completed_at.slice(0, 10)}`
+        : `Timeline: Started ${c.start_date} (Ongoing)`;
+
+      return `
+        <div class="cycle-history-card ${isCurrent ? 'current-active' : ''}">
+          <div class="cycle-card-header">
+            <div class="cycle-card-title-group">
+              <span class="cycle-num-badge ${badgeCls}">${escapeHtml(statusText)}</span>
+              <strong class="cycle-card-title">Cycle #${c.cycle_number}: ${escapeHtml(c.target_focus)}</strong>
+            </div>
+            <span class="cycle-card-dates"><i class="fa-solid fa-calendar-days text-teal"></i> ${dates}</span>
+          </div>
+
+          <div class="cycle-card-metrics-grid">
+            <div class="cycle-card-stat">
+              <span class="stat-label">Progress</span>
+              <span class="stat-value text-teal">${c.completed_days_count} / 7 Days</span>
+            </div>
+            <div class="cycle-card-stat">
+              <span class="stat-label">Adherence</span>
+              <span class="stat-value text-cyan">${c.adherence_pct}%</span>
+            </div>
+            <div class="cycle-card-stat">
+              <span class="stat-label">Pain Relief</span>
+              <span class="stat-value text-emerald">-${c.pain_reduction_pct}%</span>
+            </div>
+            <div class="cycle-card-stat">
+              <span class="stat-label">Pain Range</span>
+              <span class="stat-value text-rose">${c.initial_pain} ➔ ${c.current_pain}</span>
+            </div>
+          </div>
+
+          <div class="cycle-card-footer">
+            <small style="color: var(--text-muted);">
+              ${isCurrent ? '⭐ Currently viewing this cycle in workstation' : 'Saved history record • Click to review'}
+            </small>
+            <button type="button" class="btn-load-cycle" data-cycle-id="${c.id}">
+              <i class="fa-solid fa-folder-open"></i> ${isCurrent ? 'Currently Viewing' : 'Review This Cycle'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    list.querySelectorAll(".btn-load-cycle").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = parseInt(btn.getAttribute("data-cycle-id"));
+        currentViewedCycleId = cid;
+        loadSevenDayCycleData(cid);
+        const modal = document.getElementById("modal-cycle-history");
+        if (modal) modal.classList.add("hidden");
+        showToast(`Loaded Cycle #${cid} for review`, "info");
+      });
+    });
+  }
+
   function renderCycleUI(cycleData) {
     if (!cycleData) return;
 
+    const isArchived = cycleData.status === "Completed";
+    const isCompletedMilestone = Boolean(cycleData.is_cycle_completed);
+
+    // Status Badge
+    const statusBadge = document.getElementById("cycle-status-badge");
+    if (statusBadge) {
+      if (isArchived) {
+        statusBadge.className = "live-save-status";
+        statusBadge.innerHTML = `<i class="fa-solid fa-box-archive text-amber"></i> Cycle #${cycleData.cycle_number} Completed (Archived)`;
+      } else {
+        statusBadge.className = "live-save-status";
+        statusBadge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald"></i> Cycle #${cycleData.cycle_number} Active`;
+      }
+    }
+
+    // Completion / Milestone Celebration Banner
+    const completionBanner = document.getElementById("cycle-completion-banner");
+    const bannerTitle = document.getElementById("completion-banner-title");
+    const bannerDesc = document.getElementById("completion-banner-desc");
+
+    if (completionBanner) {
+      if (isCompletedMilestone || isArchived) {
+        completionBanner.classList.remove("hidden");
+        if (bannerTitle) {
+          bannerTitle.innerText = `🎉 7-Day Clinical Health Cycle #${cycleData.cycle_number} Completed!`;
+        }
+        if (bannerDesc) {
+          bannerDesc.innerText = `All 7 days of clinical restorative tasks have been submitted and verified (${cycleData.adherence_pct}% task adherence, ${cycleData.trajectory ? cycleData.trajectory.pain_reduction_pct : 0}% pain relief). Your previous cycle history is permanently saved. You can now re-generate your next cycle based on your latest assessment!`;
+        }
+      } else {
+        completionBanner.classList.add("hidden");
+      }
+    }
+
     // Header trajectory metrics
     const progText = document.getElementById("cycle-progress-text");
-    if (progText) progText.innerText = `Day ${cycleData.current_day} of 7`;
+    if (progText) {
+      progText.innerText = isArchived
+        ? `Cycle #${cycleData.cycle_number} (7 of 7 Days Complete)`
+        : `Day ${cycleData.current_day} of 7`;
+    }
+
+    const focusEl = document.getElementById("cycle-target-focus");
+    if (focusEl) {
+      focusEl.innerText = cycleData.target_focus || "Functional Independence & Pain Relief";
+    }
 
     const traj = cycleData.trajectory || {};
     const painTraj = document.getElementById("cycle-pain-trajectory");
@@ -6149,6 +6362,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // Workstation active day tasks
     selectDayInWorkstation(cycleData, activeSelectedDay || cycleData.current_day);
 
+    // Archived Notice in Workstation
+    const archivedNotice = document.getElementById("cycle-archived-notice");
+    const btnSubmit = document.getElementById("btn-submit-cycle-proof");
+    if (archivedNotice) {
+      if (isArchived) {
+        archivedNotice.classList.remove("hidden");
+        if (btnSubmit) {
+          btnSubmit.classList.add("disabled");
+          btnSubmit.innerHTML = `<i class="fa-solid fa-lock"></i> <span>Cycle #${cycleData.cycle_number} Completed (Archive Review Mode)</span>`;
+        }
+      } else {
+        archivedNotice.classList.add("hidden");
+        if (btnSubmit) {
+          btnSubmit.classList.remove("disabled");
+          btnSubmit.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> <span>Log Daily Proof & Submit Micro-Assessment</span>`;
+        }
+      }
+    }
+
     // Baseline vs Today Trajectory Table
     const trajDay1Adl = document.getElementById("traj-day1-adl");
     const trajDay1Pain = document.getElementById("traj-day1-pain");
@@ -6166,7 +6398,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (trajTodayPain) trajTodayPain.innerText = `${traj.current_pain} / 10`;
     if (trajTodayVitality) trajTodayVitality.innerText = `${traj.current_vitality} / 5 ⭐`;
     if (trajNetGain) trajNetGain.innerText = `+${traj.health_score_gain}%`;
-    if (trajCurrentDayNum) trajCurrentDayNum.innerText = cycleData.current_day;
+    if (trajCurrentDayNum) trajCurrentDayNum.innerText = isArchived ? 7 : cycleData.current_day;
   }
 
   function selectDayInWorkstation(cycleData, dayNum) {
@@ -6184,6 +6416,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (tasksContainer && dayObj.tasks) {
       const proof = dayObj.proof;
       const completedIds = (proof && proof.completed_task_ids) || [];
+      const isArchived = cycleData.status === "Completed";
 
       tasksContainer.innerHTML = dayObj.tasks.map(t => {
         const taskId = t.task_id || t.id || `task_${dayNum}`;
@@ -6195,7 +6428,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return `
           <div class="cycle-task-item ${isDone ? 'completed' : ''}">
-            <input type="checkbox" class="cycle-task-check" data-task-id="${escapeHtml(taskId)}" ${isDone ? 'checked' : ''}>
+            <input type="checkbox" class="cycle-task-check" data-task-id="${escapeHtml(taskId)}" ${isDone ? 'checked' : ''} ${isArchived ? 'disabled' : ''}>
             <div class="cycle-task-body">
               <div class="cycle-task-top">
                 <span class="cycle-task-title">${escapeHtml(taskName)}</span>
@@ -6210,15 +6443,47 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
       }).join("");
 
-      tasksContainer.querySelectorAll(".cycle-task-item").forEach(item => {
-        const cb = item.querySelector(".cycle-task-check");
-        if (cb) {
-          cb.addEventListener("change", () => {
-            if (cb.checked) item.classList.add("completed");
-            else item.classList.remove("completed");
-          });
+      if (!isArchived) {
+        tasksContainer.querySelectorAll(".cycle-task-item").forEach(item => {
+          const cb = item.querySelector(".cycle-task-check");
+          if (cb) {
+            cb.addEventListener("change", () => {
+              if (cb.checked) item.classList.add("completed");
+              else item.classList.remove("completed");
+            });
+          }
+        });
+      }
+
+      // Pre-fill micro assessment fields if day has logged proof
+      if (proof) {
+        const proofTextArea = document.getElementById("cycle-proof-text");
+        const painSlider = document.getElementById("cycle-micro-pain");
+        const painVal = document.getElementById("cycle-val-pain");
+        const mobilitySel = document.getElementById("cycle-micro-mobility");
+
+        if (proofTextArea && proof.proof_content) {
+          proofTextArea.value = proof.proof_content;
         }
-      });
+        if (painSlider && proof.pain_level !== undefined) {
+          painSlider.value = proof.pain_level;
+          if (painVal) painVal.innerText = `${proof.pain_level} / 10`;
+        }
+        if (mobilitySel && proof.mobility_comfort) {
+          mobilitySel.value = proof.mobility_comfort;
+        }
+        if (proof.vitality_score) {
+          currentVitalityScore = proof.vitality_score;
+          const starBtns = document.querySelectorAll("#vitality-star-group .star-btn");
+          starBtns.forEach(b => {
+            if (parseInt(b.getAttribute("data-val")) <= proof.vitality_score) b.classList.add("active");
+            else b.classList.remove("active");
+          });
+          const vitalityText = document.getElementById("vitality-text");
+          const labels = ["", "1/5 - Exhausted / Low Energy", "2/5 - Fair", "3/5 - Moderate", "4/5 - Good Vitality", "5/5 - Vibrant & Energized"];
+          if (vitalityText) vitalityText.innerText = labels[proof.vitality_score] || `${proof.vitality_score}/5`;
+        }
+      }
     }
   }
 

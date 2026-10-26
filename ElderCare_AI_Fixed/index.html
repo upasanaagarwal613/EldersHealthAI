@@ -1491,6 +1491,53 @@
         </div>
       </div>
 
+      <!-- Cycle History Switcher & Adaptive Regeneration Control Bar -->
+      <div class="cycle-history-control-strip glass-panel">
+        <div class="cycle-selector-group">
+          <label for="cycle-history-select" class="cycle-select-label">
+            <i class="fa-solid fa-clock-rotate-left text-teal"></i>
+            <span>Care Cycle Archive / चक्र इतिहास:</span>
+          </label>
+          <div class="cycle-select-wrapper">
+            <select id="cycle-history-select" class="cycle-history-dropdown" title="Select active or completed historical cycle">
+              <!-- Dynamically populated with active & completed cycles -->
+            </select>
+          </div>
+        </div>
+
+        <div class="cycle-actions-group">
+          <button type="button" class="btn-cycle-action btn-cycle-history-modal" id="btn-open-cycle-history-modal" title="View Full History Timeline of All 7-Day Care Cycles">
+            <i class="fa-solid fa-timeline text-teal"></i>
+            <span>All Cycles History</span>
+          </button>
+          <button type="button" class="btn-cycle-action btn-cycle-regenerate" id="btn-regenerate-cycle" title="Regenerate next 7-Day care plan tailored to your latest health assessment">
+            <i class="fa-solid fa-arrows-rotate text-emerald"></i>
+            <span id="btn-regenerate-cycle-text">Start New Cycle from Assessment</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7-Day Milestone / Completion Alert Banner -->
+      <div class="cycle-completion-banner glass-panel hidden" id="cycle-completion-banner">
+        <div class="completion-banner-left">
+          <div class="completion-trophy-badge">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <div class="completion-banner-text">
+            <h4 id="completion-banner-title">🎉 7-Day Clinical Health Cycle Completed!</h4>
+            <p id="completion-banner-desc">All 7 days of clinical restorative tasks have been submitted and verified. Your previous cycle history is permanently saved. You can now re-generate your next cycle based on your latest assessment!</p>
+          </div>
+        </div>
+        <div class="completion-banner-actions">
+          <button type="button" class="btn-primary-action btn-sm" id="btn-complete-regenerate-action">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Re-generate Plan from Latest Assessment
+          </button>
+          <button type="button" class="btn-outline-action btn-sm" id="btn-jump-new-assessment-action">
+            <i class="fa-solid fa-clipboard-check"></i> Take New Assessment First
+          </button>
+        </div>
+      </div>
+
       <!-- Cycle Header Metrics Trajectory Strip -->
       <div class="cycle-trajectory-strip glass-panel">
         <div class="cycle-metric-box">
@@ -1604,6 +1651,15 @@
                     <option value="Moderate assistance needed">Moderate (Need stick or caregiver support)</option>
                     <option value="Severe Inability / Bedridden">Severe Inability / Bedridden (Cannot ambulate)</option>
                   </select>
+                </div>
+              </div>
+
+              <!-- Archived Cycle Read-Only Notice -->
+              <div class="cycle-archived-notice hidden" id="cycle-archived-notice">
+                <i class="fa-solid fa-box-archive text-amber"></i>
+                <div class="archived-notice-text">
+                  <strong>Viewing Historical Completed Cycle (Archived)</strong>
+                  <p>This cycle's 7-day milestones and proofs are permanently locked and saved in history. Switch to your active cycle from the dropdown above to submit new daily proofs.</p>
                 </div>
               </div>
 
@@ -2665,6 +2721,31 @@
             <i class="fa-solid fa-shield-heart"></i>
             <span>Nahi, Main Theek Hu (I'm Okay / False Alarm)</span>
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ALL 7-DAY CARE CYCLES HISTORICAL DOSSIER                           -->
+  <!-- ========================================================================= -->
+  <div class="modal-overlay hidden" id="modal-cycle-history">
+    <div class="modal-content glass-panel cycle-history-modal-shell">
+      <div class="modal-header">
+        <div class="dossier-brand-title">
+          <div class="dossier-header-icon" style="background: rgba(13, 148, 136, 0.15); color: var(--brand-teal);">
+            <i class="fa-solid fa-arrows-spin"></i>
+          </div>
+          <div>
+            <h3>7-Day Care Cycles Recovery History</h3>
+            <p>Chronological record of all active and completed 7-day clinical care cycles and task adherence</p>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" id="btn-close-cycle-history-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" style="padding: 20px 24px;">
+        <div class="cycle-history-cards-list" id="cycle-history-modal-list">
+          <!-- Populated dynamically with all past and active cycles -->
         </div>
       </div>
     </div>

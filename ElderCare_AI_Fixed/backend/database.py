@@ -15,8 +15,13 @@ from werkzeug.security import generate_password_hash, check_password_hash
 DB_PATH = os.path.join(os.path.dirname(__file__), "elderhealth.db")
 
 def get_db_connection():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=60.0)
     conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout=60000;")
+    except Exception:
+        pass
     return conn
 
 # =========================================================================
@@ -322,6 +327,11 @@ def init_db():
     );
     """)
 
+    try:
+        cursor.execute("ALTER TABLE seven_day_cycles ADD COLUMN completed_at TIMESTAMP DEFAULT NULL")
+    except Exception:
+        pass
+
     # 13. Cycle Daily Proofs & Micro-Assessment Logs
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS cycle_daily_proofs (
@@ -340,9 +350,54 @@ def init_db():
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (cycle_id) REFERENCES seven_day_cycles (id) ON DELETE CASCADE,
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-        UNIQUE(user_id, day_number, log_date)
+        UNIQUE(cycle_id, day_number)
     );
     """)
+
+    # Check if cycle_daily_proofs needs migration from old (user_id, day_number, log_date) to (cycle_id, day_number)
+    try:
+        cursor.execute("PRAGMA index_list(cycle_daily_proofs)")
+        indexes = cursor.fetchall()
+        needs_migration = False
+        for idx in indexes:
+            cursor.execute(f"PRAGMA index_info({idx['name']})")
+            cols = [c['name'] for c in cursor.fetchall()]
+            if 'log_date' in cols and 'day_number' in cols:
+                needs_migration = True
+                break
+        if needs_migration:
+            cursor.execute("""
+            CREATE TABLE cycle_daily_proofs_migrated (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cycle_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                day_number INTEGER NOT NULL,
+                log_date TEXT NOT NULL,
+                completed_task_ids TEXT DEFAULT '[]',
+                proof_type TEXT DEFAULT 'text',
+                proof_content TEXT DEFAULT '',
+                pain_level REAL DEFAULT 3.0,
+                vitality_score INTEGER DEFAULT 4,
+                mobility_comfort TEXT DEFAULT 'Smooth',
+                decompensation_flag INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (cycle_id) REFERENCES seven_day_cycles (id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+                UNIQUE(cycle_id, day_number)
+            );
+            """)
+            cursor.execute("""
+            INSERT OR IGNORE INTO cycle_daily_proofs_migrated
+            SELECT id, cycle_id, user_id, day_number, log_date, completed_task_ids,
+                   proof_type, proof_content, pain_level, vitality_score, mobility_comfort,
+                   decompensation_flag, created_at
+            FROM cycle_daily_proofs
+            """)
+            cursor.execute("DROP TABLE cycle_daily_proofs")
+            cursor.execute("ALTER TABLE cycle_daily_proofs_migrated RENAME TO cycle_daily_proofs")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_cycle_daily_proofs_cid_day ON cycle_daily_proofs (cycle_id, day_number)")
+    except Exception:
+        pass
 
     # 14. Emergency SOS Dispatches & Hospital Referrals
     cursor.execute("""
@@ -2317,15 +2372,163 @@ DEFAULT_7_DAY_PLAN_TEMPLATE = [
     }
 ]
 
-def get_or_create_seven_day_cycle(user_id: int, baseline_metrics: dict = None):
+def generate_tailored_7_day_plan(assessment_data: dict, prediction_results: dict):
+    """
+    Generates an individualized 7-day clinical care plan customized to elder's specific assessment:
+    - Analyzes Katz ADL independence (eating, bathing, dressing, toileting, transfers, walking)
+    - Adapts to pain severity (0-10) and reported pain location
+    - Integrates depression/mood score (0-15) and cognitive stimulation
+    - Embeds fall precaution & balance drills if fall risk or age-related instability
+    - Formulates tailored day themes and 3 targeted activities per day with clinical benefits.
+    """
+    raw_data = assessment_data or {}
+    preds = (prediction_results or {}).get('predictions', {})
+    calc = (prediction_results or {}).get('calculated_metrics', {})
+
+    pain_level = float(raw_data.get('pain_level') or raw_data.get('painSeverity') or 3.0)
+    adl_score = float(calc.get('adl_score') or preds.get('adl_score') or 66.7)
+    adl_status = str(calc.get('adl_status') or 'Partially Dependent')
+    depression_score = float(raw_data.get('depression') or 2.0)
+    risk_cat = str(preds.get('health_risk_category') or 'Moderate')
+    fall_history = int(raw_data.get('fall_history') or (1 if raw_data.get('fall_recent') else 0))
+
+    # Determine core priority & tailored target focus
+    if pain_level >= 6.0:
+        target_focus = "Targeted Joint Decompression & Acute Pain Relief"
+        d2_theme = "Day 2: Acute Joint Care, Heat Therapy & Gentle Mobilization"
+        d2_t1 = {"id": "d2_t1", "title": "Warm Herbal Compress on Affected Joints (15 min)", "category": "Pain Relief", "time": "Morning", "benefit": "Soothes muscular spasm and promotes synovial fluid circulation.", "icon": "fa-temperature-arrow-up"}
+        d2_t2 = {"id": "d2_t2", "title": "Seated Quad Isometrics without Joint Compression (10 min)", "category": "Joint Care", "time": "Mid-Day", "benefit": "Maintains knee and hip extensor strength with zero impact.", "icon": "fa-bone"}
+    else:
+        target_focus = "Functional ADL Independence & Restorative Vitality" if adl_score < 75 else "Senior Mobility, Balance & Core Strength"
+        d2_theme = "Day 2: Synovial Fluid Activation & Soft Tissue Flexibility"
+        d2_t1 = {"id": "d2_t1", "title": "Seated Knee Extension & Ankle Circles (12 min)", "category": "Joint Care", "time": "Morning", "benefit": "Strengthens quadriceps and ankle stabilizers safely.", "icon": "fa-bone"}
+        d2_t2 = {"id": "d2_t2", "title": "Full-Body Passive Range of Motion Stretches (15 min)", "category": "Flexibility", "time": "Mid-Day", "benefit": "Relaxes tension in hamstrings and lowers lumbar strain.", "icon": "fa-person-walking"}
+
+    # Balance & fall drills: heightened if fall history or older age
+    if fall_history or risk_cat in ('High', 'Critical'):
+        d4_theme = "Day 4: Core Stability & High-Priority Fall Precaution Drills"
+        d4_t1 = {"id": "d4_t1", "title": "Supported Tandem Stance & Heel-to-Toe Retraining (10 min)", "category": "Fall Prevention", "time": "Morning", "benefit": "Recalibrates vestibular reflexes and proprioceptive sensory feedback.", "icon": "fa-person"}
+        d4_t2 = {"id": "d4_t2", "title": "Home Trip Hazard Scan: Clear Rugs, Cords & Add Nightlights", "category": "Safety", "time": "Afternoon", "benefit": "Eliminates primary environmental causes of geriatric hip fractures.", "icon": "fa-house-circle-check"}
+    else:
+        d4_theme = "Day 4: Core Stability & Postural Alignment Drills"
+        d4_t1 = {"id": "d4_t1", "title": "Supported Single-Leg Balance with Chair Assist (8 min)", "category": "Balance", "time": "Morning", "benefit": "Enhances lateral hip stabilization and reduces stumble risk.", "icon": "fa-person"}
+        d4_t2 = {"id": "d4_t2", "title": "Gentle Calf & Wall Leaning Stretch (10 min)", "category": "Flexibility", "time": "Afternoon", "benefit": "Reduces nocturnal muscle cramps and leg tightness.", "icon": "fa-arrows-up-down"}
+
+    # Cognitive & vitality emphasis: boosted if depression or low mood
+    if depression_score >= 5.0:
+        d6_theme = "Day 6: Circadian Vitality, Neuro-Agility & Mood Elevation"
+        d6_t1 = {"id": "d6_t1", "title": "Morning Sunlight Immersion & Memory Crossword (20 min)", "category": "Cognition", "time": "Morning", "benefit": "Synthesizes vitamin D, resets sleep melatonin, activates prefrontal cortex.", "icon": "fa-sun"}
+        d6_t2 = {"id": "d6_t2", "title": "Guided Diaphragmatic Calming & Family Audio Call", "category": "Emotional Care", "time": "Evening", "benefit": "Reduces isolation anxiety and regulates parasympathetic vagal tone.", "icon": "fa-heart"}
+    else:
+        d6_theme = "Day 6: Cognitive Agility & Nervous System Harmony"
+        d6_t1 = {"id": "d6_t1", "title": "Morning Brain Teaser & Memory Agility Puzzles (15 min)", "category": "Cognition", "time": "Morning", "benefit": "Sharpens working memory and cognitive neuroplasticity.", "icon": "fa-brain"}
+        d6_t2 = {"id": "d6_t2", "title": "Progressive Muscular Relaxation (PMR) Protocol (12 min)", "category": "Relaxation", "time": "Afternoon", "benefit": "Lowers systemic cortisol and alleviates physical exhaustion.", "icon": "fa-spa"}
+
+    # Ambulation duration customized to ADL status
+    ambulation_time = "10 min" if adl_score < 60 else ("15 min" if adl_score < 80 else "20 min")
+
+    plan = [
+        {
+            "day": 1,
+            "theme": "Day 1: Baseline Stabilization & Calming Respiration",
+            "objective": f"Calibrate posture, oxygenate tissues, establish Day 1 comfort (ADL Baseline: {round(adl_score, 1)}%).",
+            "tasks": [
+                {"id": "d1_t1", "title": "Morning Diaphragmatic Breathwork (10 min)", "category": "Breathing", "time": "Morning", "benefit": "Lowers blood pressure, reduces anxiety, oxygenates lungs.", "icon": "fa-wind"},
+                {"id": "d1_t2", "title": "Seated Ankle Pumps & Heel Slides (10 min)", "category": "Mobility", "time": "Mid-Day", "benefit": "Promotes peripheral venous return and prevents leg edema.", "icon": "fa-person-walking"},
+                {"id": "d1_t3", "title": "Morning Hydration (2 glasses warm water)", "category": "Vitality", "time": "Daily", "benefit": "Optimizes renal filtration and cellular hydration.", "icon": "fa-glass-water"}
+            ]
+        },
+        {
+            "day": 2,
+            "theme": d2_theme,
+            "objective": "Activate joint synovial fluid, lower pain perception, and maintain range of motion.",
+            "tasks": [
+                d2_t1,
+                d2_t2,
+                {"id": "d2_t3", "title": "Prescription Medication & Water Intake Verification", "category": "Medical", "time": "Evening", "benefit": "Maintains therapeutic drug consistency and kidney safety.", "icon": "fa-pills"}
+            ]
+        },
+        {
+            "day": 3,
+            "theme": "Day 3: Functional Sit-to-Stand Transfers & Perfusion",
+            "objective": "Strengthen proximal hip stabilizers to improve chair and bed transfer independence.",
+            "tasks": [
+                {"id": "d3_t1", "title": "Assisted Stand-to-Sit Chair Transitions (10 reps)", "category": "Functional ADL", "time": "Morning", "benefit": "Strengthens quadriceps and gluteal muscles for Katz ADL transfers.", "icon": "fa-chair"},
+                {"id": "d3_t2", "title": f"{ambulation_time} Indoor Hallway Continuous Ambulation", "category": "Cardio", "time": "Mid-Day", "benefit": "Promotes cardiovascular endurance and steady gait pattern.", "icon": "fa-person-walking-arrow-right"},
+                {"id": "d3_t3", "title": "Medication Timing & Fluid Balance Check with Caregiver", "category": "Safety", "time": "Evening", "benefit": "Prevents orthostatic hypotension and accidental dizziness.", "icon": "fa-shield-halved"}
+            ]
+        },
+        {
+            "day": 4,
+            "theme": d4_theme,
+            "objective": "Sharpen balance reflexes, reinforce proprioception, and eliminate environmental fall triggers.",
+            "tasks": [
+                d4_t1,
+                d4_t2,
+                {"id": "d4_t3", "title": "Core Pelvic Bridging / Seated Abdominal Bracing (8 min)", "category": "Core Stability", "time": "Evening", "benefit": "Stabilizes lumbar spine and enhances transfer control.", "icon": "fa-shield-heart"}
+            ]
+        },
+        {
+            "day": 5,
+            "theme": "Day 5: Cardiorespiratory Vitality & Fresh Air Ambulation",
+            "objective": "Elevate aerobic endurance, stimulate natural circadian rhythm, and monitor vitals recovery.",
+            "tasks": [
+                {"id": "d5_t1", "title": "Outdoor Garden Ambulation & Deep Air Intake (15-20 min)", "category": "Mobility", "time": "Morning", "benefit": "Boosts mood, natural vitamin D synthesis, and pulmonary stamina.", "icon": "fa-tree"},
+                {"id": "d5_t2", "title": "Post-Walk Pulse & Resting Blood Pressure Logging", "category": "Vitals", "time": "Mid-Day", "benefit": "Evaluates cardiovascular recovery trajectory following ambulation.", "icon": "fa-heart-pulse"},
+                {"id": "d5_t3", "title": "Evening Chamomile Warm Relaxation Drink", "category": "Restoration", "time": "Night", "benefit": "Prepares neuro-hormonal pathways for deep restorative sleep.", "icon": "fa-moon"}
+            ]
+        },
+        {
+            "day": 6,
+            "theme": d6_theme,
+            "objective": "Engage cognitive neuroplasticity, regulate autonomic nervous system, and support cellular nutrition.",
+            "tasks": [
+                d6_t1,
+                d6_t2,
+                {"id": "d6_t3", "title": "High-Fiber & Essential Protein Meal Verification", "category": "Nutrition", "time": "Evening", "benefit": "Provides amino acids for muscle tissue recovery and prevents sarcopenia.", "icon": "fa-apple-whole"}
+            ]
+        },
+        {
+            "day": 7,
+            "theme": "Day 7: Milestone Review, ADL Progress & Cycle Completion",
+            "objective": "Quantify 7-day functional independence gains, celebrate milestones, and prepare next cycle.",
+            "tasks": [
+                {"id": "d7_t1", "title": "Katz ADL Independence Self Re-Check", "category": "Assessment", "time": "Morning", "benefit": "Evaluates measurable gains in bathing, dressing, and moving.", "icon": "fa-clipboard-check"},
+                {"id": "d7_t2", "title": "7-Day Pain & Vitality Comparison Review", "category": "Tracking", "time": "Afternoon", "benefit": "Compares Day 1 baseline against Day 7 trajectory.", "icon": "fa-chart-line"},
+                {"id": "d7_t3", "title": "Caregiver Milestone Debrief & Cycle Archive Sign-Off", "category": "Social", "time": "Evening", "benefit": "Locks in healthy therapeutic habits and prepares next care cycle.", "icon": "fa-users"}
+            ]
+        }
+    ]
+
+    return target_focus, plan
+
+def get_or_create_seven_day_cycle(user_id: int, baseline_metrics: dict = None, cycle_id: int = None):
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("""
-        SELECT * FROM seven_day_cycles
-        WHERE user_id = ? AND status = 'Active'
-        ORDER BY id DESC LIMIT 1
-    """, (user_id,))
-    cycle_row = cursor.fetchone()
+
+    if cycle_id:
+        cursor.execute("""
+            SELECT * FROM seven_day_cycles
+            WHERE id = ? AND user_id = ?
+        """, (cycle_id, user_id))
+        cycle_row = cursor.fetchone()
+    else:
+        # First look for active cycle
+        cursor.execute("""
+            SELECT * FROM seven_day_cycles
+            WHERE user_id = ? AND status = 'Active'
+            ORDER BY id DESC LIMIT 1
+        """, (user_id,))
+        cycle_row = cursor.fetchone()
+
+        # If no active cycle, see if any historical cycle exists
+        if not cycle_row:
+            cursor.execute("""
+                SELECT * FROM seven_day_cycles
+                WHERE user_id = ?
+                ORDER BY id DESC LIMIT 1
+            """, (user_id,))
+            cycle_row = cursor.fetchone()
 
     today_str = datetime.now(timezone.utc).strftime('%Y-%m-%d')
 
@@ -2344,7 +2547,7 @@ def get_or_create_seven_day_cycle(user_id: int, baseline_metrics: dict = None):
         """, (
             user_id,
             today_str,
-            "Targeted Functional Independence & Pain Reduction",
+            "Cycle #1: Targeted Functional Independence & Pain Reduction",
             json.dumps(base_dict),
             json.dumps(DEFAULT_7_DAY_PLAN_TEMPLATE)
         ))
@@ -2378,7 +2581,7 @@ def get_or_create_seven_day_cycle(user_id: int, baseline_metrics: dict = None):
 
     cycle['plan_data'] = raw_plan
 
-    # Fetch daily proofs logged for this cycle
+    # Fetch daily proofs logged specifically for this cycle
     cursor.execute("""
         SELECT * FROM cycle_daily_proofs
         WHERE cycle_id = ? AND user_id = ?
@@ -2400,7 +2603,8 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
     """
     Saves daily task completion proof, photo/note, and micro-assessment.
     Evaluates health decompensation signals (severe pain increase, low vitality).
-    Uses safe SELECT-then-UPDATE/INSERT to prevent constraint mismatch errors.
+    Strictly scopes to cycle_id so historical cycle proofs are NEVER overwritten or deleted!
+    Advances current day and marks cycle as Completed once all 7 days are verified.
     """
     cycle = get_or_create_seven_day_cycle(user_id)
     cycle_id = cycle['id']
@@ -2445,11 +2649,11 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Clear any prior row(s) for this user and day to guarantee no duplicate or UNIQUE constraint failure
+    # Clear prior row for THIS SPECIFIC CYCLE and day (never touches other cycles!)
     cursor.execute("""
         DELETE FROM cycle_daily_proofs
-        WHERE user_id = ? AND day_number = ?
-    """, (user_id, day_number))
+        WHERE cycle_id = ? AND user_id = ? AND day_number = ?
+    """, (cycle_id, user_id, day_number))
 
     cursor.execute("""
         INSERT INTO cycle_daily_proofs (
@@ -2462,9 +2666,21 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
     ))
     proof_id = cursor.lastrowid
 
+    # Check how many distinct days are now completed for this cycle
+    cursor.execute("SELECT COUNT(DISTINCT day_number) FROM cycle_daily_proofs WHERE cycle_id = ?", (cycle_id,))
+    completed_days_count = cursor.fetchone()[0]
+
     # Advance current_day if appropriate
     next_day = min(7, max(day_number + 1, cycle.get('current_day', 1)))
-    cursor.execute("UPDATE seven_day_cycles SET current_day = ? WHERE id = ?", (next_day, cycle_id))
+
+    if completed_days_count >= 7:
+        cursor.execute("""
+            UPDATE seven_day_cycles
+            SET current_day = 7, status = 'Completed', completed_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        """, (cycle_id,))
+    else:
+        cursor.execute("UPDATE seven_day_cycles SET current_day = ? WHERE id = ?", (next_day, cycle_id))
 
     conn.commit()
     conn.close()
@@ -2477,11 +2693,185 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
         "decompensation_reason": decompensation_reason,
         "pain_level": pain_level,
         "vitality_score": vitality_score,
-        "mobility_comfort": mobility_comfort
+        "mobility_comfort": mobility_comfort,
+        "is_cycle_completed": completed_days_count >= 7
     }
 
-def get_seven_day_cycle_summary(user_id: int):
-    cycle = get_or_create_seven_day_cycle(user_id)
+def get_user_cycles_history(user_id: int):
+    """
+    Returns full chronological history of all 7-Day clinical cycles for this elder,
+    including completed proof counts, task adherence %, pain reduction trajectory, and baseline snapshots.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM seven_day_cycles
+        WHERE user_id = ?
+        ORDER BY id ASC
+    """, (user_id,))
+    rows = cursor.fetchall()
+
+    cycles_list = []
+    for idx, r in enumerate(rows, start=1):
+        c = dict(r)
+        cid = c['id']
+
+        cursor.execute("SELECT COUNT(DISTINCT day_number) FROM cycle_daily_proofs WHERE cycle_id = ?", (cid,))
+        comp_count = cursor.fetchone()[0]
+
+        cursor.execute("SELECT pain_level, vitality_score FROM cycle_daily_proofs WHERE cycle_id = ? ORDER BY day_number ASC", (cid,))
+        proof_metrics = cursor.fetchall()
+
+        base = json.loads(c.get('baseline_metrics') or '{}')
+        init_pain = float(base.get('pain_level', 4.5))
+        final_pain = float(proof_metrics[-1]['pain_level']) if proof_metrics else init_pain
+        pain_relief = round(max(0, (init_pain - final_pain) / max(1.0, init_pain)) * 100, 1)
+
+        raw_plan = json.loads(c.get('plan_data') or '[]')
+        total_tasks = sum(len(d.get('tasks', [])) for d in raw_plan)
+
+        cursor.execute("SELECT completed_task_ids FROM cycle_daily_proofs WHERE cycle_id = ?", (cid,))
+        all_completed = cursor.fetchall()
+        done_tasks = 0
+        for p_row in all_completed:
+            try:
+                done_tasks += len(json.loads(p_row['completed_task_ids'] or '[]'))
+            except Exception:
+                pass
+
+        adh_pct = round((done_tasks / max(1, total_tasks)) * 100, 1)
+
+        cycles_list.append({
+            "id": cid,
+            "cycle_number": idx,
+            "start_date": c.get('start_date', ''),
+            "completed_at": c.get('completed_at'),
+            "target_focus": c.get('target_focus') or f"Recovery Cycle #{idx}",
+            "current_day": c.get('current_day', 1),
+            "status": c.get('status', 'Active'),
+            "is_completed": (c.get('status') == 'Completed') or (comp_count >= 7),
+            "completed_days": comp_count,
+            "completed_days_count": comp_count,
+            "adherence_pct": adh_pct,
+            "adherence_rate": adh_pct,
+            "pain_reduction_pct": pain_relief,
+            "initial_pain": init_pain,
+            "current_pain": final_pain,
+            "baseline_metrics": base
+        })
+
+    conn.close()
+    return list(reversed(cycles_list))
+
+def complete_seven_day_cycle(user_id: int, cycle_id: int = None):
+    """
+    Explicitly marks an active 7-Day cycle as Completed and records completion timestamp.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    if cycle_id:
+        cursor.execute("""
+            UPDATE seven_day_cycles
+            SET status = 'Completed', completed_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND user_id = ?
+        """, (cycle_id, user_id))
+    else:
+        cursor.execute("""
+            UPDATE seven_day_cycles
+            SET status = 'Completed', completed_at = CURRENT_TIMESTAMP
+            WHERE user_id = ? AND status = 'Active'
+        """, (user_id,))
+    conn.commit()
+    conn.close()
+    return True
+
+def regenerate_seven_day_cycle(user_id: int, assessment_id: int = None, force: bool = False):
+    """
+    Archives active cycle into completed history, inspects the latest (or selected) clinical health assessment,
+    dynamically tailors a brand new 7-Day improvement plan, and initializes Cycle #(N+1) as Active.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    # 1. Mark existing active cycle as Completed
+    cursor.execute("""
+        UPDATE seven_day_cycles
+        SET status = 'Completed', completed_at = CURRENT_TIMESTAMP
+        WHERE user_id = ? AND status = 'Active'
+    """, (user_id,))
+    conn.commit()
+
+    # 2. Fetch the target assessment
+    if assessment_id:
+        cursor.execute("SELECT * FROM health_assessments WHERE id = ? AND user_id = ?", (assessment_id, user_id))
+    else:
+        cursor.execute("SELECT * FROM health_assessments WHERE user_id = ? ORDER BY id DESC LIMIT 1", (user_id,))
+    assessment_row = cursor.fetchone()
+
+    # 3. Count existing cycles for numbering
+    cursor.execute("SELECT COUNT(*) FROM seven_day_cycles WHERE user_id = ?", (user_id,))
+    cycle_count = cursor.fetchone()[0]
+    next_cycle_num = cycle_count + 1
+
+    today_str = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+
+    if assessment_row:
+        a_dict = dict(assessment_row)
+        try:
+            a_data = json.loads(a_dict.get('assessment_data') or '{}')
+        except Exception:
+            a_data = {}
+        try:
+            p_results = json.loads(a_dict.get('prediction_results') or '{}')
+        except Exception:
+            p_results = {}
+
+        raw_focus, tailored_plan = generate_tailored_7_day_plan(a_data, p_results)
+        
+        pain_val = float(a_data.get('pain_level') or a_data.get('painSeverity') or 3.0)
+        base_metrics = {
+            "assessment_id": a_dict['id'],
+            "assessment_date": a_dict.get('created_at'),
+            "adl_score": float(a_dict.get('adl_score', 66.7)),
+            "adl_status": a_dict.get('adl_status', 'Partially Dependent'),
+            "health_score": float(a_dict.get('health_score', 65.0)),
+            "risk_category": a_dict.get('risk_category', 'Moderate'),
+            "care_tier": a_dict.get('care_tier', 'Basic Care'),
+            "pain_level": pain_val,
+            "vitality_score": 4 if float(a_dict.get('health_score', 65.0)) >= 70 else 3
+        }
+    else:
+        raw_focus = "Targeted Functional Independence & Vitality Recovery"
+        tailored_plan = DEFAULT_7_DAY_PLAN_TEMPLATE
+        base_metrics = {
+            "adl_score": 66.7,
+            "adl_status": "Partially Dependent",
+            "pain_level": 4.5,
+            "vitality_score": 3,
+            "health_score": 64.8,
+            "risk_category": "Moderate"
+        }
+
+    full_title = f"Cycle #{next_cycle_num}: {raw_focus}"
+
+    cursor.execute("""
+        INSERT INTO seven_day_cycles (user_id, start_date, target_focus, current_day, status, baseline_metrics, plan_data)
+        VALUES (?, ?, ?, 1, 'Active', ?, ?)
+    """, (
+        user_id,
+        today_str,
+        full_title,
+        json.dumps(base_metrics),
+        json.dumps(tailored_plan)
+    ))
+    new_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    return get_seven_day_cycle_summary(user_id, cycle_id=new_id)
+
+def get_seven_day_cycle_summary(user_id: int, cycle_id: int = None):
+    cycle = get_or_create_seven_day_cycle(user_id, cycle_id=cycle_id)
     plan_days = cycle.get('plan_data', [])
     proofs = cycle.get('daily_proofs', {})
     base = cycle.get('baseline_metrics', {})
@@ -2533,12 +2923,26 @@ def get_seven_day_cycle_summary(user_id: int):
 
     adherence_pct = round((completed_tasks_count / max(1, total_tasks_across_cycle)) * 100, 1)
 
+    history = get_user_cycles_history(user_id)
+
+    # Determine cycle number from historical order
+    cycle_num = 1
+    for h in history:
+        if h['id'] == cycle['id']:
+            cycle_num = h['cycle_number']
+            break
+
+    is_completed = (len(proofs) >= 7) or (cycle.get('status') == 'Completed')
+
     return {
         "cycle_id": cycle['id'],
+        "cycle_number": cycle_num,
         "start_date": cycle['start_date'],
+        "completed_at": cycle.get('completed_at'),
         "target_focus": cycle['target_focus'],
         "current_day": cycle['current_day'],
         "status": cycle['status'],
+        "is_cycle_completed": is_completed,
         "days": plan_days,
         "completed_days_count": len(proofs),
         "adherence_pct": adherence_pct,
@@ -2552,7 +2956,8 @@ def get_seven_day_cycle_summary(user_id: int):
             "initial_vitality": float(base.get('vitality_score', 3)),
             "current_vitality": vitality_progression[-1] if vitality_progression else float(base.get('vitality_score', 3)),
             "health_score_gain": round(adl_gain_pts * 0.4 + pain_reduction_pct * 0.15, 1)
-        }
+        },
+        "history": history
     }
 
 # =========================================================================

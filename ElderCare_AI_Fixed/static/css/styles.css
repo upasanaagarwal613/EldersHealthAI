@@ -11142,3 +11142,382 @@ body.theme-light .decompensation-prompt {
   color: #475569 !important;
 }
 
+/* ========================================================================= */
+/* 7-DAY CARE CYCLE: HISTORY SELECTOR, REGENERATION & COMPLETION BANNER      */
+/* ========================================================================= */
+
+.cycle-history-control-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 20px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.cycle-selector-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 360px;
+}
+
+.cycle-select-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.cycle-select-wrapper {
+  flex: 1;
+  position: relative;
+}
+
+.cycle-history-dropdown {
+  width: 100%;
+  padding: 9px 14px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.cycle-history-dropdown:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.25);
+}
+
+.cycle-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-cycle-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid var(--border-color);
+}
+
+.btn-cycle-history-modal {
+  background: rgba(13, 148, 136, 0.12);
+  border-color: rgba(13, 148, 136, 0.35);
+  color: var(--teal);
+}
+
+.btn-cycle-history-modal:hover {
+  background: rgba(13, 148, 136, 0.24);
+  transform: translateY(-1px);
+}
+
+.btn-cycle-regenerate {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(13, 148, 136, 0.18));
+  border-color: rgba(16, 185, 129, 0.4);
+  color: var(--emerald);
+}
+
+.btn-cycle-regenerate:hover {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(13, 148, 136, 0.28));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+}
+
+/* Completion Banner */
+.cycle-completion-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 18px 24px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(245, 158, 11, 0.12));
+  border: 1.5px solid rgba(16, 185, 129, 0.45);
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.15);
+  animation: pulseCompletion 3s infinite ease-in-out;
+}
+
+@keyframes pulseCompletion {
+  0%, 100% { border-color: rgba(16, 185, 129, 0.45); }
+  50% { border-color: rgba(245, 158, 11, 0.6); }
+}
+
+.completion-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1 1 450px;
+}
+
+.completion-trophy-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+  flex-shrink: 0;
+}
+
+.completion-banner-text h4 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #10b981;
+  margin: 0 0 4px 0;
+}
+
+.completion-banner-text p {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.completion-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Archived Cycle Notice */
+.cycle-archived-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  margin-bottom: 14px;
+}
+
+.cycle-archived-notice i {
+  font-size: 1.25rem;
+  margin-top: 2px;
+}
+
+.archived-notice-text strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #f59e0b;
+  margin-bottom: 2px;
+}
+
+.archived-notice-text p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Modal Shell & Cards */
+.cycle-history-modal-shell {
+  max-width: 820px !important;
+  width: 95% !important;
+}
+
+.cycle-history-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cycle-history-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  transition: all 0.2s ease;
+}
+
+.cycle-history-card:hover {
+  border-color: var(--teal);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.cycle-history-card.current-active {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.cycle-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cycle-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cycle-num-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+}
+
+.cycle-num-badge.active-badge {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.cycle-num-badge.completed-badge {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.cycle-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cycle-card-dates {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.cycle-card-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.4);
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+@media (max-width: 680px) {
+  .cycle-card-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.cycle-card-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.cycle-card-stat .stat-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.cycle-card-stat .stat-value {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.cycle-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.btn-load-cycle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  background: rgba(13, 148, 136, 0.15);
+  color: var(--teal);
+  border: 1px solid rgba(13, 148, 136, 0.35);
+  transition: all 0.2s ease;
+}
+
+.btn-load-cycle:hover {
+  background: var(--teal);
+  color: #fff;
+}
+
+/* Light Theme Overrides */
+body.theme-light .cycle-history-control-strip {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05) !important;
+}
+
+body.theme-light .cycle-history-dropdown {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .cycle-completion-banner {
+  background: linear-gradient(135deg, #ecfdf5, #fffbeb) !important;
+  border-color: #a7f3d0 !important;
+}
+
+body.theme-light .completion-banner-text p {
+  color: #475569 !important;
+}
+
+body.theme-light .cycle-archived-notice {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+
+body.theme-light .archived-notice-text p {
+  color: #475569 !important;
+}
+
+body.theme-light .cycle-history-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+body.theme-light .cycle-card-metrics-grid {
+  background: #f8fafc !important;
+}
+
+

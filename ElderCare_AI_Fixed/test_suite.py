@@ -1082,6 +1082,109 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertTrue(hist_data['success'])
         self.assertGreaterEqual(len(hist_data['data']), 1)
 
+    def test_seven_day_cycle_completion_regeneration_and_history(self):
+        """Test full 7-day cycle completion, history preservation, and regeneration from new assessment"""
+        import random
+        # 1. Register a fresh unique user for cycle isolation
+        rnum = random.randint(10000000, 99999999)
+        reg_res = self.app.post('/api/auth/register', json={
+            'role': 'user',
+            'full_name': f'Cycle Elder {rnum}',
+            'email': f'cycle_{rnum}@gmail.com',
+            'password': 'Password@123',
+            'phone': f'98{rnum}',
+            'age': 76,
+            'gender': 'F',
+            'blood_group': 'A+',
+            'address': 'Elder Residency Lane'
+        })
+        self.assertEqual(reg_res.status_code, 200)
+        u_data = json.loads(reg_res.data)
+        user_id = u_data['user']['id']
+
+        # 2. Get initial cycle
+        cyc_res = self.app.get(f'/api/cycle/current?user_id={user_id}')
+        self.assertEqual(cyc_res.status_code, 200)
+        cyc_data = json.loads(cyc_res.data)['data']
+        first_cycle_id = cyc_data['cycle_id']
+        self.assertEqual(cyc_data['status'], 'Active')
+        self.assertFalse(cyc_data.get('is_cycle_completed', False))
+
+        # 3. Submit daily proofs for Days 1 through 7
+        for day in range(1, 8):
+            proof_res = self.app.post('/api/cycle/daily-log', json={
+                'user_id': user_id,
+                'day_number': day,
+                'vitality_score': 8.0,
+                'pain_score': 2.0,
+                'task_completion_status': 'Verified',
+                'clinical_notes': f'Day {day} routine fully performed with good response.',
+                'completed_task_ids': [f't_{day}_1', f't_{day}_2'],
+                'photo_proof_url': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+            })
+            self.assertEqual(proof_res.status_code, 200)
+
+        # 4. Verify Cycle is now marked Completed
+        cyc_summary = self.app.get(f'/api/cycle/current?user_id={user_id}')
+        self.assertEqual(cyc_summary.status_code, 200)
+        completed_data = json.loads(cyc_summary.data)['data']
+        self.assertTrue(completed_data.get('is_cycle_completed', False))
+        self.assertEqual(completed_data['status'], 'Completed')
+        self.assertEqual(completed_data['completed_days_count'], 7)
+
+        # 5. Verify Cycle History retains Cycle 1 with full stats
+        hist_res = self.app.get(f'/api/cycle/history?user_id={user_id}')
+        self.assertEqual(hist_res.status_code, 200)
+        hist_data = json.loads(hist_res.data)
+        self.assertTrue(hist_data['success'])
+        self.assertGreaterEqual(len(hist_data['data']), 1)
+        cycle1_hist = next((c for c in hist_data['data'] if c['id'] == first_cycle_id), None)
+        self.assertIsNotNone(cycle1_hist)
+        self.assertTrue(cycle1_hist['is_completed'])
+        self.assertEqual(cycle1_hist['completed_days'], 7)
+        self.assertGreaterEqual(cycle1_hist['adherence_rate'], 60.0)
+
+        # 6. Post a new clinical assessment (elder improved: walking independent, lower pain)
+        pred_res = self.app.post('/api/predict', json={
+            'user_id': user_id,
+            'age': 76,
+            'gender': 'F',
+            'weight_kg': 60.0,
+            'height_cm': 160.0,
+            'eating': 2,
+            'bathing': 2,
+            'dressing': 2,
+            'toileting': 2,
+            'moving': 2,
+            'walking': 2,
+            'pain_present': 1,
+            'pain_level': 2.0,
+            'medication_count': 1,
+            'diabetes': 0,
+            'hypertension': 1
+        })
+        self.assertEqual(pred_res.status_code, 200)
+
+        # 7. Verify new active Cycle 2 is created based on the new assessment
+        new_cyc_res = self.app.get(f'/api/cycle/current?user_id={user_id}')
+        self.assertEqual(new_cyc_res.status_code, 200)
+        new_cyc_data = json.loads(new_cyc_res.data)['data']
+        second_cycle_id = new_cyc_data['cycle_id']
+        self.assertNotEqual(first_cycle_id, second_cycle_id)
+        self.assertEqual(new_cyc_data['status'], 'Active')
+        self.assertFalse(new_cyc_data.get('is_cycle_completed', False))
+        self.assertEqual(new_cyc_data.get('cycle_number', 2), 2)
+
+        # 8. Load historical Cycle 1 via ?cycle_id= and verify historical proofs are preserved
+        old_cyc_res = self.app.get(f'/api/cycle/current?user_id={user_id}&cycle_id={first_cycle_id}')
+        self.assertEqual(old_cyc_res.status_code, 200)
+        old_cyc_data = json.loads(old_cyc_res.data)['data']
+        self.assertEqual(old_cyc_data['cycle_id'], first_cycle_id)
+        self.assertEqual(old_cyc_data['completed_days_count'], 7)
+        self.assertEqual(old_cyc_data['status'], 'Completed')
+
 if __name__ == "__main__":
     unittest.main()
+
+
 
