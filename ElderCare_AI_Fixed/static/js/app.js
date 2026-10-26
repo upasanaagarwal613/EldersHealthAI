@@ -6821,28 +6821,84 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
+    // SOS Voice Language Switcher (English vs Hindi Speech Recognition)
+    const btnSosLangEn = document.getElementById("btn-sos-lang-en");
+    const btnSosLangHi = document.getElementById("btn-sos-lang-hi");
+    let sosVoiceLang = localStorage.getItem("eldercare_sos_voice_lang") || "en-IN";
+
+    function updateSosVoiceLang(lang) {
+      sosVoiceLang = lang || "en-IN";
+      try {
+        localStorage.setItem("eldercare_sos_voice_lang", sosVoiceLang);
+      } catch (e) {}
+
+      const isEn = sosVoiceLang.startsWith("en");
+      if (btnSosLangEn) {
+        if (isEn) btnSosLangEn.classList.add("active");
+        else btnSosLangEn.classList.remove("active");
+      }
+      if (btnSosLangHi) {
+        if (!isEn) btnSosLangHi.classList.add("active");
+        else btnSosLangHi.classList.remove("active");
+      }
+
+      if (transcriptBox) {
+        transcriptBox.placeholder = isEn
+          ? "Speak into microphone in English... e.g., 'Patient has severe chest pain and cannot breathe...'"
+          : "माइक्रोफ़ोन में हिंदी में बोलें... जैसे 'मरीज को सीने में तेज दर्द हो रहा है...'";
+      }
+
+      if (micStatus && !isSosRecording) {
+        micStatus.innerText = isEn
+          ? "Mic Ready (English) - Tap to speak in English"
+          : "माइक तैयार है (हिंदी) - बोलकर परेशानी बताएं";
+      }
+
+      if (micLabel && !isSosRecording) {
+        micLabel.innerText = isEn ? "Record Voice Note (English)" : "Record Voice Note (बोलें)";
+      }
+
+      if (sosRecognition) {
+        sosRecognition.lang = sosVoiceLang;
+      }
+    }
+
+    if (btnSosLangEn) {
+      btnSosLangEn.addEventListener("click", () => {
+        updateSosVoiceLang("en-IN");
+        showToast("Emergency mic set to English voice recognition (🇬🇧)", "info");
+      });
+    }
+    if (btnSosLangHi) {
+      btnSosLangHi.addEventListener("click", () => {
+        updateSosVoiceLang("hi-IN");
+        showToast("Emergency mic set to Hindi voice recognition (🇮🇳)", "info");
+      });
+    }
+
     // Symptom tags - clicking one sets the transcript, marks voice as verified, and updates First Aid immediately!
     document.querySelectorAll(".sos-tag-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        const tag = btn.getAttribute("data-tag");
+        const isEn = sosVoiceLang.startsWith("en");
+        const tag = (isEn ? btn.getAttribute("data-tag-en") : btn.getAttribute("data-tag-hi")) || btn.getAttribute("data-tag") || "";
         if (transcriptBox) {
           transcriptBox.value = tag;
           setVoiceVerifiedState(true, tag);
-          if (micStatus) micStatus.innerText = `Voice Preset Selected: "${tag.slice(0, 30)}..."`;
+          if (micStatus) micStatus.innerText = `Preset Loaded (${isEn ? "English" : "Hindi"}): "${tag.slice(0, 32)}..."`;
         }
 
         const lower = (tag || "").toLowerCase();
-        if (lower.includes("chest") || lower.includes("seene") || lower.includes("dil")) {
+        if (lower.includes("chest") || lower.includes("heart") || lower.includes("cardiac") || lower.includes("angina") || lower.includes("seene") || lower.includes("dil")) {
           applyFirstAidPreset("chest");
-        } else if (lower.includes("fall") || lower.includes("gir") || lower.includes("chot")) {
+        } else if (lower.includes("fall") || lower.includes("fracture") || lower.includes("injury") || lower.includes("gir") || lower.includes("chot")) {
           applyFirstAidPreset("fall");
-        } else if (lower.includes("breathing") || lower.includes("saans") || lower.includes("dam")) {
+        } else if (lower.includes("breathing") || lower.includes("breath") || lower.includes("asthma") || lower.includes("saans") || lower.includes("dam")) {
           applyFirstAidPreset("breathing");
-        } else if (lower.includes("dizziness") || lower.includes("chakkar") || lower.includes("behoshi")) {
+        } else if (lower.includes("dizziness") || lower.includes("dizzy") || lower.includes("faint") || lower.includes("chakkar") || lower.includes("behoshi")) {
           applyFirstAidPreset("dizziness");
-        } else if (lower.includes("stroke") || lower.includes("tedha") || lower.includes("paralysis")) {
+        } else if (lower.includes("stroke") || lower.includes("paralysis") || lower.includes("tedha")) {
           applyFirstAidPreset("stroke");
-        } else if (lower.includes("sugar") || lower.includes("hypoglycemia") || lower.includes("pasina")) {
+        } else if (lower.includes("sugar") || lower.includes("glucose") || lower.includes("hypoglycemia") || lower.includes("pasina")) {
           applyFirstAidPreset("sugar");
         }
       });
@@ -6860,20 +6916,25 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Emergency Mic Voice Recognition
+    // Emergency Mic Voice Recognition (Web Speech API)
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRec && btnMic) {
       sosRecognition = new SpeechRec();
       sosRecognition.continuous = true;
       sosRecognition.interimResults = true;
-      sosRecognition.lang = "hi-IN";
+      sosRecognition.lang = sosVoiceLang;
 
       sosRecognition.onstart = () => {
         isSosRecording = true;
         btnMic.classList.add("recording");
-        if (micLabel) micLabel.innerText = "Listening... (बोलिए)";
+        const isEn = sosVoiceLang.startsWith("en");
+        if (micLabel) micLabel.innerText = isEn ? "Listening (English)..." : "Listening... (बोलिए)";
         if (soundWave) soundWave.classList.remove("hidden");
-        if (micStatus) micStatus.innerText = "Listening in Hindi/English... Speak your problem now.";
+        if (micStatus) {
+          micStatus.innerText = isEn
+            ? "Listening in English... Speak your problem clearly now."
+            : "Listening in Hindi... अपनी समस्या बोलकर बताएं।";
+        }
       };
 
       sosRecognition.onresult = (e) => {
@@ -6885,41 +6946,72 @@ document.addEventListener("DOMContentLoaded", () => {
         if (transcriptBox && clean) {
           transcriptBox.value = clean;
           setVoiceVerifiedState(true, clean);
+
+          // Real-time clinical symptom matching for immediate First Aid
+          const lower = clean.toLowerCase();
+          if (lower.includes("chest") || lower.includes("heart") || lower.includes("cardiac") || lower.includes("angina") || lower.includes("seene") || lower.includes("dil")) {
+            applyFirstAidPreset("chest");
+          } else if (lower.includes("fall") || lower.includes("fracture") || lower.includes("injury") || lower.includes("gir") || lower.includes("chot")) {
+            applyFirstAidPreset("fall");
+          } else if (lower.includes("breath") || lower.includes("asthma") || lower.includes("chok") || lower.includes("saans") || lower.includes("dam")) {
+            applyFirstAidPreset("breathing");
+          } else if (lower.includes("dizzy") || lower.includes("dizziness") || lower.includes("faint") || lower.includes("chakkar") || lower.includes("behoshi")) {
+            applyFirstAidPreset("dizziness");
+          } else if (lower.includes("stroke") || lower.includes("paralysis") || lower.includes("slur") || lower.includes("tedha") || lower.includes("face")) {
+            applyFirstAidPreset("stroke");
+          } else if (lower.includes("sugar") || lower.includes("glucose") || lower.includes("diabet") || lower.includes("hypoglycemia") || lower.includes("pasina")) {
+            applyFirstAidPreset("sugar");
+          }
         }
       };
 
       sosRecognition.onerror = (e) => {
         console.warn("Speech recognition error:", e);
-        if (micStatus) micStatus.innerText = "Microphone error or permission denied. Please retry or click preset.";
+        if (micStatus) {
+          micStatus.innerText = sosVoiceLang.startsWith("en")
+            ? "Microphone error or permission denied. Please retry or click preset."
+            : "माइक में त्रुटि। कृपया दोबारा प्रयास करें या संकेत बटन दबाएं।";
+        }
       };
 
       sosRecognition.onend = () => {
         isSosRecording = false;
         btnMic.classList.remove("recording");
-        if (micLabel) micLabel.innerText = "Record Voice Note (बोलें)";
+        const isEn = sosVoiceLang.startsWith("en");
+        if (micLabel) micLabel.innerText = isEn ? "Record Voice Note (English)" : "Record Voice Note (बोलें)";
         if (soundWave) soundWave.classList.add("hidden");
 
         const val = transcriptBox ? transcriptBox.value.trim() : "";
         if (val) {
           setVoiceVerifiedState(true, val);
-          if (micStatus) micStatus.innerText = `Voice note recorded: "${val.slice(0, 35)}..."`;
+          if (micStatus) micStatus.innerText = `Voice note recorded (${isEn ? "English" : "Hindi"}): "${val.slice(0, 35)}..."`;
         } else {
-          if (micStatus) micStatus.innerText = "Mic stopped. No speech detected. Please speak clearly.";
+          if (micStatus) {
+            micStatus.innerText = isEn
+              ? "Mic stopped. No speech detected. Please tap mic and speak."
+              : "माइक बंद हुआ। कोई आवाज नहीं मिली। दोबारा बोलें।";
+          }
         }
       };
 
       btnMic.addEventListener("click", () => {
         if (!isSosRecording) {
           try {
+            sosRecognition.lang = sosVoiceLang;
             sosRecognition.start();
           } catch (e) {
-            sosRecognition.stop();
+            try {
+              sosRecognition.stop();
+            } catch (err) {}
           }
         } else {
           sosRecognition.stop();
         }
       });
     }
+
+    // Initialize SOS voice UI with saved or default language
+    updateSosVoiceLang(sosVoiceLang);
 
     // Transmit SOS Action - STRICTLY ENFORCES VOICE INPUT
     if (btnDispatch) {

@@ -2833,7 +2833,14 @@
               <i class="fa-solid fa-microphone text-rose"></i>
               <span>Emergency Voice Audio Note (बोलकर परेशानी बताएं):</span>
             </label>
-            <span class="emergency-lang-badge">🇮🇳 Hindi / 🇬🇧 English Voice Recognition</span>
+            <div class="sos-voice-lang-picker" id="sos-voice-lang-picker">
+              <button type="button" class="btn-sos-lang active" data-lang="en-IN" id="btn-sos-lang-en" title="Record in English (अंग्रेजी में बोलें)">
+                <span>🇬🇧 English Voice</span>
+              </button>
+              <button type="button" class="btn-sos-lang" data-lang="hi-IN" id="btn-sos-lang-hi" title="Record in Hindi (हिंदी में बोलें)">
+                <span>🇮🇳 हिंदी Voice</span>
+              </button>
+            </div>
           </div>
 
           <div class="emergency-speech-row">
@@ -2843,20 +2850,20 @@
             <div class="sos-soundwave hidden" id="sos-soundwave">
               <span></span><span></span><span></span><span></span><span></span>
             </div>
-            <span class="emergency-speech-status" id="sos-speech-status">Mic Ready - Tap to Speak</span>
+            <span class="emergency-speech-status" id="sos-speech-status">Mic Ready (English) - Tap to Speak in English</span>
           </div>
 
           <textarea id="sos-transcript-text" class="auth-input mt-2" rows="2"
-            placeholder="Kripya mic button daba kar apni pareshani bolein... e.g. 'Mujhe bohot tezz chest pain ho raha hai aur saans lene me dikkat ho rahi hai...'"></textarea>
+            placeholder="Speak into microphone in English... e.g., 'Patient has severe chest pain and cannot breathe...'"></textarea>
 
           <div class="quick-emergency-tags">
             <span class="tag-label">Quick Voice Presets (आवाज संकेत):</span>
-            <button type="button" class="sos-tag-btn" data-tag="Bohot tez seene me dard ho raha hai aur saans phool rahi hai">❤️ Chest Pain (Dil me dard)</button>
-            <button type="button" class="sos-tag-btn" data-tag="Elder bathroom me gir gaye hain aur chot lagi hai">🚨 Fall &amp; Fracture (Gir gaye hain)</button>
-            <button type="button" class="sos-tag-btn" data-tag="Saans lene me bohot jyada dikkat ho rahi hai dam ghut raha hai">🫁 Breathing Issue (Saans fulna)</button>
-            <button type="button" class="sos-tag-btn" data-tag="Bohot tez chakkar aa rahe hain aur behoshi jaisa lag raha hai">💫 Severe Dizziness / Low BP</button>
-            <button type="button" class="sos-tag-btn" data-tag="Chehra tedha ho gaya hai aur bolne me dikkat aa rahi hai">⚡ Suspected Stroke / Paralysis</button>
-            <button type="button" class="sos-tag-btn" data-tag="Sugar bohot kam ho gayi hai kapkapi aur pasina aa raha hai">🍬 Low Sugar (Hypoglycemia)</button>
+            <button type="button" class="sos-tag-btn" data-tag-hi="Bohot tez seene me dard ho raha hai aur saans phool rahi hai" data-tag-en="Patient is experiencing severe acute chest pain and shortness of breath" data-tag="Patient is experiencing severe acute chest pain and shortness of breath">❤️ Chest Pain (Dil me dard)</button>
+            <button type="button" class="sos-tag-btn" data-tag-hi="Elder bathroom me gir gaye hain aur chot lagi hai" data-tag-en="Elder fell in the bathroom and suffered traumatic injury or suspected fracture" data-tag="Elder fell in the bathroom and suffered traumatic injury or suspected fracture">🚨 Fall &amp; Fracture (Gir gaye hain)</button>
+            <button type="button" class="sos-tag-btn" data-tag-hi="Saans lene me bohot jyada dikkat ho rahi hai dam ghut raha hai" data-tag-en="Patient has severe acute breathing difficulty and acute shortness of breath" data-tag="Patient has severe acute breathing difficulty and acute shortness of breath">🫁 Breathing Issue (Saans fulna)</button>
+            <button type="button" class="sos-tag-btn" data-tag-hi="Bohot tez chakkar aa rahe hain aur behoshi jaisa lag raha hai" data-tag-en="Patient has severe dizziness, low blood pressure and feeling faint" data-tag="Patient has severe dizziness, low blood pressure and feeling faint">💫 Severe Dizziness / Low BP</button>
+            <button type="button" class="sos-tag-btn" data-tag-hi="Chehra tedha ho gaya hai aur bolne me dikkat aa rahi hai" data-tag-en="Suspected stroke with facial asymmetry, arm weakness and slurred speech" data-tag="Suspected stroke with facial asymmetry, arm weakness and slurred speech">⚡ Suspected Stroke / Paralysis</button>
+            <button type="button" class="sos-tag-btn" data-tag-hi="Sugar bohot kam ho gayi hai kapkapi aur pasina aa raha hai" data-tag-en="Severe hypoglycemia with trembling, cold sweats and low blood sugar" data-tag="Severe hypoglycemia with trembling, cold sweats and low blood sugar">🍬 Low Sugar (Hypoglycemia)</button>
           </div>
 
           <button type="button" class="btn-dispatch-sos disabled" id="btn-trigger-sos-dispatch">
