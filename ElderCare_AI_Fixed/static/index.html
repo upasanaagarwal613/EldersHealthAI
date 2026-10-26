@@ -2859,6 +2859,18 @@
             <button type="button" class="sos-tag-btn" data-tag="Sugar bohot kam ho gayi hai kapkapi aur pasina aa raha hai">🍬 Low Sugar (Hypoglycemia)</button>
           </div>
 
+          <!-- Instant First-Aid Quick Action Bar -->
+          <div class="instant-fa-preview-bar">
+            <button type="button" class="btn-preview-fa" id="btn-toggle-instant-fa">
+              <div class="preview-fa-left">
+                <i class="fa-solid fa-kit-medical text-teal"></i>
+                <span class="preview-fa-title"><strong>Immediate First-Aid Protocol (त्वरित प्राथमिक उपचार)</strong></span>
+                <span class="preview-fa-tag"><i class="fa-solid fa-bolt"></i> Instant Clinical Advice</span>
+              </div>
+              <span class="badge badge-teal" id="fa-preview-badge"><i class="fa-solid fa-chevron-down" id="fa-toggle-icon"></i> <span id="fa-preview-btn-text">View Clinical Guidance</span></span>
+            </button>
+          </div>
+
           <button type="button" class="btn-dispatch-sos disabled" id="btn-trigger-sos-dispatch">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span id="btn-dispatch-sos-text">SPEAK INTO MIC TO UNLOCK SOS DISPATCH</span>
@@ -2868,7 +2880,105 @@
           </small>
         </div>
 
-        <!-- Real-Time Dispatched Feed (Family, Hospitals <= 20km, Bilingual First-Aid) -->
+        <!-- 3. Immediate First Aid & Medication Instructions with Bilingual Voice Controls (Prominent Full Width) -->
+        <div class="response-card response-card-first-aid glass-panel" id="sos-first-aid-card">
+          <div class="first-aid-card-header">
+            <div class="fa-header-title-block">
+              <div class="fa-icon-badge">
+                <i class="fa-solid fa-kit-medical"></i>
+              </div>
+              <div>
+                <div class="fa-title-line">
+                  <h4>Immediate First-Aid &amp; Clinical Protocol (प्राथमिक उपचार)</h4>
+                  <span class="fa-status-badge"><i class="fa-solid fa-shield-heart"></i> AI Triaged Protocol</span>
+                </div>
+                <small class="fa-subtitle">Life-saving actions &amp; emergency medication guidance while ambulance is arriving</small>
+              </div>
+            </div>
+
+            <!-- Bilingual Voice Controls -->
+            <div class="first-aid-voice-controls">
+              <span class="voice-ctrl-label"><i class="fa-solid fa-headphones"></i> Listen:</span>
+              <button type="button" class="btn-voice-ctrl btn-voice-hindi" id="btn-speak-hindi" title="Listen in Hindi (हिंदी ऑडियो)">
+                <span>🇮🇳 Hindi Voice</span>
+              </button>
+              <button type="button" class="btn-voice-ctrl btn-voice-english" id="btn-speak-english" title="Listen in English">
+                <span>🇬🇧 English Voice</span>
+              </button>
+              <button type="button" class="btn-voice-ctrl btn-voice-both" id="btn-speak-both" title="Listen in Both Hindi &amp; English">
+                <i class="fa-solid fa-play"></i> <span>Both</span>
+              </button>
+              <button type="button" class="btn-voice-ctrl btn-test-voice" id="btn-test-sos-voice" title="Test Audio / Speaker Output">
+                <i class="fa-solid fa-volume-high"></i> <span>Test</span>
+              </button>
+              <button type="button" class="btn-voice-ctrl btn-voice-stop" id="btn-stop-speech" title="Stop Audio">
+                <i class="fa-solid fa-stop"></i> <span>Stop</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="res-card-body">
+            <div class="voice-live-status-pill hidden" id="sos-speech-live-status">
+              <span class="pulse-dot"></span>
+              <span id="sos-speech-live-text">Speaking in Hindi...</span>
+            </div>
+
+            <div class="fa-bilingual-grid">
+              <!-- Hindi Guidance Block -->
+              <div class="fa-lang-card fa-card-hindi" id="block-fa-hindi">
+                <div class="fa-card-top">
+                  <div class="fa-lang-label">
+                    <span class="lang-flag">🇮🇳</span>
+                    <strong>हिंदी निर्देश (Hindi Guidance)</strong>
+                  </div>
+                  <button type="button" class="btn-mini-play" id="btn-mini-hindi" title="Play Hindi"><i class="fa-solid fa-volume-high"></i> <span>Play</span></button>
+                </div>
+                <p class="fa-guidance-text" id="sos-first-aid-hindi">Aaram se baith jayein. Gehri saans lein aur sharir ko dheela chhod dein...</p>
+                <div class="fa-checklist-title"><i class="fa-solid fa-list-check text-teal"></i> Kadam (Action Steps):</div>
+                <ul class="fa-action-list" id="sos-first-aid-actions-hindi">
+                  <li><i class="fa-solid fa-circle-check text-teal"></i> Aaram se baith jayein aur gardan ke aas-paas kapde dheele karein</li>
+                  <li><i class="fa-solid fa-circle-check text-teal"></i> Haath aur pairon ko shant rakhein, achanak uthne ki koshish na karein</li>
+                </ul>
+              </div>
+
+              <!-- English Guidance Block -->
+              <div class="fa-lang-card fa-card-english" id="block-fa-english">
+                <div class="fa-card-top">
+                  <div class="fa-lang-label">
+                    <span class="lang-flag">🇬🇧</span>
+                    <strong>English Guidance</strong>
+                  </div>
+                  <button type="button" class="btn-mini-play" id="btn-mini-english" title="Play English"><i class="fa-solid fa-volume-high"></i> <span>Play</span></button>
+                </div>
+                <p class="fa-guidance-text" id="sos-first-aid-english">Rest in a comfortable semi-upright posture. Loosen tight clothing and ensure open airflow...</p>
+                <div class="fa-checklist-title"><i class="fa-solid fa-list-check text-blue"></i> Action Steps:</div>
+                <ul class="fa-action-list" id="sos-first-aid-actions-english">
+                  <li><i class="fa-solid fa-circle-check text-blue"></i> Sit in a semi-upright posture and loosen tight clothing</li>
+                  <li><i class="fa-solid fa-circle-check text-blue"></i> Keep calm and take slow, deep breaths while assistance arrives</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Emergency Medication Strip -->
+            <div class="fa-meds-strip">
+              <div class="fa-meds-card">
+                <div class="fa-meds-icon-wrap">
+                  <i class="fa-solid fa-pills"></i>
+                </div>
+                <div class="fa-meds-content">
+                  <div class="fa-meds-title">
+                    <strong>Emergency Medication Protocol (दवाई निर्देश):</strong>
+                    <span class="fa-meds-badge">Physician Prescribed Only</span>
+                  </div>
+                  <p id="sos-first-aid-meds">Sorbitrate / Chewable Aspirin (Only if prescribed by physician for acute chest distress. Do not give oral water or food if patient is semi-conscious).</p>
+                </div>
+              </div>
+              <div class="fa-precautions-row" id="sos-first-aid-precautions"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Dispatched Feed (Family, Hospitals <= 20km) -->
         <div class="emergency-feed-container hidden" id="emergency-feed-container">
           <div class="emergency-dispatched-banner">
             <i class="fa-solid fa-circle-check text-emerald"></i>
@@ -2878,10 +2988,10 @@
             </div>
           </div>
 
-          <!-- 3-Column Emergency Response Grid -->
+          <!-- Emergency Response Feed Grid -->
           <div class="emergency-response-grid">
             <!-- 1. Family Contacts Notified -->
-            <div class="response-card glass-panel">
+            <div class="response-card response-card-family glass-panel">
               <div class="res-card-header">
                 <i class="fa-solid fa-people-roof text-emerald"></i>
                 <h4>Family Kin Notified</h4>
@@ -2892,7 +3002,7 @@
             </div>
 
             <!-- 2. Nearest Hospitals Alerted (Strictly <= 20 km) -->
-            <div class="response-card glass-panel">
+            <div class="response-card response-card-hospitals glass-panel">
               <div class="res-card-header" style="justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <i class="fa-solid fa-hospital text-rose"></i>
@@ -2902,66 +3012,6 @@
               </div>
               <div class="res-card-body" id="sos-hospitals-list">
                 <!-- Injected dynamically with distance & call buttons -->
-              </div>
-            </div>
-
-            <!-- 3. Immediate First Aid & Medication Instructions with Bilingual Voice Controls -->
-            <div class="response-card glass-panel">
-              <div class="res-card-header" style="justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <i class="fa-solid fa-kit-medical text-teal"></i>
-                  <h4>Immediate First-Aid Protocol</h4>
-                </div>
-                <!-- Bilingual Voice Controls -->
-                <div class="first-aid-voice-controls">
-                  <button type="button" class="btn-voice-ctrl btn-voice-both" id="btn-speak-both" title="Listen in Both Hindi &amp; English">
-                    <i class="fa-solid fa-play"></i> Both
-                  </button>
-                  <button type="button" class="btn-voice-ctrl" id="btn-speak-hindi" title="Listen in Hindi (हिंदी)">
-                    🇮🇳 Hindi
-                  </button>
-                  <button type="button" class="btn-voice-ctrl" id="btn-speak-english" title="Listen in English">
-                    🇬🇧 English
-                  </button>
-                  <button type="button" class="btn-voice-ctrl btn-test-voice" id="btn-test-sos-voice" title="Test Audio / Speaker Output">
-                    <i class="fa-solid fa-volume-high"></i> Test Sound
-                  </button>
-                  <button type="button" class="btn-voice-ctrl btn-voice-stop" id="btn-stop-speech" title="Stop Audio">
-                    <i class="fa-solid fa-stop"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="res-card-body">
-                <div class="voice-live-status-pill hidden" id="sos-speech-live-status">
-                  <span class="pulse-dot"></span>
-                  <span id="sos-speech-live-text">Speaking in Hindi...</span>
-                </div>
-
-                <div class="first-aid-bilingual">
-                  <div class="fa-lang-block" id="block-fa-hindi">
-                    <div class="fa-block-title">
-                      <strong class="text-teal"><i class="fa-solid fa-language"></i> 🇮🇳 Hindi Guidance (हिंदी निर्देश):</strong>
-                      <button type="button" class="btn-mini-play" id="btn-mini-hindi" title="Play Hindi"><i class="fa-solid fa-volume-high"></i></button>
-                    </div>
-                    <p id="sos-first-aid-hindi">Aaram se baith jayein. Gehri saans lein...</p>
-                    <ul class="fa-action-list" id="sos-first-aid-actions-hindi"></ul>
-                  </div>
-
-                  <div class="fa-lang-block" id="block-fa-english">
-                    <div class="fa-block-title">
-                      <strong class="text-teal"><i class="fa-solid fa-language"></i> 🇬🇧 English Guidance:</strong>
-                      <button type="button" class="btn-mini-play" id="btn-mini-english" title="Play English"><i class="fa-solid fa-volume-high"></i></button>
-                    </div>
-                    <p id="sos-first-aid-english">Rest in a semi-upright posture. Loosen tight clothing...</p>
-                    <ul class="fa-action-list" id="sos-first-aid-actions-english"></ul>
-                  </div>
-
-                  <div class="fa-meds-block">
-                    <strong class="text-rose"><i class="fa-solid fa-pills"></i> Emergency Medication Protocol:</strong>
-                    <p id="sos-first-aid-meds">Sorbitrate / Chewable Aspirin (if prescribed by physician).</p>
-                    <div class="fa-precautions-row" id="sos-first-aid-precautions"></div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

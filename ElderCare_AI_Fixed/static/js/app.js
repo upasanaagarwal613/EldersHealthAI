@@ -6652,7 +6652,186 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Symptom tags - clicking one sets the transcript & marks voice as verified
+    // Symptom tags & Instant Clinical First-Aid Presets
+    const SOS_CLINICAL_PRESETS = {
+      "chest": {
+        label: "Cardiac / Chest Pain",
+        hindi: "1. तुरंत 45-डिग्री कोण (Fowler's posture) पर पीठ को सहारा देकर आराम से बैठ जाएं।\n2. गर्दन, छाती और कमर के कपड़े ढीले करें ताकि सांस लेने में आसानी हो।\n3. यदि डॉक्टर द्वारा पहले से Sorbitrate 5mg (जीभ के नीचे) या Aspirin 300mg चबाने की सलाह दी गई हो, तो तुरंत लें।\n4. बिल्कुल न चलें और न ही झुकें। शांत रहकर गहरी सांसें लें, एम्बुलेंस रास्ते में है।",
+        english: "1. Rest immediately in a semi-upright (45° Fowler's) posture with back firmly supported.\n2. Loosen tight neckwear, collars, and belts to maximize open airflow.\n3. If previously prescribed by your cardiologist, chew one Aspirin 300mg or place Sorbitrate 5mg under the tongue.\n4. Avoid any physical walking or exertion. Stay calm; emergency assistance has been alerted.",
+        actions_hindi: [
+          "पीठ को 45° तकिए का सहारा देकर आराम से बैठाएं",
+          "तंग कपड़े ढीले करें और कमरे में खुली ताजी हवा आने दें",
+          "डॉक्टर द्वारा निर्धारित Sorbitrate (जीभ के नीचे) या Aspirin चबाएं",
+          "चलने-फिरने से बिल्कुल रोकें, शांत रहकर गहरी सांसें लें"
+        ],
+        actions_english: [
+          "Position patient in semi-reclined 45° Fowler's posture",
+          "Loosen tight necklines, collars, and belts immediately",
+          "Administer chewable Aspirin 300mg if authorized by physician",
+          "Prohibit any walking or standing exertion while waiting"
+        ],
+        medications: "Aspirin 300mg chewable (if prescribed / no bleeding); Sublingual Sorbitrate 5mg under tongue (if BP is stable). Paramedic oxygen support on arrival.",
+        precautions_hindi: "रोगी को अकेला न छोड़ें। ठंडा पानी, चाय या भारी भोजन मुंह से बिल्कुल न दें।",
+        precautions_english: "Do NOT leave the patient unattended. Strictly no oral water or food if semi-conscious."
+      },
+      "fall": {
+        label: "Fall & Suspected Fracture",
+        hindi: "1. जमीन से हड़बड़ाहट में उठने की कोशिश बिल्कुल न करें।\n2. यदि सिर, गर्दन या कूल्हे में चोट है, तो शरीर को बिल्कुल सीधा रखें और न हिलाएं।\n3. यदि खून बह रहा है, तो साफ कपड़े या पट्टी से घाव पर लगातार हल्का दबाव बनाए रखें।\n4. ठंड और शॉक से बचाने के लिए शरीर को चादर या हल्के कंबल से ढककर रखें।",
+        english: "1. Do NOT attempt to stand up abruptly; remain still on the floor to prevent skeletal or spinal trauma.\n2. Immobilize the injured limb or joint in the position found; do NOT force or straighten it.\n3. If active bleeding is present, apply gentle continuous pressure using a clean cloth.\n4. Keep patient warm with a light blanket to prevent hypothermia and shock.",
+        actions_hindi: [
+          "मरीज को जमीन पर शांत लेटे रहने दें, जबरदस्ती न उठाएं",
+          "चोट वाले हिस्से को स्थिर रखें, हिलाने या मोड़ने की कोशिश न करें",
+          "खून बहने पर साफ कपड़े से हल्का लगातार दबाव बनाएं",
+          "कंबल ओढ़ाकर शरीर को गर्म रखें और शांत वातावरण बनाएं"
+        ],
+        actions_english: [
+          "Keep elder still on the floor; do not attempt sudden lifting",
+          "Immobilize the affected limb in place; do not straighten",
+          "Apply gentle direct pressure if external bleeding occurs",
+          "Cover with a blanket to prevent shock and hypothermia"
+        ],
+        medications: "Cold compress for localized swelling; Paracetamol 500mg if conscious; Cervical collar and spinal immobilization by paramedics.",
+        precautions_hindi: "टूटी हुई हड्डी को सीधा करने की कोशिश न करें। गर्दन को मोड़ने न दें।",
+        precautions_english: "Do NOT attempt to realign fractured bones. Keep head and cervical spine immobilized."
+      },
+      "breathing": {
+        label: "Respiratory Distress",
+        hindi: "1. रोगी को सीधा बिठाएं, हल्का आगे की ओर झुकने दें (Tripod Position)। लेटने न दें।\n2. खिड़कियां और दरवाजे खोलकर ताजी हवा सुनिश्चित करें, आसपास भीड़ न लगाएं।\n3. यदि रोगी को अस्थमा या सीओपीडी का इनहेलर (Inhaler) प्रिस्क्राइब है, तो तुरंत 2 पफ लें।\n4. मुंह से होंठ गोल करके (Pursed-Lip) धीरे-धीरे सांस छोड़ने को कहें।",
+        english: "1. Keep patient in an upright, slightly forward-leaning posture (Tripod position). Do NOT lie flat.\n2. Ensure maximum open fresh airflow; clear the room of crowd and smoke.\n3. If prescribed, administer 2 puffs of rescue inhaler (Salbutamol / Asthalin) with spacer immediately.\n4. Encourage slow pursed-lip breathing to relieve bronchial spasms.",
+        actions_hindi: [
+          "रोगी को सीधा बिठाएं (Tripod Position), लेटने बिल्कुल न दें",
+          "खिड़कियां खोलकर ताजी हवा आने दें, भीड़ हटाएं",
+          "प्रिस्क्राइब्ड इनहेलर (Asthalin/Budecort) के 2 पफ तुरंत लें",
+          "होंठ गोल करके धीरे-धीरे सांस बाहर निकालने को कहें"
+        ],
+        actions_english: [
+          "Sit strictly upright or forward-leaning (Tripod posture)",
+          "Open windows for fresh air and keep surrounding space clear",
+          "Administer prescribed rescue inhaler (2 puffs) immediately",
+          "Coach patient through slow, rhythmic pursed-lip exhalations"
+        ],
+        medications: "Salbutamol (Asthalin) Inhaler 2 puffs with spacer; Budesonide nebulization if equipment available; Paramedic oxygen support at 2-4 L/min.",
+        precautions_hindi: "रोगी को सीधा पीठ के बल कभी न लिटाएं, इससे सांस की नली बंद हो सकती है।",
+        precautions_english: "Never allow patient to lie flat on their back as it worsens respiratory airway collapse."
+      },
+      "dizziness": {
+        label: "Dizziness & Low BP",
+        hindi: "1. रोगी को तुरंत पीठ के बल लिटाएं और पैरों को तकिए से 12 इंच ऊपर उठाएं (Trendelenburg position)।\n2. गर्दन और कमर के कपड़े ढीले करें ताकि रक्त प्रवाह मस्तिष्क तक आसानी से पहुंचे।\n3. यदि रोगी होश में है और निगल सकता है, तो 1 गिलास ओआरएस (ORS) या हल्का नमक-चीनी का पानी दें।\n4. अचानक उठने या चलने न दें, उठते समय पहले 5 मिनट बैठें।",
+        english: "1. Lie flat immediately and elevate legs 12 inches above heart level on pillows (Trendelenburg posture).\n2. Loosen restrictive clothing around neck and waist to enhance cerebral circulation.\n3. If fully conscious and swallowing easily, sip ORS electrolyte water or salt-lemon solution.\n4. Strictly avoid standing up abruptly; transition slowly from lying to sitting.",
+        actions_hindi: [
+          "पीठ के बल लिटाकर पैरों को 12 इंच ऊपर उठाएं",
+          "कॉलर और बेल्ट ढीले करें ताकि सिर तक खून पहुंचे",
+          "होश में होने पर ओआरएस (ORS) या नमक-चीनी पानी पिलाएं",
+          "अचानक खड़ा न होने दें, आराम करने दें"
+        ],
+        actions_english: [
+          "Lie flat on back and elevate legs 12 inches with pillows",
+          "Loosen tight neckwear and waistband to boost blood flow to brain",
+          "Provide oral ORS rehydration solution if patient is alert",
+          "Prohibit sudden standing; rise gradually in slow stages"
+        ],
+        medications: "Oral Rehydration Salts (ORS) / Electrolyte solution / Sweetened lemon water if conscious. IV saline on paramedic arrival if BP < 90/60.",
+        precautions_hindi: "यदि रोगी बेहोश या सुस्त है, तो मुंह में कोई भी तरल या दवाई न डालें।",
+        precautions_english: "Do NOT pour liquids or medication into mouth if elder is semi-conscious or unresponsive."
+      },
+      "stroke": {
+        label: "Suspected Stroke / Paralysis",
+        hindi: "1. B.E.F.A.S.T. चेक करें: Balance (संतुलन), Eyes (धुंधलापन), Face (चेहरा टेढ़ा), Arms (कमजोरी), Speech (लड़खड़ाहट)।\n2. रोगी को बाएं करवट (Left lateral recovery position) में लिटाएं ताकि लार श्वासनली में न जाए।\n3. लक्षण शुरू होने का सटीक समय नोट करें (गोल्डन ऑवर 4.5 घंटे के भीतर अस्पताल पहुंचना जरूरी है)।\n4. मुंह से कुछ भी (पानी, चाय या एस्पिरिन भी नहीं) न दें।",
+        english: "1. Apply B.E.F.A.S.T. test: Balance, Eyes, Face drooping, Arm weakness, Speech difficulty, Time to call 108.\n2. Place patient in left lateral recovery position to safeguard open airway from aspiration.\n3. Note exact time symptoms began; CT thrombolysis window is within 4.5 hours (Golden Hour).\n4. Strictly Nil By Mouth (NPO); do NOT administer water, food, or blood-thinners.",
+        actions_hindi: [
+          "बाएं करवट (Recovery Position) में लिटाएं ताकि लार बाहर निकले",
+          "लक्षण शुरू होने का सही समय घड़ी में नोट करें",
+          "मुंह से पानी, खाना या एस्पिरिन बिल्कुल न दें",
+          "मरीज को शांत रखें और सिर को 30° ऊंचा रखें"
+        ],
+        actions_english: [
+          "Place in left lateral recovery posture to keep airway clear",
+          "Record precise timestamp when neurological deficit started",
+          "Strictly NPO: Do NOT give water, food, or aspirin before CT scan",
+          "Keep head elevated 30° and keep calm while ambulance arrives"
+        ],
+        medications: "STRICTLY NIL BY MOUTH (NPO). No oral anticoagulants or aspirin before hospital CT scan confirms ischemic vs hemorrhagic stroke.",
+        precautions_hindi: "लक्षण ठीक होने का इंतजार न करें। हर मिनट में लाखों ब्रेन सेल्स नष्ट होते हैं।",
+        precautions_english: "Do NOT wait to see if symptoms improve. Time lost is brain lost; ER CT scan needed immediately."
+      },
+      "sugar": {
+        label: "Hypoglycemia / Low Sugar",
+        hindi: "1. 15-15 का नियम लागू करें: तुरंत 15-20 ग्राम तेज असर वाली चीनी दें (3-4 चम्मच चीनी का पानी, फ्रूट जूस, शहद या 4 टॉफी)।\n2. रोगी को सुरक्षित कुर्सी पर बिठाएं ताकि चक्कर आने पर गिरे नहीं।\n3. 15 मिनट बाद दोबारा स्थिति देखें; यदि सुस्ती बनी रहे, तो दोबारा मीठा दें।\n4. स्थिति सुधरने पर एक रोटी या बिस्कुट दें ताकि शुगर दोबारा न गिरे।",
+        english: "1. Rule of 15: Immediately consume 15-20 grams of fast-acting carbohydrate (half cup fruit juice, 3-4 tsp sugar in water, or honey).\n2. Keep patient seated safely to prevent sudden syncopal fall.\n3. Re-evaluate alertness after 15 minutes; repeat fast sugar if trembling persists.\n4. Follow with complex carbohydrate (roti or biscuits) once stabilized.",
+        actions_hindi: [
+          "तुरंत 3-4 चम्मच चीनी का पानी, फ्रूट जूस या शहद खिलाएं",
+          "रोगी को आराम से बिठाएं, गिरने से बचाएं",
+          "15 मिनट इंतजार करें, सुधार न होने पर दोबारा मीठा दें",
+          "सुधार के बाद बिस्कुट या रोटी खिलाएं"
+        ],
+        actions_english: [
+          "Administer 15-20g fast-acting sugar (fruit juice or sugar water)",
+          "Keep patient safely seated to avoid syncopal fall trauma",
+          "Wait 15 minutes; re-administer fast sugar if still shaky",
+          "Provide a solid snack (roti or biscuits) once alert"
+        ],
+        medications: "Oral glucose powder / Honey / Fruit juice / Glucagon 1mg IM injection (if trained caregiver and elder is unconscious).",
+        precautions_hindi: "यदि रोगी बेहोश है या झटका आ रहा है, तो मुंह से तरल पदार्थ बिल्कुल न दें (दम घुटने का खतरा)।",
+        precautions_english: "Do NOT force liquids or food into mouth if patient is unconscious due to choking risk."
+      }
+    };
+
+    function applyFirstAidPreset(key) {
+      const p = SOS_CLINICAL_PRESETS[key];
+      if (!p) return;
+
+      currentHindiText = p.hindi;
+      currentEnglishText = p.english;
+
+      if (hindiFirstAid) hindiFirstAid.innerText = p.hindi;
+      if (englishFirstAid) englishFirstAid.innerText = p.english;
+      if (medsFirstAid) medsFirstAid.innerText = p.medications;
+
+      if (actionsHindiList) {
+        actionsHindiList.innerHTML = p.actions_hindi.map(a => `<li><i class="fa-solid fa-circle-check text-teal"></i> ${escapeHtml(a)}</li>`).join("");
+      }
+      if (actionsEnglishList) {
+        actionsEnglishList.innerHTML = p.actions_english.map(a => `<li><i class="fa-solid fa-circle-check text-blue"></i> ${escapeHtml(a)}</li>`).join("");
+      }
+      if (precautionsBox) {
+        precautionsBox.innerHTML = `
+          <div class="precaution-pill">
+            <i class="fa-solid fa-triangle-exclamation text-amber"></i>
+            <div>
+              <strong>Savdhani (Precaution):</strong> ${escapeHtml(p.precautions_hindi)} / ${escapeHtml(p.precautions_english)}
+            </div>
+          </div>
+        `;
+      }
+
+      const faPreviewText = document.getElementById("fa-preview-btn-text");
+      if (faPreviewText) {
+        faPreviewText.innerText = `Protocol Active: ${p.label}`;
+      }
+
+      const faCard = document.getElementById("sos-first-aid-card");
+      if (faCard) {
+        faCard.classList.remove("fa-card-highlight");
+        void faCard.offsetWidth;
+        faCard.classList.add("fa-card-highlight");
+      }
+    }
+
+    // Toggle / Jump to Instant First-Aid button
+    const btnToggleInstantFa = document.getElementById("btn-toggle-instant-fa");
+    if (btnToggleInstantFa) {
+      btnToggleInstantFa.addEventListener("click", () => {
+        const faCard = document.getElementById("sos-first-aid-card");
+        if (faCard) {
+          faCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          faCard.classList.remove("fa-card-highlight");
+          void faCard.offsetWidth;
+          faCard.classList.add("fa-card-highlight");
+        }
+      });
+    }
+
+    // Symptom tags - clicking one sets the transcript, marks voice as verified, and updates First Aid immediately!
     document.querySelectorAll(".sos-tag-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const tag = btn.getAttribute("data-tag");
@@ -6660,6 +6839,21 @@ document.addEventListener("DOMContentLoaded", () => {
           transcriptBox.value = tag;
           setVoiceVerifiedState(true, tag);
           if (micStatus) micStatus.innerText = `Voice Preset Selected: "${tag.slice(0, 30)}..."`;
+        }
+
+        const lower = (tag || "").toLowerCase();
+        if (lower.includes("chest") || lower.includes("seene") || lower.includes("dil")) {
+          applyFirstAidPreset("chest");
+        } else if (lower.includes("fall") || lower.includes("gir") || lower.includes("chot")) {
+          applyFirstAidPreset("fall");
+        } else if (lower.includes("breathing") || lower.includes("saans") || lower.includes("dam")) {
+          applyFirstAidPreset("breathing");
+        } else if (lower.includes("dizziness") || lower.includes("chakkar") || lower.includes("behoshi")) {
+          applyFirstAidPreset("dizziness");
+        } else if (lower.includes("stroke") || lower.includes("tedha") || lower.includes("paralysis")) {
+          applyFirstAidPreset("stroke");
+        } else if (lower.includes("sugar") || lower.includes("hypoglycemia") || lower.includes("pasina")) {
+          applyFirstAidPreset("sugar");
         }
       });
     });
