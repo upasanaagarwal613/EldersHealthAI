@@ -1460,8 +1460,8 @@ document.addEventListener("DOMContentLoaded", () => {
       <button class="nav-tab" data-tab="user-family-tab">
         <i class="fa-solid fa-people-roof"></i> <span class="nav-tab-label">Family</span>
       </button>
-      <button class="nav-tab" data-tab="user-history-tab">
-        <i class="fa-solid fa-clock-rotate-left"></i> <span class="nav-tab-label">History</span>
+      <button class="nav-tab" data-tab="user-history-tab" title="View Assessment Trajectory Multi-Line Graph & Past Records">
+        <i class="fa-solid fa-chart-line text-teal"></i> <span class="nav-tab-label">History & Graphs</span>
       </button>
       <button class="nav-tab" data-tab="protocols-tab">
         <i class="fa-solid fa-book-medical"></i> <span class="nav-tab-label">Protocols</span>
@@ -3267,6 +3267,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnScrollIntake) {
       btnScrollIntake.addEventListener("click", () => {
         document.getElementById("voice-intake-card")?.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+
+    const btnViewTraj = document.getElementById("btn-view-trajectory-graph");
+    if (btnViewTraj) {
+      btnViewTraj.addEventListener("click", () => {
+        switchTab("user-history-tab");
+        setTimeout(() => {
+          document.getElementById("assessment-trajectory-card")?.scrollIntoView({ behavior: "smooth" });
+        }, 120);
       });
     }
   }
