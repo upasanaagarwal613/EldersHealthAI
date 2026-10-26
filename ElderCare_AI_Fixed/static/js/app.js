@@ -6617,6 +6617,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnHeaderSOS && modalSOS) {
       btnHeaderSOS.addEventListener("click", () => {
         modalSOS.classList.remove("hidden");
+        // Ensure dispatched emergency feed is strictly hidden until SOS is generated
+        if (feedContainer) feedContainer.classList.add("hidden");
         // Reset voice verification state each time modal opens fresh
         if (!transcriptBox || !transcriptBox.value.trim()) {
           setVoiceVerifiedState(false);
@@ -6628,6 +6630,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnCloseSOS && modalSOS) {
       btnCloseSOS.addEventListener("click", () => {
         modalSOS.classList.add("hidden");
+        if (feedContainer) feedContainer.classList.add("hidden");
         stopVoiceGuidance();
       });
     }
@@ -6817,19 +6820,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Toggle / Jump to Instant First-Aid button
-    const btnToggleInstantFa = document.getElementById("btn-toggle-instant-fa");
-    if (btnToggleInstantFa) {
-      btnToggleInstantFa.addEventListener("click", () => {
-        const faCard = document.getElementById("sos-first-aid-card");
-        if (faCard) {
-          faCard.scrollIntoView({ behavior: "smooth", block: "start" });
-          faCard.classList.remove("fa-card-highlight");
-          void faCard.offsetWidth;
-          faCard.classList.add("fa-card-highlight");
-        }
-      });
-    }
 
     // Symptom tags - clicking one sets the transcript, marks voice as verified, and updates First Aid immediately!
     document.querySelectorAll(".sos-tag-btn").forEach(btn => {
@@ -6990,7 +6980,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (json.success) {
-          if (feedContainer) feedContainer.classList.remove("hidden");
+          if (feedContainer) {
+            feedContainer.classList.remove("hidden");
+            feedContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
 
           // Update GPS display if returned
           if (json.user_location && json.user_location.address && gpsAddress) {
