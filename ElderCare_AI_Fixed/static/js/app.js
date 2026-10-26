@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
     _providedFields: []
   };
   const ASSESSMENT_DRAFT_KEY = "elderhealth_assessment_draft_v2";
-  const REQUIRED_ASSESSMENT_FIELDS = ["age", "gender", "diseases", "eating", "bathing", "dressing", "toileting", "moving", "walking", "pain_present", "medication_count", "depression_score", "hearing_impairment"];
+  const REQUIRED_ASSESSMENT_FIELDS = ["age", "gender", "weight_kg", "height_cm", "diseases", "eating", "bathing", "dressing", "toileting", "moving", "walking", "pain_present", "medication_count", "depression_score", "hearing_impairment"];
   let assessmentTranscript = "";
   let diseaseStatusProvided = false;
   let assessmentSubmitted = false;
@@ -419,6 +419,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const provided = new Set(state._providedFields || []);
     if (state.age !== null && state.age !== undefined && state.age !== "") provided.add("age");
     if (state.gender) provided.add("gender");
+    if (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "" && Number(state.weight_kg) > 0) provided.add("weight_kg");
+    if (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "" && Number(state.height_cm) > 0) provided.add("height_cm");
     ["eating", "bathing", "dressing", "toileting", "moving", "walking"].forEach(d => {
       if (state[d] !== null && state[d] !== undefined && Number.isFinite(Number(state[d]))) provided.add(d);
     });
@@ -440,7 +442,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btn) {
       btn.disabled = missing.length > 0;
       btn.setAttribute("aria-disabled", missing.length > 0 ? "true" : "false");
-      btn.title = missing.length ? `Please provide: ${missing.join(", ")}` : "All required information is ready for final assessment";
+      btn.title = missing.length ? `Please provide: ${missing.join(", ")}` : "All 15 required clinical validations are ready for final assessment";
       btn.classList.toggle("glow", missing.length === 0);
     }
     let note = document.getElementById("assessment-readiness-note");
@@ -449,7 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
       note.setAttribute("role", "status"); btn.parentElement.appendChild(note);
     }
     if (note) {
-      note.textContent = missing.length ? `Assessment locked — please provide ${missing.length} more required item(s): ${missing.join(", ").replaceAll("_", " ")}. You can use the form or voice assistant.` : "All required details are ready. You can run the final assessment.";
+      note.textContent = missing.length ? `Assessment locked — please provide ${missing.length} more required item(s) out of 15 compulsory validations: ${missing.join(", ").replaceAll("_", " ")}. You can use the form or voice assistant.` : "All 15 required clinical validations are complete. You can run the final assessment.";
     }
   }
 
@@ -6136,6 +6138,8 @@ document.addEventListener("DOMContentLoaded", () => {
           const providedSet = new Set(state._providedFields || []);
           if (state.age !== null && state.age !== undefined && state.age !== "") providedSet.add("age");
           if (state.gender) providedSet.add("gender");
+          if (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "" && Number(state.weight_kg) > 0) providedSet.add("weight_kg");
+          if (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "" && Number(state.height_cm) > 0) providedSet.add("height_cm");
           ["eating", "bathing", "dressing", "toileting", "moving", "walking"].forEach(d => {
             if (state[d] !== null && state[d] !== undefined && Number.isFinite(Number(state[d]))) providedSet.add(d);
           });

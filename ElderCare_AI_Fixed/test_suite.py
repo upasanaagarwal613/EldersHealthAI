@@ -449,8 +449,8 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertIn('toileting', data['missing_fields'])
         self.assertGreaterEqual(len(data['inquiries']), 1)
 
-        # 2. Comprehensive complete transcript test (all 13 core dimensions including transferring, mood and hearing)
-        full_transcript = "Main ek 75 saal ka purush hu, koi bimari nahi hai, koi dard nahi hai, zero dawai leta hu, mood theek hai, sunai theek deta hai, khana khud kha leta hu, toilet khud jata hu, nahana khud kar leta hu, kapde khud pehan leta hu, bistar se khud uth jata hu, aur bina sahare chal leta hu."
+        # 2. Comprehensive complete transcript test (all 15 core dimensions including weight, height, transferring, mood and hearing)
+        full_transcript = "Main ek 75 saal ka purush hu, wazan 68 kilo hai, lambai 168 centimeter hai, koi bimari nahi hai, koi dard nahi hai, zero dawai leta hu, mood theek hai, sunai theek deta hai, khana khud kha leta hu, toilet khud jata hu, nahana khud kar leta hu, kapde khud pehan leta hu, bistar se khud uth jata hu, aur bina sahare chal leta hu."
         res_full = self.app.post('/api/audio/extract-form', json={'transcript': full_transcript, 'language': 'hi-IN'})
         self.assertEqual(res_full.status_code, 200)
         data_full = json.loads(res_full.data)
@@ -458,6 +458,8 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertTrue(data_full['is_ready_for_assessment'])
         self.assertEqual(len(data_full['missing_fields']), 0)
         self.assertEqual(data_full['checklist']['gender']['status'], 'provided')
+        self.assertEqual(data_full['checklist']['weight']['status'], 'provided')
+        self.assertEqual(data_full['checklist']['height']['status'], 'provided')
         self.assertEqual(data_full['checklist']['eating']['status'], 'provided')
         self.assertEqual(data_full['checklist']['toileting']['status'], 'provided')
         self.assertEqual(data_full['checklist']['moving']['status'], 'provided')
@@ -1005,7 +1007,7 @@ class TestElderHealthPlatform(unittest.TestCase):
 
         # 2d. Simultaneous multi-input voice extraction in one shot
         multi_transcript = (
-            'Meri umar 70 saal hai, purush hu, mujhe sugar aur bp hai, '
+            'Meri umar 70 saal hai, purush hu, wazan 65 kg, lambai 165 cm, mujhe sugar aur bp hai, '
             'khana khud kha leta hu, nahane me madad lagti hai, kapde me madad chahiye, '
             'toilet khud chala jata hu, uthne me sahara lagta hai, chalne me sahara lagta hai, '
             'mood theek hai, sunne me dikkat hai, 2 dawai leta hu, kamar me dard hai'
@@ -1022,6 +1024,8 @@ class TestElderHealthPlatform(unittest.TestCase):
         ext_m = data_multi['extracted']
         self.assertEqual(ext_m.get('age'), 70)
         self.assertEqual(ext_m.get('gender'), 'M')
+        self.assertEqual(ext_m.get('weight_kg'), 65.0)
+        self.assertEqual(ext_m.get('height_cm'), 165.0)
         self.assertEqual(ext_m.get('diabetes'), 1)
         self.assertEqual(ext_m.get('hypertension'), 1)
         self.assertEqual(ext_m.get('eating'), 2)
@@ -1345,6 +1349,58 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertIn('risk_category', first)
         self.assertIn('assessment_data', first)
         self.assertIn('pain_level', first['assessment_data'])
+
+    def test_fifteen_compulsory_clinical_validations_readiness(self):
+        """Test that final assessment requires all 15 compulsory clinical validations (including weight and height)."""
+        from backend.nlp_extractor import extract_clinical_entities_from_text, CORE_CLINICAL_FIELDS
+
+        # 1. Verify that CORE_CLINICAL_FIELDS contains exactly 15 compulsory items
+        self.assertEqual(len(CORE_CLINICAL_FIELDS), 15)
+        self.assertIn("weight", CORE_CLINICAL_FIELDS)
+        self.assertIn("height", CORE_CLINICAL_FIELDS)
+
+        # 2. 13 dimensions provided, but missing weight and height -> Not ready
+        text_13_only = (
+            "Main ek 75 saal ka purush hu, koi bimari nahi hai, koi dard nahi hai, zero dawai leta hu, "
+            "mood theek hai, sunai theek deta hai, khana khud kha leta hu, toilet khud jata hu, "
+            "nahana khud kar leta hu, kapde khud pehan leta hu, bistar se khud uth jata hu, aur bina sahare chal leta hu."
+        )
+        res_13 = extract_clinical_entities_from_text(text_13_only)
+        self.assertFalse(res_13["is_ready_for_assessment"])
+        self.assertIn("weight", res_13["missing_fields"])
+        self.assertIn("height", res_13["missing_fields"])
+        self.assertEqual(res_13["checklist"]["weight"]["status"], "missing")
+        self.assertEqual(res_13["checklist"]["height"]["status"], "missing")
+
+        # 3. Add weight only (14 items provided, height missing) -> Still not ready
+        text_14 = text_13_only + " Wazan 70 kilo hai."
+        res_14 = extract_clinical_entities_from_text(text_14)
+        self.assertFalse(res_14["is_ready_for_assessment"])
+        self.assertEqual(res_14["checklist"]["weight"]["status"], "provided")
+        self.assertIn("height", res_14["missing_fields"])
+        self.assertNotIn("weight", res_14["missing_fields"])
+
+        # 4. Add height too (All 15 items provided) -> Ready!
+        text_15 = text_14 + " Lambai 170 centimeter hai."
+        res_15 = extract_clinical_entities_from_text(text_15)
+        self.assertTrue(res_15["is_ready_for_assessment"])
+        self.assertEqual(len(res_15["missing_fields"]), 0)
+        self.assertEqual(res_15["checklist"]["weight"]["status"], "provided")
+        self.assertEqual(res_15["checklist"]["height"]["status"], "provided")
+        self.assertEqual(res_15["extracted"]["weight_kg"], 70.0)
+        self.assertEqual(res_15["extracted"]["height_cm"], 170.0)
+
+        # 5. Form prior_state with all 15 fields complete
+        prior_state_15 = {
+            "age": 75, "gender": "M", "weight_kg": 68.0, "height_cm": 165.0,
+            "chronic_conditions_none": True, "eating": 2, "toileting": 2,
+            "bathing": 2, "dressing": 2, "moving": 2, "walking": 2,
+            "pain_present": 0, "medication_count": 0, "depression_score": 0,
+            "hearing_impairment": 0
+        }
+        res_ps = extract_clinical_entities_from_text("", prior_state=prior_state_15)
+        self.assertTrue(res_ps["is_ready_for_assessment"])
+        self.assertEqual(len(res_ps["missing_fields"]), 0)
 
 if __name__ == "__main__":
     unittest.main()

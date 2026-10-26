@@ -7,6 +7,12 @@ Also detects missing clinical fields and formulates voice assistant prompts in H
 import re
 import os
 
+CORE_CLINICAL_FIELDS = [
+    "age", "gender", "weight", "height", "diseases",
+    "eating", "toileting", "bathing", "dressing", "moving", "walking",
+    "pain", "medications", "mood", "hearing"
+]
+
 def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prior_state: dict = None) -> dict:
     t = (text or "").strip()
     DEV_TO_ARABIC = str.maketrans('०१२३४५६७८९', '0123456789')
@@ -745,14 +751,8 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
             "question_en": "How many daily prescription medicines or tablets do you take?"
         }
     }
-
-    CORE_CLINICAL_FIELDS = ["age", "gender", "diseases", "eating", "toileting", "bathing", "dressing", "moving", "walking", "pain", "medications", "mood", "hearing"]
     missing_fields = [k for k in CORE_CLINICAL_FIELDS if checklist[k]["status"] == "missing"]
-
-    # Supplementary metrics (weight and height)
-    supplementary_keys = ["weight", "height"]
-    supp_missing = [k for k in supplementary_keys if checklist[k]["status"] == "missing"]
-    inquiry_keys = missing_fields if missing_fields else supp_missing
+    inquiry_keys = missing_fields
 
     inquiries = [
         {
