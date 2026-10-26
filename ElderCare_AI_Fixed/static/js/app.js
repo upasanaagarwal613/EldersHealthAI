@@ -6506,36 +6506,50 @@ document.addEventListener("DOMContentLoaded", () => {
         const phone = String(a.phone || "").trim();
         let ambClass = "btn-amb-other";
         let icon = "fa-truck-medical";
-        let title = a.name || `Call ${phone}`;
+        let title = a.name || `Ambulance ${phone}`;
+        let badge = a.badge || "24/7";
+        let desc = a.category || "Emergency Medical Dispatch";
 
         if (phone === "108") {
           ambClass = "btn-amb-108";
           icon = "fa-truck-medical";
-          title = "Call 108 (National ALS/BLS)";
+          title = "National Ambulance";
+          badge = "ALS / BLS";
+          desc = "Free 24/7 Emergency Dispatch • Oxygen & Paramedic";
         } else if (phone === "112") {
           ambClass = "btn-amb-112";
           icon = "fa-shield-halved";
-          title = "Call 112 (Universal Emergency)";
+          title = "Universal Emergency";
+          badge = "ERSS";
+          desc = "Pan-India Police, Fire & Medical GPS Triage";
         } else if (phone === "102") {
           ambClass = "btn-amb-102";
           icon = "fa-wheelchair";
-          title = "Call 102 (Elder Transport)";
+          title = "Elder Transport";
+          badge = "Free Van";
+          desc = "Senior Citizen & Patient Transport Ambulance";
         } else if (phone.includes("1099") || (a.name && a.name.includes("CATS"))) {
           ambClass = "btn-amb-1099";
           icon = "fa-kit-medical";
-          title = "Call 1099 (Trauma ICU)";
+          title = "CATS Trauma Ambulance";
+          badge = "Trauma ICU";
+          desc = "Centralized Accident, Disaster & Critical Care";
         }
-
-        const subtitle = a.badge || a.category || "24/7 Rapid Emergency Response";
 
         return `
           <a href="${escapeHtml(a.direct_dial || `tel:${phone}`)}" class="btn-ambulance-item ${ambClass}">
             <div class="amb-icon-wrap"><i class="fa-solid ${icon}"></i></div>
             <div class="amb-info">
-              <strong>${escapeHtml(title)}</strong>
-              <small>${escapeHtml(subtitle)}</small>
+              <div class="amb-title-row">
+                <span class="amb-number-badge">${escapeHtml(phone)}</span>
+                <span class="amb-card-title">${escapeHtml(title)}</span>
+                <span class="amb-chip">${escapeHtml(badge)}</span>
+              </div>
+              <div class="amb-card-desc">${escapeHtml(desc)}</div>
             </div>
-            <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Dial ${escapeHtml(phone)}</span>
+            <div class="amb-action-wrap">
+              <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Call ${escapeHtml(phone)}</span>
+            </div>
           </a>
         `;
       }).join("");
