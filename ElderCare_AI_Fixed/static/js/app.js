@@ -742,6 +742,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.body.classList.toggle("theme-light", isDark);
         themeBtn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
         renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
+        if (window.renderAssessmentTrajectoryChart) window.renderAssessmentTrajectoryChart();
       });
     }
     // Ensure senior-mode class is removed
@@ -791,6 +792,20 @@ document.addEventListener("DOMContentLoaded", () => {
       loginForm.classList.remove("active");
       registerForm.classList.remove("active");
       forgotForm.classList.add("active");
+      tabLoginBtn.classList.remove("active");
+      tabRegisterBtn.classList.remove("active");
+      const authTabsToggle = document.querySelector(".auth-tabs-toggle");
+      const demoStrip = document.querySelector(".demo-strip");
+      if (authTabsToggle) authTabsToggle.classList.add("hidden");
+      if (demoStrip) demoStrip.classList.add("hidden");
+
+      const loginEmailVal = (document.getElementById("login-email")?.value || "").trim();
+      const forgotInput = document.getElementById("forgot-email-input");
+      if (forgotInput) {
+        if (loginEmailVal) forgotInput.value = loginEmailVal;
+        else if (!forgotInput.value) forgotInput.value = "user@eldercair.in";
+      }
+
       document.getElementById("forgot-step-1").classList.remove("hidden");
       document.getElementById("forgot-step-2").classList.add("hidden");
     });
@@ -800,6 +815,10 @@ document.addEventListener("DOMContentLoaded", () => {
       loginForm.classList.add("active");
       tabLoginBtn.classList.add("active");
       tabRegisterBtn.classList.remove("active");
+      const authTabsToggle = document.querySelector(".auth-tabs-toggle");
+      const demoStrip = document.querySelector(".demo-strip");
+      if (authTabsToggle) authTabsToggle.classList.remove("hidden");
+      if (demoStrip) demoStrip.classList.remove("hidden");
     });
 
     // Toggle Role Extra Fields in Registration Form
@@ -1015,6 +1034,29 @@ document.addEventListener("DOMContentLoaded", () => {
     // Forgot Password: Step 2 Verify & Reset
     document.getElementById("btn-submit-reset-password").addEventListener("click", submitPasswordReset);
 
+    // Enter key listeners for Forgot Password fields
+    const forgotEmailInput = document.getElementById("forgot-email-input");
+    if (forgotEmailInput) {
+      forgotEmailInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          requestOtp();
+        }
+      });
+    }
+
+    ["otp-code-entry", "reset-new-pwd", "reset-confirm-pwd"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitPasswordReset();
+          }
+        });
+      }
+    });
+
     // Logout
     document.getElementById("btn-logout").addEventListener("click", handleLogout);
   }
@@ -1203,6 +1245,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Display simulated OTP
       document.getElementById("simulated-otp-code").innerText = json.otp_code;
+      if (json.email) {
+        document.getElementById("forgot-email-input").value = json.email;
+      }
       document.getElementById("forgot-step-1").classList.add("hidden");
       document.getElementById("forgot-step-2").classList.remove("hidden");
       startOtpCountdown((json.expires_in_minutes || 10) * 60);
@@ -1262,12 +1307,23 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      showToast("Password reset successfully! Please sign in.", "success");
+      showToast("Password reset successfully! Please sign in with your new password.", "success");
       // Return to login
       document.getElementById("auth-forgot-form").classList.remove("active");
       document.getElementById("auth-login-form").classList.add("active");
+      const authTabsToggle = document.querySelector(".auth-tabs-toggle");
+      const demoStrip = document.querySelector(".demo-strip");
+      if (authTabsToggle) authTabsToggle.classList.remove("hidden");
+      if (demoStrip) demoStrip.classList.remove("hidden");
+      const tabLoginBtn = document.getElementById("tab-login-btn");
+      const tabRegisterBtn = document.getElementById("tab-register-btn");
+      if (tabLoginBtn) tabLoginBtn.classList.add("active");
+      if (tabRegisterBtn) tabRegisterBtn.classList.remove("active");
+
       document.getElementById("login-email").value = email;
       document.getElementById("login-password").value = new_password;
+      const btnSignIn = document.getElementById("btn-submit-login");
+      if (btnSignIn) btnSignIn.focus();
     } catch (err) {
       showToast("Error resetting password.", "error");
     }
@@ -1827,6 +1883,11 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-clipboard-question" style="font-size: 1.5rem; display: block; margin-bottom: 8px;"></i>No assessment records recorded yet. Complete an evaluation to view historical clinical sheets.</td></tr>`;
     }
+
+    // Render interactive multi-line longitudinal trajectory graph across all assessments
+    if (window.renderAssessmentTrajectoryChart) {
+      window.renderAssessmentTrajectoryChart(allRecords);
+    }
   }
 
   window.viewHistoricalCareSheet = async function (assessmentId) {
@@ -1871,6 +1932,398 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Error viewing historical care sheet:", e);
       showToast("Could not open clinical care sheet.", "error");
     }
+  };
+
+  // =========================================================================
+  // 4B. LONGITUDINAL ASSESSMENT TRAJECTORY MULTI-LINE CHART (ADL, PAIN, CONDITION)
+  // =========================================================================
+  window.assessmentTrajectoryChartInstance = null;
+  window.cachedTrajectoryAssessments = [];
+  window.trajectoryActiveRange = "all";
+  window.trajectoryActiveCondition = "all";
+
+  function extractAssessmentCondition(item) {
+    if (!item) return "General Wellness";
+    const data = item.assessment_data || {};
+    const pred = item.prediction_results || {};
+
+    if (data.condition_target && String(data.condition_target).trim()) {
+      return String(data.condition_target).trim();
+    }
+    if (data.primary_condition && String(data.primary_condition).trim()) {
+      return String(data.primary_condition).trim();
+    }
+
+    const chronic = [];
+    if (Number(data.arthritis) === 1) chronic.push("Arthritis & Joint Pain");
+    if (Number(data.hypertension) === 1) chronic.push("Hypertension");
+    if (Number(data.diabetes) === 1) chronic.push("Diabetes");
+    if (Number(data.heart_disease) === 1) chronic.push("Cardiovascular");
+    if (Number(data.stroke) === 1) chronic.push("Stroke Recovery");
+    if (Number(data.respiratory_disease) === 1) chronic.push("Respiratory");
+    if (Number(data.kidney_disease) === 1) chronic.push("Kidney Condition");
+
+    if (chronic.length > 0) {
+      return chronic.slice(0, 2).join(" + ");
+    }
+
+    const cp = pred.care_plan || {};
+    if (cp.tier_badge) {
+      return cp.tier_badge.replace(/Tier \d+:\s*/i, "").trim();
+    }
+    return "Geriatric Maintenance";
+  }
+
+  function extractAssessmentPain(item) {
+    if (!item) return 0;
+    const data = item.assessment_data || {};
+    const pred = item.prediction_results || {};
+    if (data.pain_level !== undefined && data.pain_level !== null) {
+      const p = Number(data.pain_level);
+      if (!isNaN(p)) return p;
+    }
+    if (pred.calculated_metrics?.pain_score !== undefined) {
+      const p = Number(pred.calculated_metrics.pain_score);
+      if (!isNaN(p)) return p;
+    }
+    if (pred.calculated_metrics?.pain_level !== undefined) {
+      const p = Number(pred.calculated_metrics.pain_level);
+      if (!isNaN(p)) return p;
+    }
+    return 0;
+  }
+
+  function extractAssessmentAdl(item) {
+    if (!item) return 66.7;
+    if (item.adl_score !== undefined && item.adl_score !== null) {
+      const v = Number(item.adl_score);
+      if (!isNaN(v)) return v;
+    }
+    const pred = item.prediction_results || {};
+    if (pred.calculated_metrics?.adl_score !== undefined) {
+      const v = Number(pred.calculated_metrics.adl_score);
+      if (!isNaN(v)) return v;
+    }
+    return 66.7;
+  }
+
+  function extractAssessmentHealthScore(item) {
+    if (!item) return 65.0;
+    if (item.health_score !== undefined && item.health_score !== null) {
+      const v = Number(item.health_score);
+      if (!isNaN(v)) return v;
+    }
+    const pred = item.prediction_results || {};
+    const hs = pred.predictions?.health_status_score ?? pred.predictions?.health_score;
+    if (hs !== undefined && !isNaN(Number(hs))) return Number(hs);
+    return 65.0;
+  }
+
+  function initTrajectoryFilterListenersOnce() {
+    if (window._trajectoryListenersInitialized) return;
+    window._trajectoryListenersInitialized = true;
+
+    // Range buttons
+    const rangeBtns = document.querySelectorAll("#assessment-trajectory-card .chart-filter-btn");
+    rangeBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        rangeBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        window.trajectoryActiveRange = btn.getAttribute("data-range") || "all";
+        renderAssessmentTrajectoryChart(window.cachedTrajectoryAssessments);
+      });
+    });
+
+    // Condition filter select
+    const condSelect = document.getElementById("trajectory-condition-filter");
+    if (condSelect) {
+      condSelect.addEventListener("change", (e) => {
+        window.trajectoryActiveCondition = e.target.value;
+        renderAssessmentTrajectoryChart(window.cachedTrajectoryAssessments);
+      });
+    }
+  }
+
+  window.renderAssessmentTrajectoryChart = function(records = null) {
+    const canvas = document.getElementById("assessment-trajectory-chart");
+    if (!canvas || !window.Chart) return;
+
+    if (records && Array.isArray(records)) {
+      window.cachedTrajectoryAssessments = records;
+    }
+    const allAssessments = window.cachedTrajectoryAssessments || [];
+    initTrajectoryFilterListenersOnce();
+
+    // Populate condition filter select with distinct conditions found across records
+    const condSelect = document.getElementById("trajectory-condition-filter");
+    if (condSelect) {
+      const distinctConds = new Set();
+      allAssessments.forEach(item => {
+        const c = extractAssessmentCondition(item);
+        if (c) distinctConds.add(c);
+      });
+      const currentSelected = window.trajectoryActiveCondition || "all";
+      let optionsHtml = `<option value="all"${currentSelected === "all" ? " selected" : ""}>All Conditions</option>`;
+      Array.from(distinctConds).sort().forEach(c => {
+        optionsHtml += `<option value="${escapeHtml(c)}"${currentSelected === c ? " selected" : ""}>${escapeHtml(c)}</option>`;
+      });
+      condSelect.innerHTML = optionsHtml;
+    }
+
+    // Sort chronologically ascending (oldest -> newest, left -> right)
+    const sorted = [...allAssessments].sort((a, b) => {
+      const timeA = new Date(a.created_at || a.completedAt || 0).getTime();
+      const timeB = new Date(b.created_at || b.completedAt || 0).getTime();
+      return timeA - timeB;
+    });
+
+    // Filter by Condition
+    let filtered = sorted;
+    if (window.trajectoryActiveCondition && window.trajectoryActiveCondition !== "all") {
+      filtered = filtered.filter(item => extractAssessmentCondition(item) === window.trajectoryActiveCondition);
+      if (filtered.length === 0) filtered = sorted; // fallback if no match
+    }
+
+    // Slice by Range
+    if (window.trajectoryActiveRange === "5") {
+      filtered = filtered.slice(-5);
+    } else if (window.trajectoryActiveRange === "10") {
+      filtered = filtered.slice(-10);
+    }
+
+    // Update KPI Stat Tiles
+    const elAdl = document.getElementById("traj-stat-adl");
+    const elAdlSub = document.getElementById("traj-stat-adl-sub");
+    const elHealth = document.getElementById("traj-stat-health");
+    const elHealthSub = document.getElementById("traj-stat-health-sub");
+    const elPain = document.getElementById("traj-stat-pain");
+    const elPainSub = document.getElementById("traj-stat-pain-sub");
+    const elCount = document.getElementById("traj-stat-count");
+    const elHeadline = document.getElementById("trajectory-status-headline");
+
+    if (filtered.length > 0) {
+      const latest = filtered[filtered.length - 1];
+      const prev = filtered.length > 1 ? filtered[filtered.length - 2] : null;
+
+      const latestAdl = extractAssessmentAdl(latest);
+      const latestHealth = extractAssessmentHealthScore(latest);
+      const latestPain = extractAssessmentPain(latest);
+
+      if (elAdl) elAdl.innerText = `${latestAdl.toFixed(1)}%`;
+      if (elHealth) elHealth.innerHTML = `${latestHealth.toFixed(1)} <small style="font-size: 0.85rem;">/ 100</small>`;
+      if (elPain) elPain.innerHTML = `${latestPain.toFixed(1)} <small style="font-size: 0.85rem;">/ 10</small>`;
+      if (elCount) elCount.innerText = `${filtered.length} Evaluated`;
+
+      if (prev && elAdlSub) {
+        const deltaAdl = latestAdl - extractAssessmentAdl(prev);
+        if (deltaAdl > 0) elAdlSub.innerHTML = `<i class="fa-solid fa-arrow-trend-up text-emerald"></i> +${deltaAdl.toFixed(1)}% Independence Gain`;
+        else if (deltaAdl < 0) elAdlSub.innerHTML = `<i class="fa-solid fa-arrow-trend-down text-rose"></i> ${deltaAdl.toFixed(1)}% Decline`;
+        else elAdlSub.innerHTML = `<i class="fa-solid fa-check text-emerald"></i> Steady Functional Capacity`;
+      }
+      if (prev && elPainSub) {
+        const deltaPain = extractAssessmentPain(prev) - latestPain;
+        if (deltaPain > 0) elPainSub.innerHTML = `<i class="fa-solid fa-arrow-trend-down text-emerald"></i> -${deltaPain.toFixed(1)} pts Pain Relief`;
+        else if (deltaPain < 0) elPainSub.innerHTML = `<i class="fa-solid fa-arrow-trend-up text-rose"></i> +${Math.abs(deltaPain).toFixed(1)} pts Pain Rise`;
+        else elPainSub.innerHTML = `<i class="fa-solid fa-minus text-amber"></i> Pain Stable`;
+      }
+      if (elHeadline) {
+        const conditionLabel = window.trajectoryActiveCondition !== "all" ? ` for ${window.trajectoryActiveCondition}` : "";
+        elHeadline.innerText = `Longitudinal timeline across ${filtered.length} evaluations${conditionLabel}. Shows changes on every clinical evaluation.`;
+      }
+    } else {
+      if (elAdl) elAdl.innerText = `--%`;
+      if (elHealth) elHealth.innerHTML = `-- <small style="font-size: 0.85rem;">/ 100</small>`;
+      if (elPain) elPain.innerHTML = `-- <small style="font-size: 0.85rem;">/ 10</small>`;
+      if (elCount) elCount.innerText = `0 Evaluated`;
+    }
+
+    // Build Chart Data
+    const labels = [];
+    const fullDateStrings = [];
+    const conditions = [];
+    const riskCategories = [];
+    const adlData = [];
+    const painData = [];
+    const healthData = [];
+
+    filtered.forEach(item => {
+      const timeStr = item.created_at || item.completedAt || "";
+      let shortLabel = timeStr;
+      let fullLabel = timeStr;
+      try {
+        const d = new Date(timeStr);
+        if (!isNaN(d.getTime())) {
+          shortLabel = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+          fullLabel = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) + " " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        }
+      } catch (e) {}
+
+      labels.push(shortLabel);
+      fullDateStrings.push(fullLabel);
+      conditions.push(extractAssessmentCondition(item));
+      riskCategories.push(item.risk_category || item.prediction_results?.predictions?.health_risk_category || "Moderate");
+
+      adlData.push(Number(extractAssessmentAdl(item).toFixed(1)));
+      painData.push(Number(extractAssessmentPain(item).toFixed(1)));
+      healthData.push(Number(extractAssessmentHealthScore(item).toFixed(1)));
+    });
+
+    // Theme colors
+    const isDark = document.body.classList.contains("theme-dark");
+    const textColor = isDark ? "#94a3b8" : "#475569";
+    const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.07)";
+
+    if (window.assessmentTrajectoryChartInstance) {
+      window.assessmentTrajectoryChartInstance.destroy();
+      window.assessmentTrajectoryChartInstance = null;
+    }
+
+    const ctx = canvas.getContext("2d");
+    const gradientAdl = ctx.createLinearGradient(0, 0, 0, 260);
+    gradientAdl.addColorStop(0, "rgba(16, 185, 129, 0.28)");
+    gradientAdl.addColorStop(1, "rgba(16, 185, 129, 0.0)");
+
+    window.assessmentTrajectoryChartInstance = new Chart(canvas, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "Katz ADL Independence (%)",
+            data: adlData,
+            borderColor: "#10b981",
+            backgroundColor: gradientAdl,
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.8,
+            pointRadius: 5,
+            pointHoverRadius: 8,
+            pointBackgroundColor: "#10b981",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            yAxisID: "y"
+          },
+          {
+            label: "Overall Health Vitality Index (0-100)",
+            data: healthData,
+            borderColor: "#06b6d4",
+            backgroundColor: "transparent",
+            borderWidth: 2.2,
+            borderDash: [5, 4],
+            tension: 0.35,
+            pointRadius: 4.5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: "#06b6d4",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            yAxisID: "y"
+          },
+          {
+            label: "Pain Severity (0-10)",
+            data: painData,
+            borderColor: "#fb7185",
+            backgroundColor: "transparent",
+            borderWidth: 2.4,
+            tension: 0.35,
+            pointRadius: 5,
+            pointHoverRadius: 8,
+            pointBackgroundColor: "#fb7185",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            yAxisID: "y1"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            backgroundColor: isDark ? "rgba(15, 23, 42, 0.96)" : "rgba(255, 255, 255, 0.96)",
+            titleColor: isDark ? "#ffffff" : "#0f172a",
+            bodyColor: isDark ? "#e2e8f0" : "#334155",
+            borderColor: isDark ? "rgba(148, 163, 184, 0.25)" : "rgba(0, 0, 0, 0.12)",
+            borderWidth: 1,
+            padding: 12,
+            boxPadding: 6,
+            usePointStyle: true,
+            callbacks: {
+              title: function(items) {
+                const idx = items[0]?.dataIndex;
+                return (fullDateStrings[idx] || items[0]?.label || "Evaluation Point");
+              },
+              afterTitle: function(items) {
+                const idx = items[0]?.dataIndex;
+                const cond = conditions[idx] || "General";
+                const risk = riskCategories[idx] || "Moderate";
+                return `Condition: ${cond}  |  Risk: ${risk}`;
+              },
+              label: function(context) {
+                const l = context.dataset.label || "";
+                if (l.includes("ADL")) return ` Katz ADL Independence: ${context.parsed.y}%`;
+                if (l.includes("Health")) return ` Health Vitality Score: ${context.parsed.y} / 100`;
+                if (l.includes("Pain")) return ` Pain Level: ${context.parsed.y} / 10`;
+                return ` ${l}: ${context.parsed.y}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: gridColor },
+            ticks: {
+              color: textColor,
+              font: { size: 10.5 },
+              maxRotation: 45,
+              minRotation: 0
+            }
+          },
+          y: {
+            type: "linear",
+            position: "left",
+            min: 0,
+            max: 100,
+            grid: { color: gridColor },
+            ticks: {
+              color: textColor,
+              font: { size: 10 },
+              callback: (v) => `${v}%`
+            },
+            title: {
+              display: true,
+              text: "ADL & Health Vitality Score (0-100)",
+              color: textColor,
+              font: { size: 10.5, weight: "bold" }
+            }
+          },
+          y1: {
+            type: "linear",
+            position: "right",
+            min: 0,
+            max: 10,
+            grid: { display: false },
+            ticks: {
+              color: "#fb7185",
+              font: { size: 10 },
+              callback: (v) => `${v}`
+            },
+            title: {
+              display: true,
+              text: "Pain Level (0-10)",
+              color: "#fb7185",
+              font: { size: 10.5, weight: "bold" }
+            }
+          }
+        }
+      }
+    });
   };
 
   // =========================================================================

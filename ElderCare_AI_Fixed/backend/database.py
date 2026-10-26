@@ -996,7 +996,12 @@ def update_user_profile(user_id, data):
 def create_otp_for_email(identifier):
     conn = get_db_connection()
     cursor = conn.cursor()
-    raw = identifier.strip()
+    raw = (identifier or "").strip()
+    if raw.lower() == "user@elderhealth.ai":
+        raw = "user@eldercair.in"
+    elif raw.lower() == "admin@elderhealth.ai":
+        raw = "admin@eldercair.in"
+
     is_email = "@" in raw
     cleaned = clean_phone_number(raw)
 
@@ -1007,40 +1012,69 @@ def create_otp_for_email(identifier):
     user = cursor.fetchone()
 
     if not user:
-        conn.close()
-        return None
+        if is_email:
+            cursor.execute("SELECT id, email FROM family_members WHERE lower(email) = ?", (raw.lower(),))
+        else:
+            cursor.execute("SELECT id, email FROM family_members WHERE phone = ? OR replace(replace(phone, ' ', ''), '+91', '') = ?", (raw, cleaned))
+        user = cursor.fetchone()
 
-    email = user['email']
+    if not user or not user['email']:
+        conn.close()
+        return None, None
+
+    email = user['email'].strip().lower()
 
     # Generate 6-digit OTP
     otp = f"{secrets.randbelow(900000) + 100000}"
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
 
     # Invalidate old OTPs
-    cursor.execute("UPDATE otp_tokens SET is_used = 1 WHERE email = ?", (email.lower().strip(),))
+    cursor.execute("UPDATE otp_tokens SET is_used = 1 WHERE lower(email) = ?", (email,))
     cursor.execute("""
         INSERT INTO otp_tokens (email, otp, expires_at, is_used)
         VALUES (?, ?, ?, 0)
-    """, (email.lower().strip(), otp, expires_at.strftime('%Y-%m-%d %H:%M:%S')))
+    """, (email, otp, expires_at.strftime('%Y-%m-%d %H:%M:%S')))
     conn.commit()
     conn.close()
-    return otp
+    return otp, email
 
 def verify_and_reset_password(email, otp, new_password):
     conn = get_db_connection()
     cursor = conn.cursor()
+    raw = (email or "").strip().lower()
+    if raw == "user@elderhealth.ai":
+        raw = "user@eldercair.in"
+    elif raw == "admin@elderhealth.ai":
+        raw = "admin@eldercair.in"
+
+    # If identifier is phone number, resolve to email
+    if "@" not in raw:
+        cleaned = clean_phone_number(raw)
+        cursor.execute("SELECT email FROM users WHERE phone = ? OR replace(replace(phone, ' ', ''), '+91', '') = ?", (raw, cleaned))
+        u = cursor.fetchone()
+        if not u:
+            cursor.execute("SELECT email FROM family_members WHERE phone = ? OR replace(replace(phone, ' ', ''), '+91', '') = ?", (raw, cleaned))
+            u = cursor.fetchone()
+        if u and u['email']:
+            raw = u['email'].strip().lower()
+
     cursor.execute("""
         SELECT * FROM otp_tokens
-        WHERE email = ? AND otp = ? AND is_used = 0
+        WHERE lower(email) = ? AND otp = ? AND is_used = 0
         ORDER BY created_at DESC LIMIT 1
-    """, (email.lower().strip(), str(otp).strip()))
+    """, (raw, str(otp).strip()))
     token = cursor.fetchone()
 
     if not token:
         conn.close()
         return False, "Invalid or expired OTP code."
 
-    expires_at = datetime.strptime(token['expires_at'], '%Y-%m-%d %H:%M:%S')
+    # Compare timezone-aware UTC datetimes
+    try:
+        expires_at = datetime.strptime(token['expires_at'], '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+    except Exception:
+        expires_at = datetime.fromisoformat(token['expires_at']).replace(tzinfo=timezone.utc)
+
     if datetime.now(timezone.utc) > expires_at:
         conn.close()
         return False, "OTP has expired. Please request a new one."
@@ -1056,8 +1090,8 @@ def verify_and_reset_password(email, otp, new_password):
 
     # Update password
     new_hash = generate_password_hash(new_password)
-    cursor.execute("UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE email = ?", (new_hash, email.lower().strip()))
-    cursor.execute("UPDATE family_members SET password_hash = ? WHERE email = ?", (new_hash, email.lower().strip()))
+    cursor.execute("UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE lower(email) = ?", (new_hash, raw))
+    cursor.execute("UPDATE family_members SET password_hash = ? WHERE lower(email) = ?", (new_hash, raw))
     conn.commit()
     conn.close()
     return True, "Password reset successfully!"

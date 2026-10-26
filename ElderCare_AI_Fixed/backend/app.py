@@ -135,13 +135,22 @@ def auth_forgot_password():
     if not identifier:
         return jsonify({"success": False, "error": "Please provide your registered email address or phone number."}), 400
 
-    otp = db.create_otp_for_email(identifier)
+    otp_res = db.create_otp_for_email(identifier)
+    if not otp_res:
+        return jsonify({"success": False, "error": "No account found with this email address or phone number."}), 404
+
+    if isinstance(otp_res, tuple):
+        otp, resolved_email = otp_res
+    else:
+        otp, resolved_email = otp_res, identifier
+
     if not otp:
         return jsonify({"success": False, "error": "No account found with this email address or phone number."}), 404
 
     return jsonify({
         "success": True,
-        "message": f"A 6-digit OTP code has been generated for {identifier}.",
+        "message": f"A 6-digit OTP code has been generated for {resolved_email}.",
+        "email": resolved_email,
         "otp_code": otp,  # Provided for test/demo mode so user can immediately verify & reset
         "expires_in_minutes": 10
     })

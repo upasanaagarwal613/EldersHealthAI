@@ -11809,4 +11809,67 @@ body.theme-light .photo-dropzone:hover {
   background: #e0f2fe !important;
 }
 
+/* =========================================================================
+   LONGITUDINAL ASSESSMENT TRAJECTORY MULTI-LINE CHART
+   ========================================================================= */
+.assessment-trajectory-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+}
+
+.assessment-trajectory-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #10b981, #06b6d4, #fb7185);
+}
+
+.chart-select-filter {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.chart-select-filter:focus {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+.chart-select-filter option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+body.theme-light .assessment-trajectory-card {
+  background: #ffffff;
+  border-color: rgba(16, 185, 129, 0.25);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+body.theme-light .chart-select-filter {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+body.theme-light .chart-select-filter option {
+  background: #ffffff;
+  color: #1e293b;
+}
+
 

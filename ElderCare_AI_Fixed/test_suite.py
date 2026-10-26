@@ -7,6 +7,7 @@ import json
 import urllib.request
 from backend.ml_engine import engine
 from backend.app import app
+from backend import database as db
 
 class TestElderHealthPlatform(unittest.TestCase):
     def setUp(self):
@@ -1277,6 +1278,73 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertTrue(data_photo['success'])
         self.assertEqual(data_photo['data']['proof_type'], 'photo')
         self.assertTrue(data_photo['data']['photo_proof_url'].startswith('data:image/'))
+
+    def test_forgot_password_otp_and_reset_flow(self):
+        """Test Forgot Password OTP generation, timezone safety, and password reset."""
+        # 1. Request OTP using email
+        res1 = self.app.post('/api/auth/forgot-password', json={'email': 'user@eldercair.in'})
+        self.assertEqual(res1.status_code, 200)
+        d1 = json.loads(res1.data)
+        self.assertTrue(d1['success'])
+        self.assertTrue(len(d1['otp_code']) == 6)
+        self.assertEqual(d1['email'], 'user@eldercair.in')
+
+        # 2. Request OTP using 10-digit phone
+        res_phone = self.app.post('/api/auth/forgot-password', json={'identifier': '9876543210'})
+        self.assertEqual(res_phone.status_code, 200)
+        d_phone = json.loads(res_phone.data)
+        self.assertTrue(d_phone['success'])
+        self.assertEqual(d_phone['email'], 'user@eldercair.in')
+
+        # 3. Request OTP using alias domain
+        res_alias = self.app.post('/api/auth/forgot-password', json={'identifier': 'user@elderhealth.ai'})
+        self.assertEqual(res_alias.status_code, 200)
+        d_alias = json.loads(res_alias.data)
+        self.assertTrue(d_alias['success'])
+        self.assertEqual(d_alias['email'], 'user@eldercair.in')
+
+        # 4. Verify OTP and Reset Password (tests datetime timezone comparison safety)
+        otp = d_alias['otp_code']
+        res_reset = self.app.post('/api/auth/reset-password', json={
+            'email': 'user@eldercair.in',
+            'otp': otp,
+            'new_password': 'User@Reset123'
+        })
+        self.assertEqual(res_reset.status_code, 200)
+        d_reset = json.loads(res_reset.data)
+        self.assertTrue(d_reset['success'])
+
+        # 5. Verify sign-in with newly reset password
+        res_login = self.app.post('/api/auth/login', json={
+            'email': 'user@eldercair.in',
+            'password': 'User@Reset123',
+            'role': 'user'
+        })
+        self.assertEqual(res_login.status_code, 200)
+        d_login = json.loads(res_login.data)
+        self.assertTrue(d_login['success'])
+
+        # 6. Re-seed default password User@123
+        otp_new, _ = db.create_otp_for_email('user@eldercair.in')
+        db.verify_and_reset_password('user@eldercair.in', otp_new, 'User@123')
+
+    def test_assessment_trajectory_multi_line_history(self):
+        """Test that user assessments return ADL score, pain level, and health index for trajectory chart."""
+        res = self.app.get('/api/user/assessments?user_id=1')
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+        self.assertTrue(data['success'])
+        records = data.get('data', [])
+        self.assertGreater(len(records), 0)
+
+        # Verify attributes necessary for multi-line ADL / Pain / Health Score graph
+        first = records[0]
+        self.assertIn('adl_score', first)
+        self.assertIn('health_score', first)
+        self.assertIn('created_at', first)
+        self.assertIn('risk_category', first)
+        self.assertIn('assessment_data', first)
+        self.assertIn('pain_level', first['assessment_data'])
 
 if __name__ == "__main__":
     unittest.main()

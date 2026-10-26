@@ -258,9 +258,9 @@
             <!-- STEP 1: Enter Email & Request OTP -->
             <div id="forgot-step-1">
               <div class="auth-input-group">
-                <label for="forgot-email-input"><i class="fa-solid fa-envelope"></i> Registered Email</label>
-                <input type="email" id="forgot-email-input" class="auth-input" placeholder="e.g. user@elderhealth.ai"
-                  value="user@elderhealth.ai" required>
+                <label for="forgot-email-input"><i class="fa-solid fa-id-badge"></i> Registered Email or 10-Digit Mobile Number</label>
+                <input type="text" id="forgot-email-input" class="auth-input" placeholder="e.g. user@eldercair.in or 9876543210"
+                  value="user@eldercair.in" required autocomplete="username">
               </div>
               <button type="button" class="btn-auth-action" id="btn-request-otp">
                 <span>Send 6-Digit OTP</span> <i class="fa-solid fa-paper-plane"></i>
@@ -1995,6 +1995,84 @@
           <div>
             <h2>Health Assessment History & Records</h2>
             <p>Chronological timeline of all auto-saved health tests and AI evaluations.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Longitudinal Assessment Trajectory Multi-Line Chart Card -->
+      <div class="result-card glass-panel assessment-trajectory-card" id="assessment-trajectory-card" style="margin-bottom: 22px;">
+        <div class="chart-header-row">
+          <div class="card-header" style="margin-bottom: 0; padding: 0;">
+            <div class="card-icon icon-emerald"><i class="fa-solid fa-chart-line"></i></div>
+            <div class="card-header-text">
+              <h3 style="font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                <span>Assessment Trajectory & Progress Multi-Line Graph</span>
+                <span class="badge-tier-tag tier-emerald" style="font-size: 0.7rem; padding: 2px 8px;" id="trajectory-status-badge">
+                  <i class="fa-solid fa-sparkles"></i> Dynamic Trajectory
+                </span>
+              </h3>
+              <p id="trajectory-status-headline" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+                Longitudinal progression of Katz ADL Independence %, Pain Severity (0-10), and Health Vitality Score across all chronological evaluations.
+              </p>
+            </div>
+          </div>
+          <div class="chart-controls-group" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <!-- Condition Selector -->
+            <div class="chart-condition-filter-wrap" style="display: flex; align-items: center; gap: 6px;">
+              <label for="trajectory-condition-filter" style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">
+                <i class="fa-solid fa-filter text-teal"></i> Condition:
+              </label>
+              <select id="trajectory-condition-filter" class="chart-select-filter">
+                <option value="all">All Conditions</option>
+              </select>
+            </div>
+            <!-- Range Filter Buttons -->
+            <div class="chart-time-filters">
+              <button type="button" class="chart-filter-btn" data-range="5">Last 5</button>
+              <button type="button" class="chart-filter-btn" data-range="10">Last 10</button>
+              <button type="button" class="chart-filter-btn active" data-range="all">All Tests</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Key Trajectory Metrics Stat Tiles -->
+        <div class="stats-grid-4col" style="margin: 16px 0 14px 0;">
+          <div class="rec-stat-card glass-panel">
+            <span class="rec-stat-label"><i class="fa-solid fa-person-walking text-emerald"></i> Latest ADL Score</span>
+            <span class="rec-stat-val text-emerald" id="traj-stat-adl">--%</span>
+            <span class="rec-stat-sub" id="traj-stat-adl-sub"><i class="fa-solid fa-arrow-trend-up"></i> Functional Independence</span>
+          </div>
+          <div class="rec-stat-card glass-panel">
+            <span class="rec-stat-label"><i class="fa-solid fa-heart-pulse text-teal"></i> Health Vitality Index</span>
+            <span class="rec-stat-val text-teal" id="traj-stat-health">-- <small style="font-size: 0.85rem;">/ 100</small></span>
+            <span class="rec-stat-sub text-teal" id="traj-stat-health-sub"><i class="fa-solid fa-shield-halved"></i> Condition Score</span>
+          </div>
+          <div class="rec-stat-card glass-panel">
+            <span class="rec-stat-label"><i class="fa-solid fa-bolt text-rose"></i> Pain Severity</span>
+            <span class="rec-stat-val text-rose" id="traj-stat-pain">-- <small style="font-size: 0.85rem;">/ 10</small></span>
+            <span class="rec-stat-sub text-rose" id="traj-stat-pain-sub"><i class="fa-solid fa-arrow-trend-down"></i> Visual Analogue</span>
+          </div>
+          <div class="rec-stat-card glass-panel">
+            <span class="rec-stat-label"><i class="fa-solid fa-clipboard-check text-indigo"></i> Total Assessments</span>
+            <span class="rec-stat-val text-indigo" id="traj-stat-count">0</span>
+            <span class="rec-stat-sub text-indigo" id="traj-stat-count-sub"><i class="fa-solid fa-clock-rotate-left"></i> Recorded Tests</span>
+          </div>
+        </div>
+
+        <!-- Interactive Multi-Line Canvas -->
+        <div class="recovery-chart-canvas-wrap" style="position: relative; min-height: 290px; height: 320px; width: 100%;">
+          <canvas id="assessment-trajectory-chart"></canvas>
+        </div>
+
+        <!-- Chart Legend & Description Footer -->
+        <div class="chart-legend-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 10px; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+            <span><i class="fa-solid fa-circle" style="color: #10b981;"></i> <strong>Katz ADL Independence (%)</strong> (0 - 100%)</span>
+            <span><i class="fa-solid fa-circle" style="color: #06b6d4;"></i> <strong>Health Vitality Score</strong> (0 - 100)</span>
+            <span><i class="fa-solid fa-circle" style="color: #fb7185;"></i> <strong>Pain Severity (0-10)</strong> (Right Y-Axis)</span>
+          </div>
+          <div style="font-size: 0.74rem;">
+            <i class="fa-solid fa-circle-info text-teal"></i> Hover any evaluation point to view condition details, date, and score deltas.
           </div>
         </div>
       </div>
