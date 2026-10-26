@@ -6069,37 +6069,285 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Proof type toggle
+    // 3-Way Proof System (Written Note, Audio Recording/Upload, Photo Upload)
     const btnProofText = document.getElementById("btn-proof-type-text");
+    const btnProofAudio = document.getElementById("btn-proof-type-audio");
     const btnProofPhoto = document.getElementById("btn-proof-type-photo");
-    const proofTextArea = document.getElementById("cycle-proof-text");
-    const proofFile = document.getElementById("cycle-proof-file");
-    let proofType = "text";
 
-    if (btnProofText && btnProofPhoto) {
-      btnProofText.addEventListener("click", () => {
-        proofType = "text";
-        btnProofText.classList.add("active");
-        btnProofPhoto.classList.remove("active");
-        if (proofTextArea) proofTextArea.classList.remove("hidden");
-        if (proofFile) proofFile.classList.add("hidden");
+    const containerProofText = document.getElementById("cycle-proof-text-container");
+    const containerProofAudio = document.getElementById("cycle-proof-audio-container");
+    const containerProofPhoto = document.getElementById("cycle-proof-photo-container");
+
+    const proofTextArea = document.getElementById("cycle-proof-text");
+    const btnRecordAudio = document.getElementById("btn-record-cycle-audio");
+    const textRecordAudio = document.getElementById("text-record-cycle-audio");
+    const iconRecordAudio = document.getElementById("icon-record-cycle-audio");
+    const audioTimer = document.getElementById("cycle-audio-timer");
+    const btnStopAudio = document.getElementById("btn-stop-cycle-audio");
+    const audioFileInput = document.getElementById("cycle-proof-audio-file");
+    const audioPreviewWrap = document.getElementById("cycle-audio-preview-wrap");
+    const audioPlayer = document.getElementById("cycle-audio-player");
+    const btnClearAudio = document.getElementById("btn-clear-audio-proof");
+
+    const proofFile = document.getElementById("cycle-proof-file");
+    const photoPreviewWrap = document.getElementById("cycle-photo-preview-wrap");
+    const photoPreviewImg = document.getElementById("cycle-photo-preview-img");
+    const photoPreviewName = document.getElementById("cycle-photo-preview-name");
+    const btnClearPhoto = document.getElementById("btn-clear-photo-proof");
+
+    const proofStatusTag = document.getElementById("proof-status-tag");
+    const proofMandatoryBadge = document.getElementById("proof-mandatory-badge");
+    const cycleProofGroup = document.getElementById("cycle-proof-group");
+
+    let proofType = "text";
+    let recordedAudioBase64 = "";
+    let uploadedPhotoBase64 = "";
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let audioRecordInterval = null;
+    let audioRecordSeconds = 0;
+
+    // Real-time verification status updater
+    function updateProofStatus() {
+      const textVal = proofTextArea ? proofTextArea.value.trim() : "";
+      const hasText = textVal.length >= 3;
+      const hasAudio = Boolean(recordedAudioBase64 || (audioFileInput && audioFileInput.files && audioFileInput.files.length > 0));
+      const hasPhoto = Boolean(uploadedPhotoBase64 || (proofFile && proofFile.files && proofFile.files.length > 0));
+
+      if (proofStatusTag && proofMandatoryBadge) {
+        if (hasText || hasAudio || hasPhoto) {
+          proofStatusTag.className = "proof-status-tag tag-valid";
+          let proofDesc = "";
+          if (hasText && hasAudio && hasPhoto) proofDesc = "Written note, audio & photo attached";
+          else if (hasText && hasAudio) proofDesc = "Written note & audio recording attached";
+          else if (hasText && hasPhoto) proofDesc = "Written note & photo proof attached";
+          else if (hasAudio && hasPhoto) proofDesc = "Audio recording & photo proof attached";
+          else if (hasAudio) proofDesc = "Audio voice note attached & verified";
+          else if (hasPhoto) proofDesc = "Activity photo attached & verified";
+          else proofDesc = `Written observation ready (${textVal.length} chars)`;
+
+          proofStatusTag.innerHTML = `<i class="fa-solid fa-circle-check text-emerald"></i> Verification Proof Ready: ${escapeHtml(proofDesc)}`;
+          proofMandatoryBadge.style.color = "var(--emerald)";
+          proofMandatoryBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> Proof Verified`;
+          if (cycleProofGroup) cycleProofGroup.classList.remove("shake-invalid");
+          return true;
+        } else {
+          proofStatusTag.className = "proof-status-tag tag-missing";
+          proofStatusTag.innerHTML = `<i class="fa-solid fa-circle-exclamation text-amber"></i> Verification proof missing — Provide written description, voice note, or photo. (कोई 1 प्रमाण अनिवार्य है)`;
+          proofMandatoryBadge.style.color = "#f59e0b";
+          proofMandatoryBadge.innerHTML = `<i class="fa-solid fa-asterisk"></i> 1 Proof Compulsory (अनिवार्य)`;
+          return false;
+        }
+      }
+      return Boolean(hasText || hasAudio || hasPhoto);
+    }
+
+    // Expose for workstation day switching
+    window.__updateCycleProofStatus = (existingProof) => {
+      if (existingProof) {
+        if (proofTextArea && existingProof.proof_content) {
+          proofTextArea.value = existingProof.proof_content;
+        }
+        if (existingProof.audio_proof_url) {
+          recordedAudioBase64 = existingProof.audio_proof_url;
+          if (audioPlayer) audioPlayer.src = existingProof.audio_proof_url;
+          if (audioPreviewWrap) audioPreviewWrap.classList.remove("hidden");
+        } else {
+          recordedAudioBase64 = "";
+          if (audioPreviewWrap) audioPreviewWrap.classList.add("hidden");
+        }
+        if (existingProof.photo_proof_url) {
+          uploadedPhotoBase64 = existingProof.photo_proof_url;
+          if (photoPreviewImg) photoPreviewImg.src = existingProof.photo_proof_url;
+          if (photoPreviewName) photoPreviewName.innerText = "Verified Photo Record";
+          if (photoPreviewWrap) photoPreviewWrap.classList.remove("hidden");
+        } else {
+          uploadedPhotoBase64 = "";
+          if (photoPreviewWrap) photoPreviewWrap.classList.add("hidden");
+        }
+      } else {
+        if (proofTextArea) proofTextArea.value = "";
+        recordedAudioBase64 = "";
+        uploadedPhotoBase64 = "";
+        if (audioPreviewWrap) audioPreviewWrap.classList.add("hidden");
+        if (photoPreviewWrap) photoPreviewWrap.classList.add("hidden");
+      }
+      updateProofStatus();
+    };
+
+    // Tab Switching
+    function setProofTab(type) {
+      proofType = type;
+      [btnProofText, btnProofAudio, btnProofPhoto].forEach(btn => {
+        if (btn) btn.classList.remove("active");
+      });
+      [containerProofText, containerProofAudio, containerProofPhoto].forEach(c => {
+        if (c) c.classList.add("hidden");
       });
 
-      btnProofPhoto.addEventListener("click", () => {
-        proofType = "photo";
-        btnProofPhoto.classList.add("active");
-        btnProofText.classList.remove("active");
-        if (proofTextArea) proofTextArea.classList.add("hidden");
-        if (proofFile) proofFile.classList.remove("hidden");
+      if (type === "text") {
+        if (btnProofText) btnProofText.classList.add("active");
+        if (containerProofText) containerProofText.classList.remove("hidden");
+      } else if (type === "audio") {
+        if (btnProofAudio) btnProofAudio.classList.add("active");
+        if (containerProofAudio) containerProofAudio.classList.remove("hidden");
+      } else if (type === "photo") {
+        if (btnProofPhoto) btnProofPhoto.classList.add("active");
+        if (containerProofPhoto) containerProofPhoto.classList.remove("hidden");
+      }
+    }
+
+    if (btnProofText) btnProofText.addEventListener("click", () => setProofTab("text"));
+    if (btnProofAudio) btnProofAudio.addEventListener("click", () => setProofTab("audio"));
+    if (btnProofPhoto) btnProofPhoto.addEventListener("click", () => setProofTab("photo"));
+
+    if (proofTextArea) {
+      proofTextArea.addEventListener("input", updateProofStatus);
+    }
+
+    // Audio Voice Note Recording
+    if (btnRecordAudio && btnStopAudio) {
+      btnRecordAudio.addEventListener("click", async () => {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast("Audio recording not supported in this browser. Please upload an audio file or write a note.", "warning");
+            return;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: "audio/webm;codecs=opus" });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              recordedAudioBase64 = reader.result;
+              if (audioPlayer) audioPlayer.src = recordedAudioBase64;
+              if (audioPreviewWrap) audioPreviewWrap.classList.remove("hidden");
+              updateProofStatus();
+              showToast("Voice note successfully recorded! You can listen or re-record.", "success");
+            };
+            reader.readAsDataURL(blob);
+
+            // Clean up stream tracks
+            stream.getTracks().forEach(track => track.stop());
+            btnRecordAudio.classList.remove("recording");
+            if (textRecordAudio) textRecordAudio.innerText = "Re-record Voice Note (दोबारा बोलें)";
+            if (iconRecordAudio) iconRecordAudio.className = "fa-solid fa-microphone";
+            if (audioTimer) audioTimer.classList.add("hidden");
+            btnStopAudio.classList.add("hidden");
+            clearInterval(audioRecordInterval);
+          };
+
+          mediaRecorder.start();
+          btnRecordAudio.classList.add("recording");
+          if (textRecordAudio) textRecordAudio.innerText = "Recording... (बोल रहे हैं...)";
+          if (iconRecordAudio) iconRecordAudio.className = "fa-solid fa-microphone-lines text-rose";
+          if (audioTimer) {
+            audioTimer.classList.remove("hidden");
+            audioRecordSeconds = 0;
+            audioTimer.innerText = "00:00";
+            audioRecordInterval = setInterval(() => {
+              audioRecordSeconds++;
+              const m = String(Math.floor(audioRecordSeconds / 60)).padStart(2, '0');
+              const s = String(audioRecordSeconds % 60).padStart(2, '0');
+              audioTimer.innerText = `${m}:${s}`;
+            }, 1000);
+          }
+          btnStopAudio.classList.remove("hidden");
+        } catch (err) {
+          console.warn("Microphone access error:", err);
+          showToast("Microphone access denied. You can still upload an audio file or provide a written note.", "warning");
+        }
+      });
+
+      btnStopAudio.addEventListener("click", () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
       });
     }
 
-    // Submit daily proof & micro-assessment
+    // Audio File Upload
+    if (audioFileInput) {
+      audioFileInput.addEventListener("change", () => {
+        const file = audioFileInput.files && audioFileInput.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            recordedAudioBase64 = reader.result;
+            if (audioPlayer) audioPlayer.src = recordedAudioBase64;
+            if (audioPreviewWrap) audioPreviewWrap.classList.remove("hidden");
+            updateProofStatus();
+            showToast(`Audio file '${file.name}' attached!`, "success");
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    if (btnClearAudio) {
+      btnClearAudio.addEventListener("click", () => {
+        recordedAudioBase64 = "";
+        if (audioFileInput) audioFileInput.value = "";
+        if (audioPlayer) audioPlayer.src = "";
+        if (audioPreviewWrap) audioPreviewWrap.classList.add("hidden");
+        if (textRecordAudio) textRecordAudio.innerText = "Record Voice Note (बोलकर रिकॉर्ड करें)";
+        updateProofStatus();
+      });
+    }
+
+    // Photo Upload & Preview
+    if (proofFile) {
+      proofFile.addEventListener("change", () => {
+        const file = proofFile.files && proofFile.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            uploadedPhotoBase64 = reader.result;
+            if (photoPreviewImg) photoPreviewImg.src = uploadedPhotoBase64;
+            if (photoPreviewName) photoPreviewName.innerText = file.name;
+            if (photoPreviewWrap) photoPreviewWrap.classList.remove("hidden");
+            updateProofStatus();
+            showToast(`Photo '${file.name}' successfully attached!`, "success");
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    if (btnClearPhoto) {
+      btnClearPhoto.addEventListener("click", () => {
+        uploadedPhotoBase64 = "";
+        if (proofFile) proofFile.value = "";
+        if (photoPreviewImg) photoPreviewImg.src = "";
+        if (photoPreviewWrap) photoPreviewWrap.classList.add("hidden");
+        updateProofStatus();
+      });
+    }
+
+    // Submit daily proof & micro-assessment (Strict 1-Proof Enforcement)
     const btnSubmitProof = document.getElementById("btn-submit-cycle-proof");
     if (btnSubmitProof) {
       btnSubmitProof.addEventListener("click", async () => {
         if (activeCycleData && activeCycleData.status === "Completed") {
           showToast("This cycle is archived and completed. Start a new cycle from latest assessment to log proofs.", "warning");
+          return;
+        }
+
+        const isProofValid = updateProofStatus();
+        if (!isProofValid) {
+          showToast("Verification proof required! Please provide either a written description, voice audio note, or photo proof before completing this task. (कम से कम 1 प्रमाण देना अनिवार्य है: विवरण, ऑडियो या फ़ोटो)", "error");
+          if (cycleProofGroup) {
+            cycleProofGroup.classList.remove("shake-invalid");
+            void cycleProofGroup.offsetWidth; // Trigger reflow for animation restart
+            cycleProofGroup.classList.add("shake-invalid");
+          }
+          if (proofTextArea && proofType === "text") proofTextArea.focus();
           return;
         }
 
@@ -6112,9 +6360,17 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         });
 
-        const proofContent = proofType === "text"
-          ? (proofTextArea ? proofTextArea.value.trim() : "")
-          : (proofFile && proofFile.files[0] ? proofFile.files[0].name : "Photo Proof Verified");
+        const textVal = proofTextArea ? proofTextArea.value.trim() : "";
+        let effectiveType = "text";
+        let effectiveContent = textVal;
+
+        if (uploadedPhotoBase64) {
+          effectiveType = "photo";
+          effectiveContent = textVal || "Activity photo proof verified and logged.";
+        } else if (recordedAudioBase64) {
+          effectiveType = "audio";
+          effectiveContent = textVal || "Voice audio note proof recorded and logged.";
+        }
 
         const painLevel = painSlider ? parseFloat(painSlider.value) : 3.0;
         const mobilityComfort = document.getElementById("cycle-micro-mobility") ? document.getElementById("cycle-micro-mobility").value : "Smooth and steady";
@@ -6124,8 +6380,10 @@ document.addEventListener("DOMContentLoaded", () => {
           user_id: userId,
           day_number: targetDay,
           completed_task_ids: completedTaskIds,
-          proof_type: proofType,
-          proof_content: proofContent || `Day ${targetDay} restorative activities executed.`,
+          proof_type: effectiveType,
+          proof_content: effectiveContent,
+          audio_proof_url: recordedAudioBase64 || "",
+          photo_proof_url: uploadedPhotoBase64 || "",
           pain_level: painLevel,
           vitality_score: currentVitalityScore,
           mobility_comfort: mobilityComfort
@@ -6150,6 +6408,9 @@ document.addEventListener("DOMContentLoaded", () => {
             }
           } else {
             showToast(json.error || "Failed to log daily proof", "error");
+            if (json.proof_required && cycleProofGroup) {
+              cycleProofGroup.classList.add("shake-invalid");
+            }
           }
         } catch (err) {
           showToast("Error saving daily proof", "error");
@@ -6455,16 +6716,16 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
 
-      // Pre-fill micro assessment fields if day has logged proof
+      // Pre-fill micro assessment fields and proof status if day has logged proof
+      if (window.__updateCycleProofStatus) {
+        window.__updateCycleProofStatus(proof);
+      }
+
       if (proof) {
-        const proofTextArea = document.getElementById("cycle-proof-text");
         const painSlider = document.getElementById("cycle-micro-pain");
         const painVal = document.getElementById("cycle-val-pain");
         const mobilitySel = document.getElementById("cycle-micro-mobility");
 
-        if (proofTextArea && proof.proof_content) {
-          proofTextArea.value = proof.proof_content;
-        }
         if (painSlider && proof.pain_level !== undefined) {
           painSlider.value = proof.pain_level;
           if (painVal) painVal.innerText = `${proof.pain_level} / 10`;

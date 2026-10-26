@@ -1596,20 +1596,105 @@
           </div>
           <div class="card-body">
             <form id="form-cycle-daily-proof" onsubmit="return false;">
-              <!-- Proof Input -->
-              <div class="form-group mb-3">
-                <label class="block-label"><i class="fa-solid fa-certificate text-emerald"></i> Task Completion Proof / Note:</label>
+              <!-- Proof Input Section (1 Proof Compulsory) -->
+              <div class="form-group mb-3" id="cycle-proof-group">
+                <div class="label-row" style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                  <label class="block-label" style="margin-bottom: 0;">
+                    <i class="fa-solid fa-certificate text-emerald"></i> Task Completion Proof:
+                  </label>
+                  <span class="proof-mandatory-badge" id="proof-mandatory-badge">
+                    <i class="fa-solid fa-asterisk"></i> 1 Proof Compulsory (अनिवार्य)
+                  </span>
+                </div>
+                <p class="proof-sub-hint">
+                  Complete this daily task with at least one verification proof: written description, audio voice note, or photo upload.
+                </p>
+
+                <!-- 3-Way Proof Switcher Tabs -->
                 <div class="proof-type-toggle">
                   <button type="button" class="proof-type-btn active" data-type="text" id="btn-proof-type-text">
-                    <i class="fa-solid fa-pen"></i> Written Observation
+                    <i class="fa-solid fa-pen-fancy"></i> 1. Written Note
+                  </button>
+                  <button type="button" class="proof-type-btn" data-type="audio" id="btn-proof-type-audio">
+                    <i class="fa-solid fa-microphone-lines text-teal"></i> 2. Audio Voice Note
                   </button>
                   <button type="button" class="proof-type-btn" data-type="photo" id="btn-proof-type-photo">
-                    <i class="fa-solid fa-camera"></i> Photo / Upload
+                    <i class="fa-solid fa-camera text-cyan"></i> 3. Photo Upload
                   </button>
                 </div>
-                <textarea id="cycle-proof-text" class="auth-input" rows="2"
-                  placeholder="e.g. Completed 15 min gentle knee stretch and drank 2L water. Walking felt lighter today."></textarea>
-                <input type="file" id="cycle-proof-file" class="auth-input hidden" accept="image/*">
+
+                <!-- 1. Written Description Container -->
+                <div id="cycle-proof-text-container" class="proof-input-container">
+                  <textarea id="cycle-proof-text" class="auth-input" rows="3"
+                    placeholder="e.g. Aaj subah 15 min knee mobility stretch kiya aur 2 glass paani piya. Pair ka dard kam mehsoos ho raha hai."></textarea>
+                  <div class="proof-field-hint">
+                    <small><i class="fa-solid fa-circle-info text-teal"></i> Enter clinical observation, completed reps, or how the elder felt after the activity.</small>
+                  </div>
+                </div>
+
+                <!-- 2. Audio Recording / Voice Note Container -->
+                <div id="cycle-proof-audio-container" class="proof-input-container hidden">
+                  <div class="audio-proof-box glass-panel">
+                    <div class="audio-record-strip">
+                      <button type="button" class="btn-audio-record" id="btn-record-cycle-audio">
+                        <i class="fa-solid fa-microphone" id="icon-record-cycle-audio"></i>
+                        <span id="text-record-cycle-audio">Record Voice Note (बोलकर रिकॉर्ड करें)</span>
+                      </button>
+                      <span class="audio-record-timer hidden" id="cycle-audio-timer">00:00</span>
+                      <button type="button" class="btn-audio-stop hidden" id="btn-stop-cycle-audio">
+                        <i class="fa-solid fa-stop"></i> Stop Recording
+                      </button>
+                    </div>
+                    <div class="audio-file-divider">
+                      <span>OR UPLOAD AUDIO FILE</span>
+                    </div>
+                    <div class="audio-upload-strip">
+                      <input type="file" id="cycle-proof-audio-file" class="auth-input-file" accept="audio/*">
+                    </div>
+                    <div id="cycle-audio-preview-wrap" class="audio-preview-wrap hidden">
+                      <div class="preview-header">
+                        <span><i class="fa-solid fa-volume-high text-teal"></i> Recorded / Selected Audio:</span>
+                        <button type="button" class="btn-clear-proof" id="btn-clear-audio-proof" title="Remove Audio">
+                          <i class="fa-solid fa-trash-can text-rose"></i> Remove
+                        </button>
+                      </div>
+                      <audio id="cycle-audio-player" controls style="width: 100%; margin-top: 6px;"></audio>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. Photo / Picture Upload Container -->
+                <div id="cycle-proof-photo-container" class="proof-input-container hidden">
+                  <div class="photo-proof-box glass-panel">
+                    <div class="photo-upload-strip">
+                      <label for="cycle-proof-file" class="photo-dropzone" id="photo-dropzone-label">
+                        <i class="fa-solid fa-cloud-arrow-up text-teal" style="font-size: 1.8rem; margin-bottom: 6px;"></i>
+                        <span>Click to Select or Capture Activity Photo</span>
+                        <small style="color: var(--text-muted); display: block; margin-top: 4px;">Supports JPG, PNG, WEBP, HEIC from Camera or Gallery</small>
+                      </label>
+                      <input type="file" id="cycle-proof-file" class="hidden" accept="image/*">
+                    </div>
+                    <div id="cycle-photo-preview-wrap" class="photo-preview-wrap hidden">
+                      <div class="preview-header">
+                        <span><i class="fa-solid fa-image text-cyan"></i> Photo Proof Preview:</span>
+                        <button type="button" class="btn-clear-proof" id="btn-clear-photo-proof" title="Remove Photo">
+                          <i class="fa-solid fa-trash-can text-rose"></i> Remove
+                        </button>
+                      </div>
+                      <div class="photo-thumb-container">
+                        <img id="cycle-photo-preview-img" src="" alt="Proof Preview" class="photo-preview-thumb">
+                        <span id="cycle-photo-preview-name" class="photo-filename">photo.jpg</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Real-time Verification Status Banner -->
+                <div class="proof-status-indicator" id="proof-status-indicator">
+                  <span class="proof-status-tag tag-missing" id="proof-status-tag">
+                    <i class="fa-solid fa-circle-exclamation text-amber"></i> Verification proof missing — Please provide written description, voice note, or photo.
+                  </span>
+                </div>
               </div>
 
               <!-- Micro-Assessment (Pain, Vitality, Mobility) -->

@@ -914,6 +914,9 @@ def submit_cycle_daily_proof_log():
         day_number = int(payload.get("day_number", 1))
 
         result = db.submit_cycle_daily_proof(user_id, day_number, payload)
+        if isinstance(result, dict) and not result.get("success", True):
+            return jsonify(result), 400
+
         summary = db.get_seven_day_cycle_summary(user_id)
 
         return jsonify({

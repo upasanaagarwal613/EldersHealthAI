@@ -1183,6 +1183,101 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(old_cyc_data['completed_days_count'], 7)
         self.assertEqual(old_cyc_data['status'], 'Completed')
 
+    def test_daily_task_compulsory_verification_proof(self):
+        """Test strict requirement that at least 1 proof (written note, audio note, or pic) is mandatory for daily task completion"""
+        import random
+        rnum = random.randint(10000000, 99999999)
+        reg_res = self.app.post('/api/auth/register', json={
+            'role': 'user',
+            'full_name': f'Proof User {rnum}',
+            'email': f'proof_{rnum}@gmail.com',
+            'password': 'Password@123',
+            'phone': f'98{rnum}',
+            'age': 71,
+            'gender': 'M',
+            'blood_group': 'B+',
+            'address': 'Proof Lane'
+        })
+        self.assertEqual(reg_res.status_code, 200)
+        user_id = json.loads(reg_res.data)['user']['id']
+
+        # 1. Reject submission with NO proof (empty text, no audio, no photo)
+        res_empty = self.app.post('/api/cycle/daily-log', json={
+            'user_id': user_id,
+            'day_number': 1,
+            'completed_task_ids': ['t_1_1'],
+            'proof_type': 'text',
+            'proof_content': '',
+            'audio_proof_url': '',
+            'photo_proof_url': '',
+            'pain_level': 3.0,
+            'vitality_score': 4
+        })
+        self.assertEqual(res_empty.status_code, 400)
+        data_empty = json.loads(res_empty.data)
+        self.assertFalse(data_empty['success'])
+        self.assertTrue(data_empty.get('proof_required', False))
+        self.assertIn('verification proof', data_empty['error'].lower())
+
+        # 2. Reject whitespace-only text proof
+        res_spaces = self.app.post('/api/cycle/daily-log', json={
+            'user_id': user_id,
+            'day_number': 1,
+            'completed_task_ids': ['t_1_1'],
+            'proof_type': 'text',
+            'proof_content': '    '
+        })
+        self.assertEqual(res_spaces.status_code, 400)
+
+        # 3. Accept with Written Description
+        res_written = self.app.post('/api/cycle/daily-log', json={
+            'user_id': user_id,
+            'day_number': 1,
+            'completed_task_ids': ['t_1_1'],
+            'proof_type': 'text',
+            'proof_content': 'Aaj 15 min gentle knee stretch exercise poora kiya.',
+            'pain_level': 3.0,
+            'vitality_score': 4
+        })
+        self.assertEqual(res_written.status_code, 200)
+        data_written = json.loads(res_written.data)
+        self.assertTrue(data_written['success'])
+        self.assertEqual(data_written['data']['proof_type'], 'text')
+
+        # 4. Accept with Audio Voice Note
+        res_audio = self.app.post('/api/cycle/daily-log', json={
+            'user_id': user_id,
+            'day_number': 2,
+            'completed_task_ids': ['t_2_1'],
+            'proof_type': 'audio',
+            'audio_proof_url': 'data:audio/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAA...',
+            'proof_content': 'Voice note proof recorded',
+            'pain_level': 2.5,
+            'vitality_score': 4
+        })
+        self.assertEqual(res_audio.status_code, 200)
+        data_audio = json.loads(res_audio.data)
+        self.assertTrue(data_audio['success'])
+        self.assertEqual(data_audio['data']['proof_type'], 'audio')
+        self.assertTrue(data_audio['data']['audio_proof_url'].startswith('data:audio/'))
+
+        # 5. Accept with Photo Upload
+        res_photo = self.app.post('/api/cycle/daily-log', json={
+            'user_id': user_id,
+            'day_number': 3,
+            'completed_task_ids': ['t_3_1'],
+            'proof_type': 'photo',
+            'photo_proof_url': 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD...',
+            'proof_content': 'Photo of morning walk steps verified',
+            'pain_level': 2.0,
+            'vitality_score': 5
+        })
+        self.assertEqual(res_photo.status_code, 200)
+        data_photo = json.loads(res_photo.data)
+        self.assertTrue(data_photo['success'])
+        self.assertEqual(data_photo['data']['proof_type'], 'photo')
+        self.assertTrue(data_photo['data']['photo_proof_url'].startswith('data:image/'))
+
 if __name__ == "__main__":
     unittest.main()
 

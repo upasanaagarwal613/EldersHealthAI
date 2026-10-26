@@ -343,6 +343,8 @@ def init_db():
         completed_task_ids TEXT DEFAULT '[]',
         proof_type TEXT DEFAULT 'text',
         proof_content TEXT DEFAULT '',
+        audio_proof_url TEXT DEFAULT '',
+        photo_proof_url TEXT DEFAULT '',
         pain_level REAL DEFAULT 3.0,
         vitality_score INTEGER DEFAULT 4,
         mobility_comfort TEXT DEFAULT 'Smooth',
@@ -353,6 +355,13 @@ def init_db():
         UNIQUE(cycle_id, day_number)
     );
     """)
+
+    # Ensure audio_proof_url and photo_proof_url columns exist
+    for col_def in [("audio_proof_url", "TEXT DEFAULT ''"), ("photo_proof_url", "TEXT DEFAULT ''")]:
+        try:
+            cursor.execute(f"ALTER TABLE cycle_daily_proofs ADD COLUMN {col_def[0]} {col_def[1]}")
+        except Exception:
+            pass
 
     # Check if cycle_daily_proofs needs migration from old (user_id, day_number, log_date) to (cycle_id, day_number)
     try:
@@ -2618,8 +2627,30 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
         except Exception:
             completed_task_ids = [completed_task_ids]
 
-    proof_type = data.get('proof_type', 'text')
-    proof_content = data.get('proof_content', '')
+    proof_type = str(data.get('proof_type') or 'text').lower().strip()
+    proof_content = str(data.get('proof_content') or data.get('clinical_notes') or '').strip()
+    audio_proof_url = str(data.get('audio_proof_url') or data.get('audio_url') or '').strip()
+    photo_proof_url = str(data.get('photo_proof_url') or data.get('photo_url') or '').strip()
+
+    # Handle cross-assignment when proof payload carries audio or photo in proof_content
+    if proof_type == 'audio' and proof_content and not audio_proof_url:
+        audio_proof_url = proof_content
+    elif proof_type == 'photo' and proof_content and not photo_proof_url:
+        photo_proof_url = proof_content
+
+    # Strict Validation:
+    # At least ONE of (Written Description, Audio Note/Upload, Pic/Photo Upload) is COMPULSORY!
+    has_written = bool(proof_content and len(proof_content) >= 3 and proof_type == 'text')
+    has_audio = bool(audio_proof_url or (proof_type == 'audio' and len(proof_content) >= 3))
+    has_photo = bool(photo_proof_url or (proof_type == 'photo' and len(proof_content) >= 3))
+
+    if not (has_written or has_audio or has_photo):
+        return {
+            "success": False,
+            "proof_required": True,
+            "error": "Task completion requires at least one verification proof: written description, audio voice note, or photo upload. (कम से कम 1 प्रमाण देना अनिवार्य है: लिखित विवरण, ऑडियो रिकॉर्डिंग या फ़ोटो अपलोड)"
+        }
+
     pain_level = float(data.get('pain_level', 3.0))
     vitality_score = int(data.get('vitality_score', 4))
     mobility_comfort = str(data.get('mobility_comfort', 'Smooth'))
@@ -2658,11 +2689,13 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
     cursor.execute("""
         INSERT INTO cycle_daily_proofs (
             cycle_id, user_id, day_number, log_date, completed_task_ids,
-            proof_type, proof_content, pain_level, vitality_score, mobility_comfort, decompensation_flag
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            proof_type, proof_content, audio_proof_url, photo_proof_url,
+            pain_level, vitality_score, mobility_comfort, decompensation_flag
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         cycle_id, user_id, day_number, today_str, json.dumps(completed_task_ids),
-        proof_type, proof_content, pain_level, vitality_score, mobility_comfort, decompensation_flag
+        proof_type, proof_content, audio_proof_url, photo_proof_url,
+        pain_level, vitality_score, mobility_comfort, decompensation_flag
     ))
     proof_id = cursor.lastrowid
 
@@ -2689,6 +2722,10 @@ def submit_cycle_daily_proof(user_id: int, day_number: int, data: dict):
         "success": True,
         "proof_id": proof_id,
         "day_number": day_number,
+        "proof_type": proof_type,
+        "proof_content": proof_content,
+        "audio_proof_url": audio_proof_url,
+        "photo_proof_url": photo_proof_url,
         "decompensation_detected": bool(decompensation_flag),
         "decompensation_reason": decompensation_reason,
         "pain_level": pain_level,
