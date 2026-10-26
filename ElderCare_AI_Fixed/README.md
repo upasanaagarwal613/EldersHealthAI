@@ -34,8 +34,7 @@ An intelligent, clinically oriented platform for predicting health risk categori
    - Search, filter, and inspect all 800 historical resident records.
    - Instant "Load into Assessment" capability to evaluate any resident case.
 
-7. **Senior & Caregiver Accessibility**:
-   - High-contrast, large font "Senior Mode" toggle.
+7. **Accessibility & Usability**:
    - Dark and Light theme modes.
    - Responsive, larger touch targets and clear completion guidance for older adults.
 

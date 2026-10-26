@@ -735,8 +735,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================================================
   function initThemeAndAccessibility() {
     const themeBtn = document.getElementById("theme-toggle");
-    const seniorBtn = document.getElementById("senior-mode-toggle");
-
     if (themeBtn) {
       themeBtn.addEventListener("click", () => {
         const isDark = document.body.classList.contains("theme-dark");
@@ -746,14 +744,8 @@ document.addEventListener("DOMContentLoaded", () => {
         renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
       });
     }
-
-    if (seniorBtn) {
-      seniorBtn.addEventListener("click", () => {
-        document.body.classList.toggle("senior-mode");
-        const active = document.body.classList.contains("senior-mode");
-        showToast(active ? "Senior Accessibility Mode Enabled" : "Standard Display Mode Enabled", "info");
-      });
-    }
+    // Ensure senior-mode class is removed
+    document.body.classList.remove("senior-mode");
 
     const menuBtn = document.getElementById("nav-menu-toggle");
     const nav = document.getElementById("main-nav-tabs");

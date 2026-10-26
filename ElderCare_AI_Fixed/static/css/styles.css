@@ -83,29 +83,6 @@ body.theme-light {
   --shadow-lg: 0 16px 36px -4px rgba(25, 48, 35, 0.1), 0 4px 12px -2px rgba(25, 48, 35, 0.05);
 }
 
-/* Senior / High Contrast Accessibility Mode */
-body.senior-mode {
-  font-size: 18px;
-  --font-main: 'Inter', sans-serif;
-}
-
-body.senior-mode .form-card h3,
-body.senior-mode .nav-tab,
-body.senior-mode .preset-btn,
-body.senior-mode .adl-btn,
-body.senior-mode .action-btn {
-  font-size: 1.15em !important;
-  font-weight: 700 !important;
-}
-
-body.senior-mode .adl-btn {
-  padding: 12px 14px !important;
-}
-
-body.senior-mode .value-badge {
-  font-size: 1.1em !important;
-  padding: 6px 14px !important;
-}
 
 /* Base Styles */
 * {
@@ -3845,10 +3822,10 @@ body.theme-light .auth-container {
 }
 
 .form-actions-bar {
-  position: sticky;
-  bottom: 16px;
-  z-index: 20;
-  padding: 4px;
+  position: static;
+  margin-top: 24px;
+  padding: 6px 0 12px 0;
+  width: 100%;
 }
 
 .btn-primary-action {
