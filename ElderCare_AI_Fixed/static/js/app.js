@@ -6502,16 +6502,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderAmbulanceServices(ambulances) {
       if (!ambulanceGrid || !ambulances || ambulances.length === 0) return;
-      ambulanceGrid.innerHTML = ambulances.map(a => `
-        <a href="${escapeHtml(a.direct_dial || `tel:${a.phone}`)}" class="btn-ambulance-item">
-          <div class="amb-icon-wrap"><i class="fa-solid fa-truck-medical"></i></div>
-          <div class="amb-info">
-            <strong>${escapeHtml(a.name || `Ambulance ${a.phone}`)}</strong>
-            <small>${escapeHtml(a.description || a.badge || '24/7 Rapid Emergency Response')}</small>
-          </div>
-          <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Call ${escapeHtml(a.phone)}</span>
-        </a>
-      `).join("");
+      ambulanceGrid.innerHTML = ambulances.map(a => {
+        const phone = String(a.phone || "").trim();
+        let ambClass = "btn-amb-other";
+        let icon = "fa-truck-medical";
+        let title = a.name || `Call ${phone}`;
+
+        if (phone === "108") {
+          ambClass = "btn-amb-108";
+          icon = "fa-truck-medical";
+          title = "Call 108 (National ALS/BLS)";
+        } else if (phone === "112") {
+          ambClass = "btn-amb-112";
+          icon = "fa-shield-halved";
+          title = "Call 112 (Universal Emergency)";
+        } else if (phone === "102") {
+          ambClass = "btn-amb-102";
+          icon = "fa-wheelchair";
+          title = "Call 102 (Elder Transport)";
+        } else if (phone.includes("1099") || (a.name && a.name.includes("CATS"))) {
+          ambClass = "btn-amb-1099";
+          icon = "fa-kit-medical";
+          title = "Call 1099 (Trauma ICU)";
+        }
+
+        const subtitle = a.badge || a.category || "24/7 Rapid Emergency Response";
+
+        return `
+          <a href="${escapeHtml(a.direct_dial || `tel:${phone}`)}" class="btn-ambulance-item ${ambClass}">
+            <div class="amb-icon-wrap"><i class="fa-solid ${icon}"></i></div>
+            <div class="amb-info">
+              <strong>${escapeHtml(title)}</strong>
+              <small>${escapeHtml(subtitle)}</small>
+            </div>
+            <span class="amb-call-pill"><i class="fa-solid fa-phone"></i> Dial ${escapeHtml(phone)}</span>
+          </a>
+        `;
+      }).join("");
     }
 
     function renderRealHospitals(hospitals) {

@@ -7321,6 +7321,7 @@ body.theme-light .care-sheet-modal-footer {
   gap: 18px;
   max-height: 80vh;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .emergency-voice-intake-card {
@@ -8695,6 +8696,10 @@ body.theme-dark .voice-check-badge.status-missing:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .ambulance-banner-header {
@@ -8703,6 +8708,8 @@ body.theme-dark .voice-check-badge.status-missing:hover {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .amb-badge {
@@ -8723,28 +8730,30 @@ body.theme-dark .voice-check-badge.status-missing:hover {
 
 .ambulance-buttons-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
-}
-
-@media (max-width: 800px) {
-  .ambulance-buttons-grid {
-    grid-template-columns: 1fr;
-  }
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .btn-ambulance-item {
   background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
-  padding: 12px 14px;
+  padding: 10px 14px;
   text-decoration: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   color: inherit;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .btn-ambulance-item:hover {
@@ -8779,16 +8788,25 @@ body.theme-dark .voice-check-badge.status-missing:hover {
   background: rgba(16, 185, 129, 0.1);
 }
 
+.btn-amb-1099, .btn-amb-other {
+  border-left: 4px solid #f59e0b !important;
+}
+
+.btn-amb-1099:hover, .btn-amb-other:hover {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
 .amb-icon-wrap {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   background: rgba(239, 68, 68, 0.18);
   color: #ef4444;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   flex-shrink: 0;
 }
 
@@ -8802,29 +8820,39 @@ body.theme-dark .voice-check-badge.status-missing:hover {
   color: #10b981;
 }
 
+.btn-amb-1099 .amb-icon-wrap, .btn-amb-other .amb-icon-wrap {
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+}
+
 .amb-info {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow: hidden;
 }
 
 .amb-info strong {
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 700;
+  display: block;
+  min-width: 0;
 }
 
 .amb-info small {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  display: block;
+  min-width: 0;
 }
 
 .amb-call-pill {
@@ -8850,6 +8878,37 @@ body.theme-dark .voice-check-badge.status-missing:hover {
 .btn-amb-112 .amb-call-pill {
   background: linear-gradient(135deg, #3b82f6, #2563eb);
   box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.btn-amb-1099 .amb-call-pill, .btn-amb-other .amb-call-pill {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+}
+
+@media (max-width: 600px) {
+  .ambulance-buttons-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .btn-ambulance-item {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .amb-icon-wrap {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .amb-info strong {
+    font-size: 0.78rem;
+  }
+  .amb-info small {
+    font-size: 0.68rem;
+  }
+  .amb-call-pill {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+  }
 }
 
 /* Voice Requirement Notice */
@@ -10178,6 +10237,16 @@ body.theme-light .btn-amb-102 {
 body.theme-light .btn-amb-102:hover {
   border-color: #10b981 !important;
   background: #f0fdf4 !important;
+}
+
+body.theme-light .btn-amb-1099,
+body.theme-light .btn-amb-other {
+  border-left: 4px solid #f59e0b !important;
+}
+body.theme-light .btn-amb-1099:hover,
+body.theme-light .btn-amb-other:hover {
+  border-color: #f59e0b !important;
+  background: #fffbeb !important;
 }
 
 body.theme-light .amb-info strong {
