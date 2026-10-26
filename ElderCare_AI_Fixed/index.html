@@ -19,8 +19,13 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  <!-- Chart.js for visualizations -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js for visualizations (Local with CDN fallback) -->
+  <script src="js/chart.min.js"></script>
+  <script>
+    if (typeof Chart === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js"><\/script>');
+    }
+  </script>
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="css/styles.css">
@@ -1267,13 +1272,16 @@
                 <button type="button" class="btn-outline-action btn-sm" id="btn-quick-print-caresheet">
                   <i class="fa-solid fa-print"></i> Print Care Sheet
                 </button>
+                <button type="button" class="btn-outline-action btn-sm" id="btn-export-json">
+                  <i class="fa-solid fa-file-arrow-down"></i> Export Clinical JSON
+                </button>
               </div>
               <span class="text-xs text-secondary"><i class="fa-solid fa-circle-check text-emerald"></i> Verified Clinical Care Directive</span>
             </div>
           </div>
 
           <!-- 3. RESILIENCE RADAR CHART (Chart.js) -->
-          <div class="result-card glass-panel">
+          <div class="result-card glass-panel" id="card-radar-breakdown">
             <div class="card-header">
               <div class="card-icon icon-indigo"><i class="fa-solid fa-chart-line"></i></div>
               <div class="card-header-text">
@@ -1284,67 +1292,153 @@
             <div class="radar-chart-container">
               <canvas id="risk-radar-chart"></canvas>
             </div>
+            <div class="radar-axes-badges">
+              <span class="badge-axis"><i class="fa-solid fa-person-walking"></i> ADL Capacity</span>
+              <span class="badge-axis"><i class="fa-solid fa-brain"></i> Cognitive Acuity</span>
+              <span class="badge-axis"><i class="fa-solid fa-face-smile"></i> Mood Balance</span>
+              <span class="badge-axis"><i class="fa-solid fa-shield-heart"></i> Comorbidity</span>
+              <span class="badge-axis"><i class="fa-solid fa-heart-pulse"></i> Pain Comfort</span>
+              <span class="badge-axis"><i class="fa-solid fa-pills"></i> Rx Safety</span>
+            </div>
+
+            <!-- Dynamic Clinical Explanation & Takeaways -->
+            <div class="radar-explanation-card" id="radar-explanation-box">
+              <div class="radar-expl-header">
+                <div class="radar-expl-title">
+                  <i class="fa-solid fa-chart-pie text-teal"></i>
+                  <span>Graph Analysis & Clinical Meaning</span>
+                </div>
+                <span class="badge-resilience-status" id="radar-overall-resilience-badge">
+                  <i class="fa-solid fa-circle-check text-emerald"></i> Robust Resilience (79% Average)
+                </span>
+              </div>
+              <p class="radar-summary-text" id="radar-summary-text">
+                Yeh 6-axis polygon resident ki biological reserve aur recovery capacity ko darshata hai. Outer boundary (100) optimum wellness dikhati hai, jabki andar jhukne wale axes (dips) specific frailty hazards ko highlight karte hain.
+              </p>
+
+              <!-- Dynamic Key Takeaways -->
+              <div class="radar-highlights-grid">
+                <div class="radar-hl-item hl-strongest">
+                  <small><i class="fa-solid fa-shield-halved text-emerald"></i> Strongest Pillar (Subse Majboot)</small>
+                  <strong id="radar-hl-strongest">ADL Functional Capacity (83.3 / 100)</strong>
+                  <span id="radar-hl-strongest-desc">High self-reliance in daily personal care tasks.</span>
+                </div>
+                <div class="radar-hl-item hl-weakest">
+                  <small><i class="fa-solid fa-triangle-exclamation text-amber"></i> Priority Focus (Dhyan Dene Yogya)</small>
+                  <strong id="radar-hl-weakest">Pain Comfort Index (70.0 / 100)</strong>
+                  <span id="radar-hl-weakest-desc">Mild musculoskeletal discomfort identified; mobility precautions advised.</span>
+                </div>
+              </div>
+
+              <!-- Collapsible Axis Definition Guide -->
+              <div class="radar-domains-guide">
+                <details class="radar-guide-details" open>
+                  <summary><i class="fa-solid fa-circle-info text-teal"></i> What each of the 6 axes means (Click to expand/collapse guide)</summary>
+                  <div class="radar-guide-grid">
+                    <div class="guide-col">
+                      <div class="guide-item">
+                        <strong><i class="fa-solid fa-person-walking text-teal"></i> ADL Functional Capacity</strong>
+                        <p>Katz Index 6 basic daily activities (khana, nahana, kapde pehanna, chalna) me self-reliance score.</p>
+                      </div>
+                      <div class="guide-item">
+                        <strong><i class="fa-solid fa-brain text-indigo"></i> Cognitive Acuity & Alertness</strong>
+                        <p>Mental clarity, memory orientation, alertness, aur daily decision-making capability.</p>
+                      </div>
+                      <div class="guide-item">
+                        <strong><i class="fa-solid fa-face-smile text-emerald"></i> Emotional & Mood Balance</strong>
+                        <p>Depression, anxiety, aur social isolation screening score (higher score = better mental mood).</p>
+                      </div>
+                    </div>
+                    <div class="guide-col">
+                      <div class="guide-item">
+                        <strong><i class="fa-solid fa-shield-heart text-rose"></i> Comorbidity Resilience</strong>
+                        <p>Multiple chronic diseases (BP, Sugar, Heart, Kidney) se ladne aur withstand karne ki physiological capacity.</p>
+                      </div>
+                      <div class="guide-item">
+                        <strong><i class="fa-solid fa-heart-pulse text-amber"></i> Pain Comfort Index</strong>
+                        <p>Daily body pain se azaadi (higher score = dard-mukt aur aasan mobility).</p>
+                      </div>
+                      <div class="guide-item">
+                        <strong><i class="fa-solid fa-pills text-purple"></i> Pharmacological Safety</strong>
+                        <p>Polypharmacy (5+ medicines) aur adverse drug reaction se protection rating.</p>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </div>
           </div>
 
           <!-- 4. EXPLAINABLE AI ATTRIBUTION -->
-          <div class="result-card glass-panel">
+          <div class="result-card glass-panel" id="card-explainable-ai">
             <div class="card-header">
               <div class="card-icon icon-emerald"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
               <div class="card-header-text">
-                <h3>Explainable AI (Risk Accelerators vs Protective)</h3>
-                <p>Key clinical determinants driving individual risk tier</p>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <h3>Explainable AI Clinical Attribution</h3>
+                  <span class="badge-pill-cyan"><i class="fa-solid fa-code-compare"></i> SHAP Feature Impact</span>
+                </div>
+                <p>Quantified risk accelerators vs protective physiological assets driving patient risk tier</p>
+              </div>
+            </div>
+
+            <!-- Force Balance Meter -->
+            <div class="xai-force-balance-meter">
+              <div class="force-labels-row">
+                <span class="force-lbl risk"><i class="fa-solid fa-triangle-exclamation text-rose"></i> Risk Accelerators: <strong id="xai-risk-points">+46% Force</strong></span>
+                <span class="force-lbl-center" id="xai-balance-status"><i class="fa-solid fa-scale-balanced"></i> Protective Reserve Dominant (62%)</span>
+                <span class="force-lbl prot"><i class="fa-solid fa-shield-halved text-emerald"></i> Protective Shield: <strong id="xai-prot-points">-74% Force</strong></span>
+              </div>
+              <div class="force-track">
+                <div class="force-fill-risk" id="xai-bar-risk" style="width: 38%;"></div>
+                <div class="force-fill-prot" id="xai-bar-prot" style="width: 62%;"></div>
               </div>
             </div>
 
             <div class="xai-columns">
               <div class="xai-box xai-drivers">
-                <h4><i class="fa-solid fa-triangle-exclamation text-rose"></i> Risk Accelerators</h4>
-                <ul class="factor-list" id="drivers-list">
+                <h4><i class="fa-solid fa-triangle-exclamation text-rose"></i> Top Risk Accelerators (Vulnerabilities)</h4>
+                <div class="factor-list" id="drivers-list">
                   <!-- Dynamically populated -->
-                </ul>
+                </div>
               </div>
               <div class="xai-box xai-protective">
-                <h4><i class="fa-solid fa-shield-halved text-emerald"></i> Protective Assets</h4>
-                <ul class="factor-list" id="protective-list">
+                <h4><i class="fa-solid fa-shield-halved text-emerald"></i> Protective Clinical Assets (Shield)</h4>
+                <div class="factor-list" id="protective-list">
                   <!-- Dynamically populated -->
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <!-- 5. ACTIONABLE CLINICAL PROTOCOL LIST -->
-          <div class="result-card glass-panel">
-            <div class="card-header">
-              <div class="card-icon icon-amber"><i class="fa-solid fa-clipboard-check"></i></div>
-              <div class="card-header-text">
-                <h3>Personalized Clinical Action Plan</h3>
-                <p>Caregiver directives, nursing orders, and emergency triggers</p>
+                </div>
               </div>
             </div>
 
-            <div class="protocol-sections">
-              <div class="protocol-block">
-                <h5><i class="fa-solid fa-hands-holding-child"></i> ADL Functional Interventions</h5>
-                <ul class="action-bullet-list" id="adl-protocols-list"></ul>
+            <!-- Counterfactual Care Simulator (What-If Analysis) -->
+            <div class="xai-counterfactual-box" id="xai-simulation-drawer">
+              <div class="cf-header">
+                <div class="cf-title">
+                  <i class="fa-solid fa-wand-magic-sparkles text-teal"></i>
+                  <span>What-If Clinical Care Simulator (Counterfactual Reasoning)</span>
+                  <span class="badge-pill-cyan">Live Optimization</span>
+                </div>
+                <span class="cf-subtitle">Simulate achievable clinical interventions to evaluate real-time health score recovery</span>
               </div>
-              <div class="protocol-block">
-                <h5><i class="fa-solid fa-kit-medical"></i> Medical Surveillance & Disease Orders</h5>
-                <ul class="action-bullet-list" id="clinical-recs-list"></ul>
-              </div>
-              <div class="protocol-block protocol-emergency">
-                <h5><i class="fa-solid fa-truck-medical text-rose"></i> Immediate Emergency Escalation Triggers</h5>
-                <ul class="action-bullet-list text-rose" id="emergency-triggers-list"></ul>
-              </div>
-            </div>
 
-            <!-- Export & Print Actions -->
-            <div class="export-actions-strip">
-              <button type="button" class="btn-outline-action" id="btn-print-careplan">
-                <i class="fa-solid fa-print"></i> Print Clinical Care Sheet
-              </button>
-              <button type="button" class="btn-outline-action" id="btn-export-json">
-                <i class="fa-solid fa-file-arrow-down"></i> Export Clinical JSON
-              </button>
+              <div class="cf-simulations-list" id="cf-simulations-container">
+                <!-- Dynamically populated -->
+              </div>
+
+              <div class="cf-impact-result-strip">
+                <div>
+                  <span class="text-xs text-muted" style="display: block;">Simulated Health Status Score:</span>
+                  <div class="cf-scores-compare">
+                    <span class="score-cur" id="cf-score-baseline">64.8</span>
+                    <i class="fa-solid fa-arrow-right-long text-teal"></i>
+                    <strong class="score-projected" id="cf-score-projected">77.3 / 100</strong>
+                    <span class="badge-gain" id="cf-score-gain-badge">+12.5 Points</span>
+                  </div>
+                </div>
+                <span class="badge-projected-tier" id="cf-tier-projected">
+                  <i class="fa-solid fa-shield-heart text-emerald"></i> Low Risk Transition Feasible
+                </span>
+              </div>
             </div>
           </div>
 
@@ -1363,20 +1457,6 @@
                 <span class="badge badge-teal" id="recs-condition-badge"><i class="fa-solid fa-notes-medical"></i> Clinical Condition Matched</span>
                 <span class="text-sm text-secondary" id="recs-subtitle-text">Activities tailored to your assessment</span>
               </div>
-              <div class="recs-actions-group">
-                <span class="badge-auto-enrolled" id="recs-auto-status-badge">
-                  <i class="fa-solid fa-circle-check text-emerald"></i> Auto-Enrolled into Daily Tasks
-                </span>
-                <button type="button" class="btn-outline-action btn-sm" id="btn-jump-recovery-tab">
-                  <i class="fa-solid fa-calendar-check"></i> Open Full Tracker Tab
-                </button>
-              </div>
-            </div>
-
-            <!-- Auto-tasks Guidance Banner -->
-            <div class="auto-tasks-guide-banner">
-              <i class="fa-solid fa-wand-magic-sparkles text-teal"></i>
-              <span>All recommended activities have been <strong>automatically enrolled into your daily tasks</strong>. Mark them as completed below to immediately see your progress on the Recovery Chart!</span>
             </div>
 
             <div class="activity-recs-list" id="recommended-activities-container">
@@ -1384,204 +1464,11 @@
             </div>
           </div>
 
-          <!-- 7. RECOVERY & IMPROVEMENT PROGRESS (LIVE REPORT CHART) -->
-          <div class="result-card glass-panel" id="card-report-recovery-progress">
-            <div class="chart-header-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-              <div class="card-header" style="margin-bottom: 0; padding: 0;">
-                <div class="card-icon icon-emerald"><i class="fa-solid fa-chart-line"></i></div>
-                <div class="card-header-text">
-                  <h3>Recovery & Improvement Progress Chart</h3>
-                  <p id="report-chart-status-headline">Track daily task adherence, functional recovery index, and pain reduction</p>
-                </div>
-              </div>
-              <div class="chart-time-pills">
-                <button type="button" class="chart-pill-btn" data-report-days="7">7 Days</button>
-                <button type="button" class="chart-pill-btn active" data-report-days="14">14 Days</button>
-                <button type="button" class="chart-pill-btn" data-report-days="30">30 Days</button>
-              </div>
-            </div>
-
-            <!-- 4 Summary Stat Cards -->
-            <div class="recovery-stats-grid" style="margin-bottom: 18px;">
-              <div class="rec-stat-card">
-                <span class="rec-stat-label">Today's Adherence</span>
-                <span class="rec-stat-val text-emerald" id="report-stat-adherence-val">0.0%</span>
-                <span class="rec-stat-sub" id="report-stat-tasks-count">0 / 0 Completed Today</span>
-              </div>
-              <div class="rec-stat-card">
-                <span class="rec-stat-label">Recovery Vitality Index</span>
-                <span class="rec-stat-val text-teal" id="report-stat-recovery-score-val">58.0 <small style="font-size: 0.9rem; font-weight: 500;">/ 100</small></span>
-                <span class="rec-stat-sub text-teal" id="report-stat-recovery-gain"><i class="fa-solid fa-arrow-trend-up"></i> Functional Gain</span>
-              </div>
-              <div class="rec-stat-card">
-                <span class="rec-stat-label">Pain Severity</span>
-                <span class="rec-stat-val text-rose" id="report-stat-pain-val">4.5 <small style="font-size: 0.9rem; font-weight: 500;">/ 10</small></span>
-                <span class="rec-stat-sub text-emerald" id="report-stat-pain-delta"><i class="fa-solid fa-arrow-down"></i> Therapeutic Relief</span>
-              </div>
-              <div class="rec-stat-card">
-                <span class="rec-stat-label">Rehabilitation Routine</span>
-                <span class="rec-stat-val text-amber" id="report-stat-streak-val">Active</span>
-                <span class="rec-stat-sub text-amber"><i class="fa-solid fa-circle-check"></i> Auto-Synced</span>
-              </div>
-            </div>
-
-            <!-- Live Chart Canvas -->
-            <div class="chart-canvas-container" style="position: relative; height: 320px; width: 100%;">
-              <canvas id="report-recovery-progress-chart"></canvas>
-            </div>
-
-            <div class="report-chart-footer" style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px;">
-              <small class="text-secondary"><i class="fa-solid fa-circle-info text-teal"></i> Marking tasks completed above immediately updates this chart in real time.</small>
-              <button type="button" class="btn-outline-action btn-sm" id="btn-report-go-tracker">
-                <i class="fa-solid fa-calendar-check"></i> Open Full Daily Tracker Tab
-              </button>
-            </div>
-          </div>
-
         </div>
       </div>
     </section>
 
-    <!-- ======================================================================= -->
-    <!-- USER PORTAL - TAB: DAILY RECOVERY TRACKER & PROGRESS CHART             -->
-    <!-- ======================================================================= -->
-    <section class="tab-pane" id="recovery-tracker-tab">
-      <div class="portal-pane-header glass-panel">
-        <div class="pane-title-group">
-          <div class="pane-icon icon-teal"><i class="fa-solid fa-calendar-check"></i></div>
-          <div>
-            <h2>Daily Recovery & Health Task Tracker</h2>
-            <p>Track prescribed condition-based activities, monitor daily completion streaks, and follow your functional recovery over time.</p>
-          </div>
-        </div>
-        <div class="recovery-meta-strip">
-          <span class="streak-pill-badge" id="tracker-streak-badge">
-            <i class="fa-solid fa-fire"></i> <span id="streak-days-count">3-Day</span> Recovery Streak
-          </span>
-          <span class="live-save-status" id="tracker-adherence-pill">
-            <i class="fa-solid fa-circle-check text-emerald"></i> <span id="today-adherence-label">80% Done Today</span>
-          </span>
-        </div>
-      </div>
 
-      <div class="recovery-main-grid">
-        <!-- LEFT COLUMN: TODAY'S ACTIVE TASKS & CHECKLIST -->
-        <div class="today-tasks-container">
-          <!-- Progress Header Box -->
-          <div class="tasks-progress-header">
-            <div class="tasks-progress-top">
-              <span class="tasks-progress-title">
-                <i class="fa-solid fa-list-check text-emerald"></i> Today's Prescribed Tasks
-              </span>
-              <span class="badge badge-low" id="today-tasks-count">4 / 5 Completed</span>
-            </div>
-            <div class="tasks-meter-bar">
-              <div class="tasks-meter-fill" id="today-tasks-meter" style="width: 80%;"></div>
-            </div>
-            <div class="tasks-action-bar" style="margin-top: 14px;">
-              <small class="text-secondary"><i class="fa-regular fa-calendar"></i> <span id="tracker-current-date">Today's Schedule</span></small>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" class="btn-primary-action btn-sm" id="btn-open-add-task-modal">
-                  <i class="fa-solid fa-plus"></i> Add Custom Task
-                </button>
-                <button type="button" class="btn-outline-action btn-sm" id="btn-refresh-tasks">
-                  <i class="fa-solid fa-arrows-rotate"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Interactive Daily Checklist Items -->
-          <div class="daily-checklist-items" id="daily-tasks-checklist-container">
-            <!-- Dynamically populated tasks -->
-          </div>
-
-          <!-- Daily Vitals & Pain Reduction Logger Card -->
-          <div class="recovery-vitals-logger-card">
-            <div class="card-header" style="margin-bottom: 8px;">
-              <div class="card-icon icon-rose" style="width: 32px; height: 32px; font-size: 0.9rem;"><i class="fa-solid fa-heart-pulse"></i></div>
-              <div class="card-header-text">
-                <h4 style="font-size: 0.95rem; font-weight: 700;">Log Today's Pain & Mobility Check-In</h4>
-                <p style="font-size: 0.78rem;">Records your daily improvement point on the recovery progression chart</p>
-              </div>
-            </div>
-            <div class="vitals-logger-grid">
-              <div class="form-group">
-                <label for="input-daily-pain" style="font-size: 0.8rem; font-weight: 600;">Current Pain Severity (0 - 10)</label>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <input type="range" id="input-daily-pain" min="0" max="10" step="0.5" value="3.5" style="flex: 1;" oninput="document.getElementById('val-daily-pain-badge').innerText = this.value">
-                  <span class="value-badge" id="val-daily-pain-badge" style="font-size: 0.85rem; padding: 4px 10px;">3.5</span>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="input-daily-notes" style="font-size: 0.8rem; font-weight: 600;">Daily Feeling / Rehabilitation Notes</label>
-                <input type="text" id="input-daily-notes" class="text-input" placeholder="e.g. Knee felt much looser after morning quad stretch" style="font-size: 0.82rem; padding: 6px 12px;">
-              </div>
-            </div>
-            <div style="text-align: right; margin-top: 10px;">
-              <button type="button" class="btn-primary-action btn-sm" id="btn-save-daily-vitals">
-                <i class="fa-solid fa-check-double"></i> Save Check-In Vitals
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- RIGHT COLUMN: RECOVERY & IMPROVEMENT PROGRESS CHART -->
-        <div class="progress-chart-panel">
-          <!-- 4 Summary Stat Cards -->
-          <div class="recovery-stats-grid">
-            <div class="rec-stat-card">
-              <span class="rec-stat-label">Adherence Rate</span>
-              <span class="rec-stat-val text-emerald" id="stat-adherence-val">84.2%</span>
-              <span class="rec-stat-sub"><i class="fa-solid fa-arrow-trend-up"></i> Active Routine Adherence</span>
-            </div>
-            <div class="rec-stat-card">
-              <span class="rec-stat-label">Recovery Index</span>
-              <span class="rec-stat-val text-teal" id="stat-recovery-score-val">78.0 <small style="font-size: 0.9rem; font-weight: 500;">/ 100</small></span>
-              <span class="rec-stat-sub text-teal"><i class="fa-solid fa-circle-check"></i> +20.0 pts gain</span>
-            </div>
-            <div class="rec-stat-card">
-              <span class="rec-stat-label">Pain Severity</span>
-              <span class="rec-stat-val text-rose" id="stat-pain-val">3.5 <small style="font-size: 0.9rem; font-weight: 500;">/ 10</small></span>
-              <span class="rec-stat-sub text-emerald"><i class="fa-solid fa-arrow-down"></i> -1.7 pts reduction</span>
-            </div>
-            <div class="rec-stat-card">
-              <span class="rec-stat-label">Consecutive Streak</span>
-              <span class="rec-stat-val text-amber" id="stat-streak-val">3 Days</span>
-              <span class="rec-stat-sub text-amber"><i class="fa-solid fa-award"></i> Optimal Progress</span>
-            </div>
-          </div>
-
-          <!-- Main Chart Card -->
-          <div class="result-card glass-panel" style="margin-bottom: 0;">
-            <div class="chart-header-row">
-              <div class="card-header" style="margin-bottom: 0; padding: 0;">
-                <div class="card-icon icon-emerald"><i class="fa-solid fa-chart-line"></i></div>
-                <div class="card-header-text">
-                  <h3>Recovery & Improvement Progress Chart</h3>
-                  <p id="chart-status-headline">Tracking daily adherence, pain reduction & recovery score</p>
-                </div>
-              </div>
-              <div class="chart-time-filters">
-                <button type="button" class="chart-filter-btn" data-days="7">7 Days</button>
-                <button type="button" class="chart-filter-btn active" data-days="14">14 Days</button>
-                <button type="button" class="chart-filter-btn" data-days="30">30 Days</button>
-              </div>
-            </div>
-
-            <div class="recovery-chart-canvas-wrap">
-              <canvas id="recovery-progress-chart"></canvas>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 0.76rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 8px;">
-              <span><i class="fa-solid fa-circle" style="color: #10b981;"></i> Recovery Vitality Index (0-100)</span>
-              <span><i class="fa-solid fa-circle" style="color: #22d3ee;"></i> Task Adherence (%)</span>
-              <span><i class="fa-solid fa-circle" style="color: #fb7185;"></i> Pain Level (0-10)</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ======================================================================= -->
     <!-- USER PORTAL - 7-DAY PERSONALIZED HEALTH IMPROVEMENT CYCLE               -->
@@ -1973,12 +1860,12 @@
         <table class="history-table" id="user-history-table">
           <thead>
             <tr>
-              <th>Date & Time</th>
-              <th>Health Risk Category</th>
-              <th>Katz ADL Score</th>
-              <th>Health Index</th>
-              <th>Care Requirement Tier</th>
-              <th>Action</th>
+              <th><i class="fa-regular fa-clock text-teal"></i> Timing & Date</th>
+              <th><i class="fa-solid fa-triangle-exclamation text-rose"></i> Predicted Risk Category</th>
+              <th><i class="fa-solid fa-person-walking text-emerald"></i> Katz ADL Score</th>
+              <th><i class="fa-solid fa-heart-pulse text-teal"></i> Health Index</th>
+              <th><i class="fa-solid fa-hand-holding-medical text-amber"></i> Care Requirement Tier</th>
+              <th><i class="fa-solid fa-file-waveform text-teal"></i> Clinical Directives Sheet</th>
             </tr>
           </thead>
           <tbody id="user-history-tbody">
@@ -2734,76 +2621,7 @@
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODALS: ADD RECOVERY HEALTH TASK                                         -->
-  <!-- ========================================================================= -->
-  <div class="modal-overlay hidden" id="modal-add-recovery-task">
-    <div class="modal-content glass-panel">
-      <div class="modal-header">
-        <h3><i class="fa-solid fa-calendar-plus text-emerald"></i> Add Daily Recovery Health Task</h3>
-        <button type="button" class="btn-modal-close" id="btn-close-task-modal"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <form id="form-add-recovery-task" class="modal-body" onsubmit="return false;">
-        <div class="auth-input-group">
-          <label for="input-task-title">Task Title / Activity Name <span class="text-rose">*</span></label>
-          <input type="text" id="input-task-title" class="auth-input" placeholder="e.g. 15-Minute Quad & Knee Extension Stretch" required>
-        </div>
 
-        <div class="auth-grid-2col">
-          <div class="auth-input-group">
-            <label for="input-task-category">Category</label>
-            <select id="input-task-category" class="auth-input">
-              <option value="Mobility & Strength">Mobility & Strength</option>
-              <option value="Pain Relief">Pain Relief</option>
-              <option value="Cardiovascular Wellness">Cardiovascular Wellness</option>
-              <option value="Metabolic Regulation">Metabolic Regulation</option>
-              <option value="Functional ADL">Functional ADL</option>
-              <option value="Vitality & Hydration">Vitality & Hydration</option>
-              <option value="Daily Surveillance">Daily Surveillance</option>
-            </select>
-          </div>
-          <div class="auth-input-group">
-            <label for="input-task-frequency">Target Cadence</label>
-            <select id="input-task-frequency" class="auth-input">
-              <option value="Daily">Daily</option>
-              <option value="Morning">Morning (8:00 AM)</option>
-              <option value="Evening Routine">Evening Routine</option>
-              <option value="Twice Daily">Twice Daily</option>
-              <option value="After Lunch">After Meals</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="auth-grid-2col">
-          <div class="auth-input-group">
-            <label for="input-task-condition">Condition Targeted</label>
-            <input type="text" id="input-task-condition" class="auth-input" placeholder="e.g. Knee Osteoarthritis, Hypertension">
-          </div>
-          <div class="auth-input-group">
-            <label for="input-task-duration">Duration (Minutes)</label>
-            <input type="number" id="input-task-duration" class="auth-input" value="15" min="2" max="120">
-          </div>
-        </div>
-
-        <div class="auth-input-group">
-          <label for="input-task-instruction">Instructions / Guidance Notes</label>
-          <textarea id="input-task-instruction" class="auth-input" rows="2" placeholder="e.g. Sit upright on sturdy chair. Repeat 10 slow extensions per leg."></textarea>
-        </div>
-
-        <div class="auth-input-group">
-          <label for="input-task-benefit">Expected Health Benefit</label>
-          <input type="text" id="input-task-benefit" class="auth-input" placeholder="e.g. Stabilizes patellofemoral joint and eases walking stiffness.">
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn-outline-action" id="btn-cancel-task-modal">Cancel</button>
-          <button type="button" class="btn-primary-action" id="btn-submit-recovery-task">
-            <i class="fa-solid fa-plus"></i> Add to Daily Routine
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <!-- ========================================================================= -->
   <!-- MODAL: PROACTIVE DECOMPENSATION CHECK-IN DIALOGUE                         -->
@@ -3257,7 +3075,7 @@
           <div class="care-icon-box" style="width: 42px; height: 42px;"><i class="fa-solid fa-file-waveform text-teal"></i></div>
           <div>
             <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700;">Clinical Care Directives Summary Sheet</h3>
-            <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">Comprehensive Multidisciplinary Geriatric Care &amp; Rehabilitation Plan</p>
+            <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);" id="cs-modal-subtitle">Comprehensive Multidisciplinary Geriatric Care &amp; Rehabilitation Plan</p>
           </div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">

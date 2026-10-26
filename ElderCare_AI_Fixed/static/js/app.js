@@ -724,6 +724,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // Load session or show login overlay
   checkExistingSession();
 
+  // Render initial 6-Axis Geriatric Resilience Profile & Explainable AI immediately on page startup
+  setTimeout(() => {
+    renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
+    renderExplainableAI(state.lastPrediction?.explainability, state.lastPrediction?.predictions);
+  }, 120);
+
   // =========================================================================
   // 1. THEME & ACCESSIBILITY
   // =========================================================================
@@ -737,7 +743,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.body.classList.toggle("theme-dark", !isDark);
         document.body.classList.toggle("theme-light", isDark);
         themeBtn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
-        if (radarChartInstance) renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
+        renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
       });
     }
 
@@ -1349,6 +1355,9 @@ document.addEventListener("DOMContentLoaded", () => {
       loadUserRecoveryTasks();
       loadRecoveryProgressChart(currentChartDays);
       updateAssessmentReadiness();
+      setTimeout(() => {
+        renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
+      }, 100);
     } else if (role === "provider") {
       roleBadge.innerText = "Care Provider";
       roleBadge.className = "user-role-badge badge-role-provider";
@@ -1376,9 +1385,6 @@ document.addEventListener("DOMContentLoaded", () => {
       </button>
       <button class="nav-tab" data-tab="cycle-tab">
         <i class="fa-solid fa-arrows-spin text-emerald"></i> <span class="nav-tab-label">7-Day Cycle</span>
-      </button>
-      <button class="nav-tab" data-tab="recovery-tracker-tab">
-        <i class="fa-solid fa-calendar-check text-teal"></i> <span class="nav-tab-label">Daily Tracker</span>
       </button>
       <button class="nav-tab" data-tab="user-profile-tab">
         <i class="fa-solid fa-user-pen"></i> <span class="nav-tab-label">Profile</span>
@@ -1460,8 +1466,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (activePane) activePane.classList.add("active");
 
     // Render chart if radar visible
-    if (tabId === "assessment-tab" && state.lastPrediction) {
-      renderRadarChart(state.lastPrediction.explainability?.risk_radar_dimensions);
+    if (tabId === "assessment-tab") {
+      setTimeout(() => {
+        renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
+      }, 50);
     }
 
     // Refresh Assessment History
@@ -1469,11 +1477,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadUserAssessmentsHistory(state.currentUser ? (state.currentUser.linked_elder_id || state.currentUser.id) : null);
     }
 
-    // Refresh Recovery Tracker & Progress Chart
-    if (tabId === "recovery-tracker-tab") {
-      loadUserRecoveryTasks();
-      setTimeout(() => loadRecoveryProgressChart(currentChartDays), 80);
-    }
 
     // Refresh 7-Day Improvement Cycle
     if (tabId === "cycle-tab") {
@@ -1697,38 +1700,114 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  async function loadUserAssessmentsHistory(userId) {
+  async function loadUserAssessmentsHistory(userId = null) {
     const tbody = document.getElementById("user-history-tbody");
     if (!tbody) return;
 
     const renderRows = (records) => {
-      tbody.innerHTML = records.map(item => {
-        const badgeClass = item.risk_category === "High" ? "badge-high" : (item.risk_category === "Moderate" ? "badge-mod" : "badge-low");
+      window.cachedUserAssessments = records;
+      tbody.innerHTML = records.map((item, idx) => {
         const itemId = item.id !== undefined ? item.id : Date.now();
+
+        // 1. Timing
+        const timeStr = item.created_at || item.completedAt || new Date().toLocaleString();
+        let dateFormatted = timeStr;
+        let timeFormatted = "";
+        try {
+          const d = new Date(timeStr);
+          if (!isNaN(d.getTime())) {
+            dateFormatted = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+            timeFormatted = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+          }
+        } catch (e) {}
+
+        // 2. Risk Category
+        const pred = item.prediction_results || item.result || {};
+        const riskCat = item.risk_category || pred.predictions?.health_risk_category || "Moderate";
+        let badgeClass = "badge-mod";
+        let riskIcon = "fa-shield-halved";
+        if (riskCat === "High") {
+          badgeClass = "badge-high";
+          riskIcon = "fa-triangle-exclamation";
+        } else if (riskCat === "Low") {
+          badgeClass = "badge-low";
+          riskIcon = "fa-shield-heart";
+        }
+
+        // 3. ADL Score & Status
+        let adlScoreVal = item.adl_score !== undefined ? Number(item.adl_score) : pred.calculated_metrics?.adl_score;
+        if (adlScoreVal !== undefined && !isNaN(adlScoreVal)) adlScoreVal = adlScoreVal.toFixed(1);
+        else adlScoreVal = "66.7";
+        const adlStatus = item.adl_status || pred.calculated_metrics?.adl_status || (Number(adlScoreVal) >= 100 ? "Independent" : "Dependent");
+        const isIndep = String(adlStatus).toLowerCase() === "independent";
+
+        // 4. Health Index / Score
+        let healthScoreVal = item.health_score !== undefined ? Number(item.health_score) : (pred.predictions?.health_status_score ?? pred.predictions?.health_score);
+        if (healthScoreVal !== undefined && !isNaN(healthScoreVal)) healthScoreVal = healthScoreVal.toFixed(1);
+        else healthScoreVal = "64.8";
+
+        // 5. Care Requirement Tier
+        const cp = pred.care_plan || {};
+        const tierBadge = cp.tier_badge || item.care_tier || pred.predictions?.care_requirement || (riskCat === "High" ? "Tier 3: Intensive Skilled Nursing" : (riskCat === "Moderate" ? "Tier 2: Intermediate Assisted Support" : "Tier 1: Independent Wellness Maintenance"));
+        let tierColorClass = "tier-amber";
+        if (riskCat === "High" || String(tierBadge).toLowerCase().includes("tier 3") || String(tierBadge).toLowerCase().includes("intensive")) {
+          tierColorClass = "tier-rose";
+        } else if (riskCat === "Low" || String(tierBadge).toLowerCase().includes("tier 1") || String(tierBadge).toLowerCase().includes("independent")) {
+          tierColorClass = "tier-emerald";
+        }
+
         return `
           <tr>
-            <td><strong>${escapeHtml(item.created_at || new Date().toLocaleString())}</strong></td>
-            <td><span class="badge ${badgeClass}">${escapeHtml(item.risk_category || "Moderate")}</span></td>
-            <td>${item.adl_score !== undefined ? item.adl_score : "—"}% (${escapeHtml(item.adl_status || "Independent")})</td>
-            <td><strong>${item.health_score !== undefined ? item.health_score : "—"}</strong> / 100</td>
-            <td><small>${escapeHtml(item.care_tier || "Standard")}</small></td>
             <td>
-              <button class="preset-btn btn-sm" onclick="window.loadSavedAssessment('${itemId}')">
-                <i class="fa-solid fa-eye"></i> View
-              </button>
+              <div class="history-time-cell">
+                <span class="history-time-main"><i class="fa-regular fa-calendar-check text-teal"></i> ${escapeHtml(dateFormatted)}${idx === 0 ? ' <span class="badge-tier-tag tier-emerald" style="font-size: 0.65rem; padding: 1px 6px; margin-left: 6px;"><i class="fa-solid fa-sparkles"></i> Latest</span>' : ''}</span>
+                ${timeFormatted ? `<span class="history-time-sub"><i class="fa-regular fa-clock"></i> ${escapeHtml(timeFormatted)}</span>` : ''}
+              </div>
+            </td>
+            <td>
+              <span class="badge ${badgeClass}">
+                <i class="fa-solid ${riskIcon}"></i> ${escapeHtml(riskCat)} Risk
+              </span>
+            </td>
+            <td>
+              <strong>${adlScoreVal}%</strong>
+              <span class="badge-adl-status ${isIndep ? 'status-green' : 'status-amber'}">${escapeHtml(adlStatus)}</span>
+            </td>
+            <td>
+              <span class="health-index-badge">
+                <i class="fa-solid fa-heart-pulse"></i>
+                <strong>${healthScoreVal}</strong> <small style="opacity:0.8;">/ 100</small>
+              </span>
+            </td>
+            <td>
+              <span class="badge-tier-tag ${tierColorClass}">
+                <i class="fa-solid fa-hand-holding-medical"></i> ${escapeHtml(tierBadge)}
+              </span>
+            </td>
+            <td>
+              <div class="history-actions-wrap">
+                <button type="button" class="btn-primary-action btn-sm" onclick="window.viewHistoricalCareSheet('${itemId}')" title="Open Clinical Care Directives Summary Sheet for this assessment">
+                  <i class="fa-solid fa-file-waveform"></i> View Sheet
+                </button>
+                <button type="button" class="btn-outline-action btn-sm" onclick="window.loadSavedAssessment('${itemId}')" title="Re-populate assessment form with this historical record">
+                  <i class="fa-solid fa-arrow-rotate-left"></i>
+                </button>
+              </div>
             </td>
           </tr>
         `;
       }).join("");
     };
 
+    let allRecords = [];
+    const targetUserId = userId || (state.currentUser ? state.currentUser.id : 1);
+
     try {
-      if (userId) {
-        const res = await fetch(`/api/user/assessments?user_id=${userId}`);
+      if (targetUserId) {
+        const res = await fetch(`/api/user/assessments?user_id=${targetUserId}`);
         const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          renderRows(json.data);
-          return;
+        if (json.success && Array.isArray(json.data)) {
+          allRecords = json.data;
         }
       }
     } catch (e) {
@@ -1736,12 +1815,71 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const localHist = JSON.parse(localStorage.getItem("elderhealth_completed_assessments_v2") || "[]");
-    if (localHist.length > 0) {
-      renderRows(localHist);
+    const existingIds = new Set(allRecords.map(a => String(a.id)));
+    for (const loc of localHist) {
+      if (loc && loc.id && !existingIds.has(String(loc.id))) {
+        allRecords.push(loc);
+        existingIds.add(String(loc.id));
+      }
+    }
+
+    // Sort descending by timestamp (newest assessment first)
+    allRecords.sort((a, b) => {
+      const timeA = new Date(a.created_at || a.completedAt || 0).getTime();
+      const timeB = new Date(b.created_at || b.completedAt || 0).getTime();
+      return timeB - timeA;
+    });
+
+    if (allRecords.length > 0) {
+      renderRows(allRecords);
     } else {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center">No assessments recorded yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center" style="padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-clipboard-question" style="font-size: 1.5rem; display: block; margin-bottom: 8px;"></i>No assessment records recorded yet. Complete an evaluation to view historical clinical sheets.</td></tr>`;
     }
   }
+
+  window.viewHistoricalCareSheet = async function (assessmentId) {
+    try {
+      let found = null;
+      if (window.cachedUserAssessments && Array.isArray(window.cachedUserAssessments)) {
+        found = window.cachedUserAssessments.find(a => String(a.id) === String(assessmentId));
+      }
+
+      if (!found && state.currentUser && state.currentUser.id) {
+        const res = await fetch(`/api/user/assessments?user_id=${state.currentUser.id}`);
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          window.cachedUserAssessments = json.data;
+          found = json.data.find(a => String(a.id) === String(assessmentId));
+        }
+      }
+
+      if (!found) {
+        const localHist = JSON.parse(localStorage.getItem("elderhealth_completed_assessments_v2") || "[]");
+        found = localHist.find(a => String(a.id) === String(assessmentId));
+      }
+
+      if (!found) {
+        showToast("Assessment record not found.", "error");
+        return;
+      }
+
+      // Track active viewing assessment
+      state.activeViewingAssessment = found;
+
+      // Populate print sheet & modal with this historical assessment
+      populatePrintSheet(found);
+
+      // Open the Clinical Care Sheet modal
+      const modalSheet = document.getElementById("modal-client-care-sheet");
+      if (modalSheet) {
+        modalSheet.classList.remove("hidden");
+        showToast(`Opening Clinical Care Sheet for Assessment #${assessmentId}`, "info");
+      }
+    } catch (e) {
+      console.error("Error viewing historical care sheet:", e);
+      showToast("Could not open clinical care sheet.", "error");
+    }
+  };
 
   // =========================================================================
   // 5. PROVIDER PORTAL MODULES (EARNINGS IN ₹, HOURS, SKILLS, SERVICES)
@@ -2736,9 +2874,8 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       triggerAutoSaveIndicator(true);
       const payload = { ...state };
-      if (state.currentUser && state.currentUser.role === "user") {
-        payload.user_id = state.currentUser.id;
-      }
+      const currentUserId = (state.currentUser && state.currentUser.id) ? state.currentUser.id : 1;
+      payload.user_id = currentUserId;
 
       // Default optional supplementary vitals if not provided so prediction never breaks
       if (payload.weight_kg === null || payload.weight_kg === undefined || payload.weight_kg === "") payload.weight_kg = 60.0;
@@ -2757,43 +2894,93 @@ document.addEventListener("DOMContentLoaded", () => {
       if (json.success && json.data) {
         state.lastPrediction = json.data;
         renderPredictionResults(json.data);
+
+        // Snapshot of this assessment's exact inputs BEFORE resetting form!
+        const inputSnapshot = {
+          age: (state.age !== null && state.age !== undefined && state.age !== "") ? Number(state.age) : 75,
+          gender: state.gender || 'F',
+          weight_kg: (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "") ? Number(state.weight_kg) : 60.0,
+          height_cm: (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "") ? Number(state.height_cm) : 160.0,
+          eating: (state.eating !== null && state.eating !== undefined) ? state.eating : 0,
+          bathing: (state.bathing !== null && state.bathing !== undefined) ? state.bathing : 0,
+          dressing: (state.dressing !== null && state.dressing !== undefined) ? state.dressing : 0,
+          toileting: (state.toileting !== null && state.toileting !== undefined) ? state.toileting : 0,
+          moving: (state.moving !== null && state.moving !== undefined) ? state.moving : 0,
+          walking: (state.walking !== null && state.walking !== undefined) ? state.walking : 0,
+          hearing_impairment: state.hearing_impairment ? 1 : 0,
+          depression_score: (state.depression_score !== null && state.depression_score !== undefined && state.depression_score !== "") ? Number(state.depression_score) : 2.0,
+          pain_present: (state.pain_present !== null && state.pain_present !== undefined) ? Number(state.pain_present) : 0,
+          pain_level: (state.pain_level !== null && state.pain_level !== undefined && state.pain_level !== "") ? Number(state.pain_level) : 0,
+          pain_location: state.pain_location || "None",
+          medication_count: (state.medication_count !== null && state.medication_count !== undefined && state.medication_count !== "") ? Number(state.medication_count) : 3,
+          diabetes: state.diabetes ? 1 : 0,
+          hypertension: state.hypertension ? 1 : 0,
+          heart_disease: state.heart_disease ? 1 : 0,
+          arthritis: state.arthritis ? 1 : 0,
+          stroke: state.stroke ? 1 : 0,
+          respiratory_disease: state.respiratory_disease ? 1 : 0,
+          kidney_disease: state.kidney_disease ? 1 : 0,
+          other_chronic_condition: state.other_chronic_condition ? 1 : 0,
+          other_disease_name: state.other_disease_name || "",
+          patient_name: state.currentUser?.full_name || "Elder Resident",
+          blood_group: state.currentUser?.blood_group || "O+",
+          emergency_contact: state.currentUser?.emergency_contact || "+91 98123 45678 (Family / Kin)"
+        };
+
+        const savedId = json.saved_assessment_id || Date.now();
+        const assessmentRecord = {
+          id: savedId,
+          user_id: currentUserId,
+          full_name: state.currentUser?.full_name || "Elder Resident",
+          created_at: new Date().toISOString(),
+          assessment_data: inputSnapshot,
+          input_data: inputSnapshot,
+          input: inputSnapshot,
+          prediction_results: json.data,
+          result: json.data,
+          risk_category: json.data.predictions?.health_risk_category || "Moderate",
+          health_score: json.data.predictions?.health_status_score ?? json.data.predictions?.health_score ?? 70,
+          adl_score: json.data.calculated_metrics?.adl_score !== undefined ? json.data.calculated_metrics.adl_score : 100,
+          adl_status: json.data.calculated_metrics?.adl_status || "Independent",
+          care_tier: json.data.care_plan?.tier_badge || json.data.predictions?.care_requirement || "Standard Care",
+          recommendations: state.currentRecommendations || []
+        };
+
+        // Set as active completed assessment
+        state.lastCompletedAssessment = assessmentRecord;
+        state.activeViewingAssessment = assessmentRecord;
+
+        // IMMEDIATELY generate & populate the Clinical Care Sheet for this assessment!
+        populatePrintSheet(assessmentRecord);
+
+        // Save to local storage cache as well
+        try {
+          localStorage.setItem("elderhealth_last_completed_assessment_v2", JSON.stringify(assessmentRecord));
+          const history = JSON.parse(localStorage.getItem("elderhealth_completed_assessments_v2") || "[]");
+          const filteredHist = history.filter(h => String(h.id) !== String(savedId));
+          filteredHist.unshift(assessmentRecord);
+          localStorage.setItem("elderhealth_completed_assessments_v2", JSON.stringify(filteredHist.slice(0, 50)));
+
+          if (!window.cachedUserAssessments) window.cachedUserAssessments = [];
+          window.cachedUserAssessments = window.cachedUserAssessments.filter(h => String(h.id) !== String(savedId));
+          window.cachedUserAssessments.unshift(assessmentRecord);
+        } catch (e) {
+          console.warn("Could not write assessment to local storage", e);
+        }
+
+        // Once the assessment runs and is saved to history, clear the draft
+        localStorage.removeItem(ASSESSMENT_DRAFT_KEY);
+
+        // Refresh the user history table right away!
+        loadUserAssessmentsHistory(currentUserId);
+
         if (manualClick) {
-          try {
-            const record = {
-              id: json.saved_assessment_id || Date.now(),
-              created_at: new Date().toLocaleString(),
-              input: { ...state },
-              input_data: { ...state },
-              assessment_data: { ...state },
-              result: json.data,
-              prediction_results: json.data,
-              risk_category: json.data.predictions?.health_risk_category || "Moderate",
-              health_score: json.data.predictions?.health_status_score || 70,
-              adl_score: json.data.calculated_metrics?.adl_score !== undefined ? json.data.calculated_metrics.adl_score : 100,
-              adl_status: json.data.calculated_metrics?.adl_status || "Independent",
-              care_tier: json.data.predictions?.care_requirement || "Standard Care",
-              completedAt: new Date().toISOString()
-            };
-            localStorage.setItem("elderhealth_last_completed_assessment_v2", JSON.stringify(record));
-            const history = JSON.parse(localStorage.getItem("elderhealth_completed_assessments_v2") || "[]");
-            history.unshift(record);
-            localStorage.setItem("elderhealth_completed_assessments_v2", JSON.stringify(history.slice(0, 50)));
-
-            // Once the assessment runs and is saved to history, clear the draft
-            localStorage.removeItem(ASSESSMENT_DRAFT_KEY);
-
-            // Refresh the history table
-            loadUserAssessmentsHistory(state.currentUser ? state.currentUser.id : null);
-          } catch (e) {
-            console.warn("Could not save completed assessment to history", e);
-          }
-
           // Clear the form fields, badges, and voice inputs so user follows the exact same procedure for a new assessment
           resetAssessmentForm(true, false);
 
           const banner = document.getElementById("banner-assessment-completed");
           if (banner) banner.classList.remove("hidden");
-          showToast("Assessment complete & saved to History! Form reset — speak or enter details for a new assessment.", "success");
+          showToast("Assessment complete & Clinical Care Sheet generated! Saved to History.", "success");
         }
       }
     } catch (e) {
@@ -2921,27 +3108,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Resilience Radar Chart
     renderRadarChart(explainability.risk_radar_dimensions);
 
-    // Explainable AI Lists
-    const driversUl = document.getElementById("drivers-list");
-    const protectUl = document.getElementById("protective-list");
-
-    if (driversUl) {
-      driversUl.innerHTML = (explainability.top_risk_drivers || []).map(d => `
-        <li class="factor-item">
-          <strong>${escapeHtml(d.factor)}</strong>
-          <p>${escapeHtml(d.description)}</p>
-        </li>
-      `).join("") || "<li>No critical accelerators detected.</li>";
-    }
-
-    if (protectUl) {
-      protectUl.innerHTML = (explainability.protective_factors || []).map(p => `
-        <li class="factor-item factor-protective">
-          <strong>${escapeHtml(p.factor)}</strong>
-          <p>${escapeHtml(p.description)}</p>
-        </li>
-      `).join("") || "<li>None recorded.</li>";
-    }
+    // Enhanced Explainable AI (Quantified Drivers, Protective Assets, Force Balance Meter, Counterfactual Simulator)
+    renderExplainableAI(explainability, data.predictions);
 
     // Care Protocols
     const adlUl = document.getElementById("adl-protocols-list");
@@ -2962,56 +3130,127 @@ document.addEventListener("DOMContentLoaded", () => {
     loadSevenDayCycleData();
   }
 
+  const DEFAULT_6_AXIS_DIMENSIONS = {
+    "ADL Functional Capacity": 83.3,
+    "Cognitive Acuity & Alertness": 75.0,
+    "Emotional & Mood Balance": 73.3,
+    "Comorbidity Resilience": 75.0,
+    "Pain Comfort Index": 70.0,
+    "Pharmacological Safety": 70.0
+  };
+
   function renderRadarChart(dims) {
     const canvas = document.getElementById("risk-radar-chart");
-    if (!canvas || !dims) return;
+    if (!canvas) return;
 
-    const labels = Object.keys(dims);
-    const values = Object.values(dims);
+    if (typeof Chart === "undefined") {
+      setTimeout(() => renderRadarChart(dims), 200);
+      return;
+    }
+
+    // Always guarantee all 6 clinical resilience dimensions
+    const effectiveDims = {};
+    const baseSource = (dims && typeof dims === "object" && Object.keys(dims).length > 0) ? dims : DEFAULT_6_AXIS_DIMENSIONS;
+
+    // 1. ADL Capacity
+    effectiveDims["ADL Functional Capacity"] = baseSource["ADL Functional Capacity"] !== undefined 
+      ? Number(baseSource["ADL Functional Capacity"]) 
+      : 83.3;
+
+    // 2. Cognitive Acuity
+    if (baseSource["Cognitive Acuity & Alertness"] !== undefined) {
+      effectiveDims["Cognitive Acuity & Alertness"] = Number(baseSource["Cognitive Acuity & Alertness"]);
+    } else if (baseSource["Cognitive Resilience"] !== undefined) {
+      effectiveDims["Cognitive Acuity & Alertness"] = Number(baseSource["Cognitive Resilience"]);
+    } else {
+      const cog = (state.cognition_score !== null && state.cognition_score !== undefined) ? Number(state.cognition_score) : 75.0;
+      effectiveDims["Cognitive Acuity & Alertness"] = Math.round(Math.max(0, Math.min(100, cog)));
+    }
+
+    // 3. Emotional & Mood
+    effectiveDims["Emotional & Mood Balance"] = baseSource["Emotional & Mood Balance"] !== undefined 
+      ? Number(baseSource["Emotional & Mood Balance"]) 
+      : 73.3;
+
+    // 4. Comorbidity Resilience
+    effectiveDims["Comorbidity Resilience"] = baseSource["Comorbidity Resilience"] !== undefined 
+      ? Number(baseSource["Comorbidity Resilience"]) 
+      : 75.0;
+
+    // 5. Pain Comfort
+    effectiveDims["Pain Comfort Index"] = baseSource["Pain Comfort Index"] !== undefined 
+      ? Number(baseSource["Pain Comfort Index"]) 
+      : 70.0;
+
+    // 6. Pharmacological Safety
+    effectiveDims["Pharmacological Safety"] = baseSource["Pharmacological Safety"] !== undefined 
+      ? Number(baseSource["Pharmacological Safety"]) 
+      : 70.0;
+
+    const labels = Object.keys(effectiveDims);
+    const values = Object.values(effectiveDims);
     const isDark = document.body.classList.contains("theme-dark");
 
-    const textColor = isDark ? "#a7f3d0" : "#1e382b";
-    const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(30, 56, 43, 0.12)";
-    const chartColor = isDark ? "#10b981" : "#1e382b";
-    const fillColor = isDark ? "rgba(16, 185, 129, 0.25)" : "rgba(30, 56, 43, 0.15)";
+    const textColor = isDark ? "#a7f3d0" : "#134e4a";
+    const gridColor = isDark ? "rgba(255, 255, 255, 0.15)" : "rgba(19, 78, 74, 0.15)";
+    const chartColor = isDark ? "#34d399" : "#0d9488";
+    const fillColor = isDark ? "rgba(52, 211, 153, 0.3)" : "rgba(13, 148, 136, 0.22)";
+    const pointColor = isDark ? "#10b981" : "#0f766e";
 
     if (radarChartInstance) {
-      radarChartInstance.destroy();
+      try {
+        radarChartInstance.destroy();
+      } catch (err) {
+        console.warn("Notice: destroyed previous radarChartInstance", err);
+      }
+      radarChartInstance = null;
     }
+
+    // Force canvas display style and dimensions
+    canvas.style.display = "block";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
 
     radarChartInstance = new Chart(canvas, {
       type: "radar",
       data: {
         labels: labels,
         datasets: [{
-          label: "Capacity Index (0-100)",
+          label: "Geriatric Resilience Index (0-100)",
           data: values,
           backgroundColor: fillColor,
           borderColor: chartColor,
-          pointBackgroundColor: chartColor,
+          pointBackgroundColor: pointColor,
           pointBorderColor: "#ffffff",
           pointHoverBackgroundColor: "#ffffff",
           pointHoverBorderColor: chartColor,
-          borderWidth: 2.5
+          borderWidth: 2.5,
+          pointRadius: 4.5,
+          pointHoverRadius: 6.5
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: {
+          duration: 350
+        },
         scales: {
           r: {
             min: 0,
             max: 100,
             ticks: {
-              stepSize: 25,
-              display: false,
-              backdropColor: "transparent"
+              stepSize: 20,
+              display: true,
+              color: isDark ? "rgba(255, 255, 255, 0.45)" : "rgba(19, 78, 74, 0.45)",
+              backdropColor: "transparent",
+              font: { size: 9, family: "'Plus Jakarta Sans', sans-serif" }
             },
             grid: { color: gridColor },
             angleLines: { color: gridColor },
             pointLabels: {
               color: textColor,
-              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: "600" }
+              font: { family: "'Plus Jakarta Sans', sans-serif", size: 11, weight: "700" }
             }
           }
         },
@@ -3019,12 +3258,324 @@ document.addEventListener("DOMContentLoaded", () => {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: (ctx) => ` Capacity: ${ctx.raw} / 100`
+              label: (ctx) => ` Resilience Capacity: ${ctx.raw} / 100`
             }
           }
         }
       }
     });
+
+    // Dynamically update clinical interpretation and explanation below the 6-axis graph
+    updateRadarExplanation(effectiveDims);
+  }
+
+  function updateRadarExplanation(dims) {
+    const box = document.getElementById("radar-explanation-box");
+    if (!box || !dims) return;
+
+    const entries = Object.entries(dims);
+    if (entries.length === 0) return;
+
+    // Calculate Average Resilience Score across all 6 axes
+    const sum = entries.reduce((acc, [, val]) => acc + Number(val || 0), 0);
+    const avg = Math.round(sum / entries.length);
+
+    // Identify Strongest Pillar and Weakest Priority Domain
+    const sorted = [...entries].sort((a, b) => Number(b[1]) - Number(a[1]));
+    const strongest = sorted[0];
+    const weakest = sorted[sorted.length - 1];
+
+    // Status Badge & Narrative Text
+    const badgeEl = document.getElementById("radar-overall-resilience-badge");
+    const summaryEl = document.getElementById("radar-summary-text");
+
+    let statusText = "High Overall Resilience";
+    let statusClass = "badge-resilience-status";
+    let iconHtml = '<i class="fa-solid fa-circle-check text-emerald"></i>';
+    let summaryText = "";
+
+    if (avg >= 75) {
+      statusText = `Robust Resilience (${avg}% Avg)`;
+      statusClass = "badge-resilience-status";
+      iconHtml = '<i class="fa-solid fa-circle-check text-emerald"></i>';
+      summaryText = `Overall geriatric resilience is robust (${avg}/100 average). Graph outer boundary tak faila hua hai jo patient ki strong biological reserve aur high independence ko reflect karta hai.`;
+    } else if (avg >= 50) {
+      statusText = `Moderate Resilience (${avg}% Avg)`;
+      statusClass = "badge-resilience-status status-mod";
+      iconHtml = '<i class="fa-solid fa-triangle-exclamation text-amber"></i>';
+      summaryText = `Resilience capacity is moderately compromised (${avg}/100 average). Graph ke andar jhukne wale (indented) points un specific kshetron ko darshate hain jahan caregiver surveillance aur routine clinical care ki zaroorat hai.`;
+    } else {
+      statusText = `High Vulnerability (${avg}% Avg)`;
+      statusClass = "badge-resilience-status status-low";
+      iconHtml = '<i class="fa-solid fa-circle-exclamation text-rose"></i>';
+      summaryText = `Severe physiological capacity deficit detected (${avg}/100 average). Graph shrinked/contracted hai jo acute frailty hazard ko dikhata hai; patient ko intensive nursing oversight aur fall safeguards anivarya hain.`;
+    }
+
+    if (badgeEl) {
+      badgeEl.className = statusClass;
+      badgeEl.innerHTML = `${iconHtml} ${statusText}`;
+    }
+    if (summaryEl) {
+      summaryEl.innerText = summaryText;
+    }
+
+    // Strongest Pillar Details
+    const hlStrongest = document.getElementById("radar-hl-strongest");
+    const hlStrongestDesc = document.getElementById("radar-hl-strongest-desc");
+    if (hlStrongest && strongest) {
+      hlStrongest.innerText = `${strongest[0]} (${strongest[1]} / 100)`;
+      hlStrongestDesc.innerText = getDomainDescription(strongest[0], strongest[1], true);
+    }
+
+    // Weakest Priority Domain Details
+    const hlWeakest = document.getElementById("radar-hl-weakest");
+    const hlWeakestDesc = document.getElementById("radar-hl-weakest-desc");
+    if (hlWeakest && weakest) {
+      hlWeakest.innerText = `${weakest[0]} (${weakest[1]} / 100)`;
+      hlWeakestDesc.innerText = getDomainDescription(weakest[0], weakest[1], false);
+    }
+  }
+
+  function getDomainDescription(domain, val, isStrong) {
+    const descriptions = {
+      "ADL Functional Capacity": isStrong 
+        ? "Daily personal care tasks (eating, bathing, dressing, walking) me independent self-reliance."
+        : "ADL self-care me assistance ki zaroorat; mobility grab-bars aur caregiver assistance anivarya.",
+      "Cognitive Acuity & Alertness": isStrong
+        ? "Mental clarity, memory orientation, alertness, aur daily decision-making bilkul intact hai."
+        : "Mild-to-moderate memory ya attention frailty; structured daily routines aur hydration helpful.",
+      "Emotional & Mood Balance": isStrong
+        ? "High emotional equilibrium; social withdrawal ya depression ke lakshan negligible hain."
+        : "Low mood/depression indicators; social interaction aur gentle outdoor engagement recommended.",
+      "Comorbidity Resilience": isStrong
+        ? "Zero ya minimal chronic disease burden; cardiac aur metabolic stability optimum hai."
+        : "Multiple chronic diseases detected (BP, Sugar, Heart, Arthritis); regular vital tracking zaroori.",
+      "Pain Comfort Index": isStrong
+        ? "Low pain disturbance; resident daily physical therapy aasan aur comfortable tareeqe se kar sakte hain."
+        : "Active physical/joint pain mobility ko limit kar raha hai; physiotherapy aur pain review recommended.",
+      "Pharmacological Safety": isStrong
+        ? "Low prescription volume; drug-drug interaction ya adverse medicine event ka hazard minimal hai."
+        : "High medicine count (5+ medications / polypharmacy risk); physician dawai review zaroori."
+    };
+    return descriptions[domain] || (isStrong ? "Optimum clinical capacity noted." : "Domain requires caregiver surveillance.");
+  }
+
+  // =========================================================================
+  // EXPLAINABLE AI ATTRIBUTION & WHAT-IF CLINICAL CARE SIMULATOR
+  // =========================================================================
+  function renderExplainableAI(explainability, predictions) {
+    if (!explainability) explainability = {};
+    const rawDrivers = explainability.top_risk_drivers || [];
+    const rawProtective = explainability.protective_factors || [];
+
+    // 1. Top Risk Drivers (Accelerators)
+    const driversEl = document.getElementById("drivers-list");
+    if (driversEl) {
+      if (rawDrivers.length === 0) {
+        driversEl.innerHTML = `
+          <div class="factor-item-rich prot-card">
+            <div class="factor-top-meta">
+              <span class="factor-domain-badge"><i class="fa-solid fa-circle-check text-emerald"></i> Stable Risk Profile</span>
+              <span class="factor-weight-badge weight-prot">0% Hazard</span>
+            </div>
+            <strong class="factor-title-strong"><i class="fa-solid fa-shield-heart text-emerald"></i> No Critical Accelerators Detected</strong>
+            <p class="factor-desc-text">Assessment indicators reflect minimal physiological risk factors. Continue routine preventive wellness.</p>
+          </div>
+        `;
+      } else {
+        driversEl.innerHTML = rawDrivers.map(d => {
+          const factor = typeof d === 'string' ? d : (d.factor || 'Risk Factor');
+          const desc = typeof d === 'string' ? '' : (d.description || '');
+          const domain = typeof d === 'string' ? 'Clinical' : (d.domain || 'Clinical');
+          const icon = typeof d === 'string' ? 'fa-triangle-exclamation' : (d.icon || 'fa-triangle-exclamation');
+          const weight = typeof d === 'string' ? 15 : Math.abs(d.weight || 15);
+          const actionTip = typeof d === 'string' ? '' : (d.action_tip || '');
+
+          return `
+            <div class="factor-item-rich risk-card">
+              <div class="factor-top-meta">
+                <span class="factor-domain-badge"><i class="fa-solid ${escapeHtml(icon)} text-rose"></i> ${escapeHtml(domain)}</span>
+                <span class="factor-weight-badge weight-risk">+${weight}% Force</span>
+              </div>
+              <strong class="factor-title-strong">${escapeHtml(factor)}</strong>
+              ${desc ? `<p class="factor-desc-text">${escapeHtml(desc)}</p>` : ''}
+              ${actionTip ? `
+                <div class="factor-action-pill">
+                  <i class="fa-solid fa-notes-medical"></i>
+                  <span><strong>Clinical Action:</strong> ${escapeHtml(actionTip)}</span>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    // 2. Protective Clinical Assets (Shield)
+    const protectEl = document.getElementById("protective-list");
+    if (protectEl) {
+      if (rawProtective.length === 0) {
+        protectEl.innerHTML = `
+          <div class="factor-item-rich risk-card">
+            <div class="factor-top-meta">
+              <span class="factor-domain-badge"><i class="fa-solid fa-circle-info text-amber"></i> Clinical Alert</span>
+              <span class="factor-weight-badge weight-risk">Low Reserve</span>
+            </div>
+            <strong class="factor-title-strong">No Protective Assets Recorded</strong>
+            <p class="factor-desc-text">Targeted physical therapy, nutrition, and medication review needed to build physiological resilience.</p>
+          </div>
+        `;
+      } else {
+        protectEl.innerHTML = rawProtective.map(p => {
+          const factor = typeof p === 'string' ? p : (p.factor || 'Protective Asset');
+          const desc = typeof p === 'string' ? '' : (p.description || '');
+          const domain = typeof p === 'string' ? 'Physiological' : (p.domain || 'Physiological');
+          const icon = typeof p === 'string' ? 'fa-shield-halved' : (p.icon || 'fa-shield-halved');
+          const weight = typeof p === 'string' ? 14 : Math.abs(p.weight || 14);
+          const actionTip = typeof p === 'string' ? '' : (p.action_tip || '');
+
+          return `
+            <div class="factor-item-rich prot-card">
+              <div class="factor-top-meta">
+                <span class="factor-domain-badge"><i class="fa-solid ${escapeHtml(icon)} text-emerald"></i> ${escapeHtml(domain)}</span>
+                <span class="factor-weight-badge weight-prot">-${weight}% Force</span>
+              </div>
+              <strong class="factor-title-strong">${escapeHtml(factor)}</strong>
+              ${desc ? `<p class="factor-desc-text">${escapeHtml(desc)}</p>` : ''}
+              ${actionTip ? `
+                <div class="factor-action-pill">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <span><strong>Sustain:</strong> ${escapeHtml(actionTip)}</span>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    // 3. Force Balance Meter
+    let riskForce = Number(explainability.total_risk_force) || 0;
+    let protForce = Number(explainability.total_protective_force) || 0;
+    if (riskForce === 0 && protForce === 0) {
+      riskForce = rawDrivers.reduce((sum, d) => sum + (typeof d === 'object' && d.weight ? Math.abs(d.weight) : 15), 0);
+      protForce = rawProtective.reduce((sum, p) => sum + (typeof p === 'object' && p.weight ? Math.abs(p.weight) : 15), 0);
+    }
+    const totalForce = Math.max(1, riskForce + protForce);
+    const riskPct = Math.round((riskForce / totalForce) * 100);
+    const protPct = 100 - riskPct;
+
+    const riskPointsEl = document.getElementById("xai-risk-points");
+    const protPointsEl = document.getElementById("xai-prot-points");
+    const barRiskEl = document.getElementById("xai-bar-risk");
+    const barProtEl = document.getElementById("xai-bar-prot");
+    const balanceStatusEl = document.getElementById("xai-balance-status");
+
+    if (riskPointsEl) riskPointsEl.innerText = `+${riskForce}% Force`;
+    if (protPointsEl) protPointsEl.innerText = `-${protForce}% Force`;
+    if (barRiskEl) barRiskEl.style.width = `${riskPct}%`;
+    if (barProtEl) barProtEl.style.width = `${protPct}%`;
+    if (balanceStatusEl) {
+      if (protPct >= 50) {
+        balanceStatusEl.innerHTML = `<i class="fa-solid fa-scale-balanced text-emerald"></i> Protective Reserve Dominant (${protPct}%)`;
+      } else {
+        balanceStatusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose"></i> Risk Acceleration Dominant (${riskPct}%)`;
+      }
+    }
+
+    // 4. Counterfactual What-If Simulator
+    renderCounterfactualSimulator(explainability.counterfactuals, predictions);
+  }
+
+  function renderCounterfactualSimulator(counterfactuals, predictions) {
+    const cfContainer = document.getElementById("cf-simulations-container");
+    const baselineScoreEl = document.getElementById("cf-score-baseline");
+    const projectedScoreEl = document.getElementById("cf-score-projected");
+    const gainBadgeEl = document.getElementById("cf-score-gain-badge");
+    const tierProjectedEl = document.getElementById("cf-tier-projected");
+
+    if (!cfContainer) return;
+
+    const baseScore = Number(predictions?.health_status_score ?? predictions?.health_score ?? 64.8);
+    if (baselineScoreEl) baselineScoreEl.innerText = baseScore.toFixed(1);
+
+    const items = (Array.isArray(counterfactuals) && counterfactuals.length > 0) ? counterfactuals : [
+      {
+        id: "cf_mobility_default",
+        label: "Targeted gait therapy & walking transfer rehabilitation",
+        domain: "Mobility",
+        score_gain: 12.0,
+        clinical_impact: "Removes highest mechanical fall risk accelerator and caregiver load."
+      },
+      {
+        id: "cf_pain_default",
+        label: "Alleviate active pain to comfort baseline (≤ 2.0 / 10)",
+        domain: "Pain Relief",
+        score_gain: 8.5,
+        clinical_impact: "Enables active mobility, restorative sleep, and joint recovery."
+      },
+      {
+        id: "cf_wellness_default",
+        label: "Daily structured hydration & cognitive engagement routine",
+        domain: "Preventive Care",
+        score_gain: 4.5,
+        clinical_impact: "Boosts daily alert stamina and neurocognitive orientation."
+      }
+    ];
+
+    cfContainer.innerHTML = items.map((item, idx) => {
+      const isChecked = idx === 0;
+      return `
+        <label class="cf-sim-item ${isChecked ? 'active' : ''}" for="sim-chk-${idx}">
+          <div class="cf-sim-label">
+            <input type="checkbox" id="sim-chk-${idx}" class="cf-checkbox" data-gain="${Number(item.score_gain) || 0}" ${isChecked ? 'checked' : ''}>
+            <span>${escapeHtml(item.label)}</span>
+            <span class="badge-pill-cyan" style="font-size:0.65rem; padding:1px 6px;">${escapeHtml(item.domain || 'Intervention')}</span>
+          </div>
+          <span class="cf-sim-gain">+${(Number(item.score_gain) || 0).toFixed(1)} Pts</span>
+        </label>
+      `;
+    }).join("");
+
+    function updateSimulationOutcome() {
+      let totalGain = 0;
+      const checkboxes = cfContainer.querySelectorAll(".cf-checkbox");
+      checkboxes.forEach(chk => {
+        const parent = chk.closest(".cf-sim-item");
+        if (chk.checked) {
+          if (parent) parent.classList.add("active");
+          totalGain += Number(chk.dataset.gain) || 0;
+        } else {
+          if (parent) parent.classList.remove("active");
+        }
+      });
+
+      const projected = Math.min(100.0, Math.round((baseScore + totalGain) * 10) / 10);
+      if (projectedScoreEl) projectedScoreEl.innerText = `${projected.toFixed(1)} / 100`;
+      if (gainBadgeEl) gainBadgeEl.innerText = `+${totalGain.toFixed(1)} Points`;
+
+      if (tierProjectedEl) {
+        if (projected >= 75) {
+          tierProjectedEl.innerHTML = `<i class="fa-solid fa-shield-heart text-emerald"></i> Low Risk Transition Feasible`;
+          tierProjectedEl.style.borderColor = "rgba(16, 185, 129, 0.4)";
+          tierProjectedEl.style.color = "var(--emerald, #10b981)";
+        } else if (projected >= 55) {
+          tierProjectedEl.innerHTML = `<i class="fa-solid fa-shield-halved text-amber"></i> Moderate Risk Stabilization Feasible`;
+          tierProjectedEl.style.borderColor = "rgba(245, 158, 11, 0.4)";
+          tierProjectedEl.style.color = "var(--amber, #f59e0b)";
+        } else {
+          tierProjectedEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose"></i> Intensive Surveillance Still Required`;
+          tierProjectedEl.style.borderColor = "rgba(239, 68, 68, 0.4)";
+          tierProjectedEl.style.color = "var(--rose, #ef4444)";
+        }
+      }
+    }
+
+    cfContainer.querySelectorAll(".cf-checkbox").forEach(chk => {
+      chk.addEventListener("change", updateSimulationOutcome);
+    });
+
+    updateSimulationOutcome();
   }
 
   function initPresets() {
@@ -3139,6 +3690,18 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCalculatedUI();
     saveAssessmentDraft();
     updateAssessmentReadiness();
+
+    // Dynamically update the 6-Axis Geriatric Resilience Profile for the loaded preset
+    const presetDimensions = {
+      "ADL Functional Capacity": Math.round(100 - (["eating", "bathing", "dressing", "toileting", "moving", "walking"].filter(d => p[d] === 1 || String(p[d]).toLowerCase() === "dependent").length / 6.0) * 100),
+      "Cognitive Acuity & Alertness": Math.round(Math.max(0, Math.min(100, p.cognition_score || 75.0))),
+      "Emotional & Mood Balance": Math.round(Math.max(0, 100 - ((p.depression_score || 4.0) * 6.67))),
+      "Comorbidity Resilience": Math.round(Math.max(0, 100 - (([p.diabetes, p.hypertension, p.heart_disease, p.arthritis, p.stroke, p.respiratory_disease, p.kidney_disease, p.other_chronic_condition].filter(Boolean).length) * 12.5))),
+      "Pain Comfort Index": Math.round(Math.max(0, 100 - ((p.pain_level || 0) * 10))),
+      "Pharmacological Safety": Math.round((p.medication_count || 3) < 5 ? 100 : Math.max(20, 100 - ((p.medication_count || 3) * 10)))
+    };
+    renderRadarChart(presetDimensions);
+
     if (runPrediction) triggerPrediction(true);
   }
 
@@ -3365,19 +3928,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (btnViewModal && modalSheet) {
       btnViewModal.addEventListener("click", () => {
-        populatePrintSheet();
+        populatePrintSheet(state.lastCompletedAssessment || null);
         modalSheet.classList.remove("hidden");
       });
     }
 
     if (btnCloseModal && modalSheet) {
       btnCloseModal.addEventListener("click", () => {
+        state.activeViewingAssessment = null;
         modalSheet.classList.add("hidden");
       });
     }
 
     if (btnCloseModalBottom && modalSheet) {
       btnCloseModalBottom.addEventListener("click", () => {
+        state.activeViewingAssessment = null;
         modalSheet.classList.add("hidden");
       });
     }
@@ -3385,6 +3950,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (modalSheet) {
       modalSheet.addEventListener("click", (e) => {
         if (e.target === modalSheet) {
+          state.activeViewingAssessment = null;
           modalSheet.classList.add("hidden");
         }
       });
@@ -3394,7 +3960,7 @@ document.addEventListener("DOMContentLoaded", () => {
     [btnPrint, btnQuickPrint, btnModalPrint, btnModalPrintBottom].forEach(btn => {
       if (btn) {
         btn.addEventListener("click", () => {
-          populatePrintSheet();
+          populatePrintSheet(state.activeViewingAssessment || state.lastCompletedAssessment || null);
           window.print();
         });
       }
@@ -3402,79 +3968,124 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (btnExport) {
       btnExport.addEventListener("click", () => {
+        const activeRec = state.activeViewingAssessment || state.lastCompletedAssessment;
         const payload = {
-          elder_profile: { ...state, patient_name: state.currentUser?.full_name || "Elder Resident" },
-          ai_evaluation: state.lastPrediction,
+          elder_profile: activeRec?.assessment_data || { ...state, patient_name: state.currentUser?.full_name || "Elder Resident" },
+          ai_evaluation: activeRec?.prediction_results || state.lastPrediction,
+          assessment_id: activeRec?.id || null,
+          created_at: activeRec?.created_at || new Date().toISOString(),
           exported_at: new Date().toISOString()
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `elderhealth_evaluation_${Date.now()}.json`;
+        a.download = `elderhealth_clinical_sheet_${activeRec?.id || Date.now()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast("Clinical evaluation exported as JSON.", "success");
+        showToast("Clinical care directives exported as JSON.", "success");
       });
     }
   }
 
-  function populatePrintSheet() {
-    const formattedDate = new Date().toLocaleDateString("en-IN", {
+  function populatePrintSheet(customRecord = null) {
+    const target = customRecord || state.activeViewingAssessment || state.lastCompletedAssessment;
+    let inp = target ? (target.assessment_data || target.input_data || target.input || {}) : state;
+    let pred = target ? (target.prediction_results || target.result || {}) : (state.lastPrediction || {});
+    let createdAt = target ? (target.created_at || target.completedAt) : null;
+    let recordIdStr = target?.id ? `EHA-REC-${target.id}` : `EHA-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const formattedDate = createdAt ? new Date(createdAt).toLocaleDateString("en-IN", {
+      year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"
+    }) : new Date().toLocaleDateString("en-IN", {
       year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"
     });
-    const elderName = state.currentUser?.full_name || "Ramashish Verma";
-    const elderAgeGender = `${state.age} Years / ${state.gender === 'F' ? 'Female' : 'Male'}`;
-    const bloodGroup = state.currentUser?.blood_group || "O+";
-    const heightWeight = `${state.height_cm} cm / ${state.weight_kg} kg`;
-    const emergencyContact = state.currentUser?.emergency_contact || "+91 98123 45678 (Son / Kin)";
 
-    const hM = state.height_cm / 100.0;
-    const bmiVal = (state.weight_kg / (hM * hM)).toFixed(1);
+    const elderName = target?.full_name || target?.resident_name || inp.patient_name || inp.full_name || state.currentUser?.full_name || "Elder Resident";
+    const ageVal = (inp.age !== undefined && inp.age !== null && inp.age !== "") ? inp.age : (state.age || 75);
+    const genderVal = inp.gender || state.gender || 'M';
+    const elderAgeGender = `${ageVal} Years / ${genderVal === 'F' ? 'Female' : 'Male'}`;
+    const bloodGroup = inp.blood_group || state.currentUser?.blood_group || "O+";
+    const heightVal = (inp.height_cm !== undefined && inp.height_cm !== null && inp.height_cm !== "") ? inp.height_cm : (state.height_cm || 160);
+    const weightVal = (inp.weight_kg !== undefined && inp.weight_kg !== null && inp.weight_kg !== "") ? inp.weight_kg : (state.weight_kg || 60);
+    const heightWeight = `${heightVal} cm / ${weightVal} kg`;
+    const emergencyContact = inp.emergency_contact || state.currentUser?.emergency_contact || "+91 98123 45678 (Family / Kin)";
+
+    const hM = heightVal / 100.0;
+    const bmiVal = (weightVal / (hM * hM)).toFixed(1);
     const bmiCategory = bmiVal < 18.5 ? "Underweight" : (bmiVal <= 24.9 ? "Normal weight" : (bmiVal <= 29.9 ? "Overweight" : "Obese"));
     const bmiText = `${bmiVal} (${bmiCategory})`;
 
-    const numDependent = [state.eating, state.bathing, state.dressing, state.toileting, state.moving, state.walking].reduce((s, v) => s + (Number(v) === 1 ? 1 : 0), 0);
-    const adlPct = state.lastPrediction?.calculated_metrics?.adl_score ? `${state.lastPrediction.calculated_metrics.adl_score}%` : `${(((6 - numDependent) / 6.0) * 100).toFixed(1)}%`;
-    const rawStatus = state.lastPrediction?.calculated_metrics?.adl_status;
-    const adlStatus = rawStatus === "Independent" ? "Independent" : (rawStatus ? "Dependent" : (numDependent === 0 ? "Independent" : "Dependent"));
-    const painText = state.pain_present ? `Level ${state.pain_level}/10 (${state.pain_location})` : "No Pain Reported";
+    const isDependentVal = (v) => {
+      if (v === 1 || v === "1") return true;
+      if (typeof v === "string") {
+        const s = v.toLowerCase();
+        if (s.includes("dep") || s.includes("assist") || s.includes("help") || s.includes("need")) return true;
+      }
+      return false;
+    };
 
-    const cp = state.lastPrediction?.care_plan || {};
-    const preds = state.lastPrediction?.predictions || {};
-    const riskCat = preds.health_risk_category || "Moderate";
-    const healthScore = preds.health_status_score || "64.8";
-    const careTierName = preds.care_requirement || "Assistance with daily activities and regular monitoring";
-    const tierBadge = cp.tier_badge || "Tier 2: Intermediate Assisted Support";
-    const tierCode = cp.tier_code || "LEVEL II";
-    const rationale = cp.clinical_rationale || "Formulated according to Katz ADL functional score, clinical comorbidity profile, and surveillance requirements.";
-    const monitoringFreq = cp.monitoring_frequency || "Semi-weekly check-ins with scheduled daily assistance";
-    const nurseSchedule = cp.nursing_schedule || "Monthly comprehensive clinical review";
-    const fallPrecaution = cp.fall_precaution_level || "MODERATE - Assistive devices recommended";
-    const caregiverHours = cp.caregiver_hours || "4 - 8 Hours/Day (Structured Daily Assistance)";
-    const caregiverSkill = cp.caregiver_skill || "Certified Home Health Aide (CHHA) or Trained Family Caregiver";
+    const numDependent = [inp.eating, inp.bathing, inp.dressing, inp.toileting, inp.moving, inp.walking].reduce((s, v) => s + (isDependentVal(v) ? 1 : 0), 0);
+    const adlPct = pred?.calculated_metrics?.adl_score !== undefined
+      ? `${pred.calculated_metrics.adl_score}%`
+      : (target?.adl_score !== undefined ? `${target.adl_score}%` : `${(((6 - numDependent) / 6.0) * 100).toFixed(1)}%`);
+    const rawStatus = pred?.calculated_metrics?.adl_status || target?.adl_status;
+    const adlStatus = rawStatus === "Independent" ? "Independent" : (rawStatus ? "Dependent" : (numDependent === 0 ? "Independent" : "Dependent"));
+
+    const painPresent = inp.pain_present !== undefined && inp.pain_present !== null ? inp.pain_present : state.pain_present;
+    const painLevel = inp.pain_level !== undefined && inp.pain_level !== null ? inp.pain_level : state.pain_level;
+    const painLocation = inp.pain_location || state.pain_location || "General Joint";
+    const painText = (Number(painPresent) === 1 || painPresent === true) ? `Level ${painLevel}/10 (${painLocation})` : "No Pain Reported";
+
+    const cp = pred?.care_plan || {};
+    const preds = pred?.predictions || {};
+    const riskCat = preds.health_risk_category || target?.risk_category || "Moderate";
+    const healthScore = preds.health_status_score !== undefined
+      ? preds.health_status_score
+      : (preds.health_score !== undefined ? preds.health_score : (target?.health_score !== undefined ? target.health_score : "64.8"));
+    const careTierName = preds.care_requirement || target?.care_tier || (riskCat === "High" ? "High-level assistance and frequent monitoring" : (riskCat === "Moderate" ? "Assistance with daily activities and regular monitoring" : "Basic preventive care and routine monitoring"));
+
+    const tierBadge = cp.tier_badge || (riskCat === "High" ? "Tier 3: Intensive Skilled Nursing" : (riskCat === "Moderate" ? "Tier 2: Intermediate Assisted Support" : "Tier 1: Independent Wellness Maintenance"));
+    const tierCode = cp.tier_code || (riskCat === "High" ? "TIER-III" : (riskCat === "Moderate" ? "TIER-II" : "TIER-I"));
+    const rationale = cp.clinical_rationale || `Stratified to ${tierBadge} based on Katz ADL functional score (${adlPct}), comorbidity profile, and clinical surveillance requirements.`;
+    const monitoringFreq = cp.monitoring_frequency || (riskCat === "High" ? "Daily clinical check-ins with continuous oversight" : (riskCat === "Moderate" ? "Semi-weekly check-ins with scheduled daily assistance" : "Weekly routine check-ins and monthly wellness check"));
+    const nurseSchedule = cp.nursing_schedule || (riskCat === "High" ? "Bi-weekly nursing assessment & weekly vital profiling" : (riskCat === "Moderate" ? "Monthly comprehensive clinical review" : "Quarterly preventative health review"));
+    const fallPrecaution = cp.fall_precaution_level || (riskCat === "High" ? "HIGH - Complete fall precaution protocol activated" : (riskCat === "Moderate" ? "MODERATE - Assistive devices recommended" : "LOW - Standard safety precautions"));
+    const caregiverHours = cp.caregiver_hours || (riskCat === "High" ? "12 - 24 Hours/Day (High-Intensity Assistance)" : (riskCat === "Moderate" ? "4 - 8 Hours/Day (Structured Daily Assistance)" : "1 - 2 Hours/Day (Periodic Check-ins & Errands)"));
+    const caregiverSkill = cp.caregiver_skill || (riskCat === "High" ? "Skilled Registered Nurse (RN) / CNA" : (riskCat === "Moderate" ? "Certified Home Health Aide (CHHA) or Trained Family Caregiver" : "Self-Directed / Family Supported"));
 
     const vt = cp.vital_targets || {};
-    const targetBP = vt.blood_pressure || "< 130/80 mmHg";
+    const targetBP = vt.blood_pressure || (riskCat === "High" ? "< 125/80 mmHg" : "< 130/80 mmHg");
     const targetGlucose = vt.fasting_glucose || "80 - 130 mg/dL";
     const targetPain = vt.pain_target || "Score ≤ 2.0 / 10";
     const targetHydration = vt.hydration_target || "1.8 - 2.2 Liters/day";
 
     // Build Comorbidities text
     const activeConds = [];
-    if (state.hypertension) activeConds.push("Hypertension");
-    if (state.diabetes) activeConds.push("Type 2 Diabetes");
-    if (state.arthritis) activeConds.push("Osteoarthritis");
-    if (state.heart_disease) activeConds.push("Cardiovascular Disease");
-    if (state.stroke) activeConds.push("Cerebrovascular Disease / Post-Stroke");
-    if (state.respiratory_disease) activeConds.push("Chronic Respiratory Condition");
-    if (state.kidney_disease) activeConds.push("Chronic Kidney Disease");
-    if (state.other_chronic_condition) activeConds.push("Other Chronic Condition");
+    if (inp.hypertension) activeConds.push("Hypertension");
+    if (inp.diabetes) activeConds.push("Type 2 Diabetes");
+    if (inp.arthritis) activeConds.push("Osteoarthritis");
+    if (inp.heart_disease) activeConds.push("Cardiovascular Disease");
+    if (inp.stroke) activeConds.push("Cerebrovascular Disease / Post-Stroke");
+    if (inp.respiratory_disease) activeConds.push("Chronic Respiratory Condition");
+    if (inp.kidney_disease) activeConds.push("Chronic Kidney Disease");
+    if (inp.other_chronic_condition) activeConds.push(inp.other_disease_name || "Other Chronic Condition");
     const comorbiditiesText = activeConds.length ? activeConds.join(", ") : "None Recorded";
 
-    const polyText = state.medication_count >= 5
-      ? `Polypharmacy Alert (${state.medication_count} Daily Rx - Scheduled Deprescribing Review)`
-      : `Standard Regimen (${state.medication_count} Daily Rx)`;
+    const medCount = inp.medication_count !== undefined && inp.medication_count !== null ? inp.medication_count : (state.medication_count || 3);
+    const polyText = medCount >= 5
+      ? `Polypharmacy Alert (${medCount} Daily Rx - Scheduled Deprescribing Review)`
+      : `Standard Regimen (${medCount} Daily Rx)`;
+
+    // Update modal subtitle banner
+    const modalSubtitle = document.getElementById("cs-modal-subtitle");
+    if (modalSubtitle) {
+      if (target?.id) {
+        modalSubtitle.innerHTML = `<span class="badge-tier-tag tier-emerald" style="margin-right: 6px;"><i class="fa-solid fa-clipboard-check"></i> Assessment #${target.id}</span> Recorded: <strong>${formattedDate}</strong> &bull; Resident: <strong>${escapeHtml(elderName)}</strong>`;
+      } else {
+        modalSubtitle.innerHTML = `<span class="badge-tier-tag tier-emerald" style="margin-right: 6px;"><i class="fa-solid fa-sparkles"></i> Live Generated Sheet</span> Evaluated: <strong>${formattedDate}</strong> &bull; Resident: <strong>${escapeHtml(elderName)}</strong>`;
+      }
+    }
 
     // 1. POPULATE MODAL CARE SHEET (Interactive Preview)
     const setText = (selector, txt) => {
@@ -3482,6 +4093,8 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     setText(".cs-eval-date", formattedDate);
+    setText(".cs-record-id", recordIdStr);
+    setText(".cs-tier-code-badge", tierCode);
     setText(".cs-name", elderName);
     setText(".cs-age-gender", elderAgeGender);
     setText(".cs-blood-group", bloodGroup);
@@ -3513,43 +4126,55 @@ document.addEventListener("DOMContentLoaded", () => {
       {
         name: "Eating & Nutrition",
         icon: "fa-utensils",
-        score: state.eating,
-        desc: Number(state.eating) === 1 ? "Caregiver assistance required for meal preparation, feeding, and nutrition support." : "Self-feeds independently; maintains regular nutritional intake."
+        score: inp.eating !== undefined && inp.eating !== null ? inp.eating : 0,
+        desc: isDependentVal(inp.eating)
+          ? "Caregiver assistance required for meal preparation, feeding, and nutrition support."
+          : "Self-feeds independently; maintains regular nutritional intake."
       },
       {
         name: "Bathing & Personal Hygiene",
         icon: "fa-shower",
-        score: state.bathing,
-        desc: Number(state.bathing) === 1 ? "Assistance required for bathing, personal hygiene, and safety precautions." : "Bathes entirely independently; safe in shower/bath."
+        score: inp.bathing !== undefined && inp.bathing !== null ? inp.bathing : 0,
+        desc: isDependentVal(inp.bathing)
+          ? "Assistance required for bathing, personal hygiene, and safety precautions."
+          : "Bathes entirely independently; safe in shower/bath."
       },
       {
         name: "Dressing & Grooming",
         icon: "fa-shirt",
-        score: state.dressing,
-        desc: Number(state.dressing) === 1 ? "Assistance needed for daily clothing, footwear, and grooming support." : "Selects attire and dresses independently including fasteners."
+        score: inp.dressing !== undefined && inp.dressing !== null ? inp.dressing : 0,
+        desc: isDependentVal(inp.dressing)
+          ? "Assistance needed for daily clothing, footwear, and grooming support."
+          : "Selects attire and dresses independently including fasteners."
       },
       {
         name: "Toileting & Continence",
         icon: "fa-toilet",
-        score: state.toileting,
-        desc: Number(state.toileting) === 1 ? "Assistance or monitoring required for toileting, peri-care, and continence support." : "Independent transfer and peri-care without delay."
+        score: inp.toileting !== undefined && inp.toileting !== null ? inp.toileting : 0,
+        desc: isDependentVal(inp.toileting)
+          ? "Assistance or monitoring required for toileting, peri-care, and continence support."
+          : "Independent transfer and peri-care without delay."
       },
       {
         name: "Moving / Transferring",
         icon: "fa-chair",
-        score: state.moving,
-        desc: Number(state.moving) === 1 ? "Assistance or physical support required for bed-to-chair transfers and posture." : "Independent bed-to-chair and sit-to-stand transitions."
+        score: inp.moving !== undefined && inp.moving !== null ? inp.moving : 0,
+        desc: isDependentVal(inp.moving)
+          ? "Assistance or physical support required for bed-to-chair transfers and posture."
+          : "Independent bed-to-chair and sit-to-stand transitions."
       },
       {
         name: "Walking & Mobility",
         icon: "fa-person-walking",
-        score: state.walking,
-        desc: Number(state.walking) === 1 ? "Assistance or mobility aids required for walking and ambulation support." : "Steady independent ambulation indoors and outdoors."
+        score: inp.walking !== undefined && inp.walking !== null ? inp.walking : 0,
+        desc: isDependentVal(inp.walking)
+          ? "Assistance or mobility aids required for walking and ambulation support."
+          : "Steady independent ambulation indoors and outdoors."
       }
     ];
 
     const adlRowsHtml = adlDomains.map(d => {
-      const isDep = (Number(d.score) === 1 || String(d.score).toLowerCase() === "dependent");
+      const isDep = isDependentVal(d.score);
       const scoreBadge = !isDep
         ? `<span class="badge-adl-table badge-independent"><i class="fa-solid fa-circle-check"></i> Independent (Self)</span>`
         : `<span class="badge-adl-table badge-dependent"><i class="fa-solid fa-triangle-exclamation"></i> Dependent (Assisted)</span>`;
@@ -3568,17 +4193,83 @@ document.addEventListener("DOMContentLoaded", () => {
     if (csAdlBody) csAdlBody.innerHTML = adlRowsHtml;
 
     // Prescribed Daily Condition Recovery Activities Table (Modal & Print)
-    const recs = state.currentRecommendations || [];
+    let recs = (target && Array.isArray(target.recommendations) && target.recommendations.length > 0)
+      ? target.recommendations
+      : (state.currentRecommendations || []);
+
+    if ((!recs || recs.length === 0) && inp) {
+      // Dynamic condition-specific activity generation based on active comorbidities
+      const generated = [];
+      if (Number(inp.pain_present) === 1 || inp.pain_present === true) {
+        generated.push({
+          title: `Targeted ${inp.pain_location || 'Joint'} Relief & Gentle Mobility`,
+          category: 'Pain Relief & Physio',
+          target_condition: `${inp.pain_location || 'Joint'} Pain (Level ${inp.pain_level || 3}/10)`,
+          duration_text: '15 - 20 mins',
+          target_frequency: 'Twice daily',
+          clinical_purpose: 'Alleviates joint stiffness, improves synovial fluid circulation, and reduces discomfort.',
+          instructions: 'Perform guided passive range of motion; apply warm compress 10 mins before exercise.'
+        });
+      }
+      if (inp.arthritis) {
+        generated.push({
+          title: 'Low-Impact Joint Preservation Exercises',
+          category: 'Physical Therapy',
+          target_condition: 'Osteoarthritis',
+          duration_text: '20 mins',
+          target_frequency: 'Daily morning',
+          clinical_purpose: 'Preserves articular cartilage and minimizes periarticular muscle atrophy.',
+          instructions: 'Seated knee extensions, ankle pumps, and gentle isometric quadriceps sets.'
+        });
+      }
+      if (inp.hypertension) {
+        generated.push({
+          title: 'Cardiovascular Rest & Blood Pressure Monitoring',
+          category: 'Cardio Vitality',
+          target_condition: 'Hypertension',
+          duration_text: '15 mins',
+          target_frequency: 'Morning & Evening',
+          clinical_purpose: 'Prevents hypertensive spikes and tracks circadian pressure variation.',
+          instructions: 'Measure resting BP seated after 5 mins of calm breathing; log in tracker.'
+        });
+      }
+      if (inp.diabetes) {
+        generated.push({
+          title: 'Post-Prandial Glycemic Walk & Foot Inspection',
+          category: 'Metabolic Care',
+          target_condition: 'Type 2 Diabetes',
+          duration_text: '15 mins',
+          target_frequency: 'After lunch & dinner',
+          clinical_purpose: 'Improves insulin sensitivity and detects peripheral neuropathy ulcers early.',
+          instructions: 'Gentle hallway stroll wearing padded diabetic footwear; daily inspection of heels/soles.'
+        });
+      }
+      if (inp.stroke) {
+        generated.push({
+          title: 'Neuro-Rehabilitation & Bilateral Balance Drills',
+          category: 'Neuro Rehab',
+          target_condition: 'Post-Stroke Recovery',
+          duration_text: '25 mins',
+          target_frequency: 'Daily supervised',
+          clinical_purpose: 'Promotes neuroplastic motor recovery and reduces fall risk during gait transitions.',
+          instructions: 'Assisted weight shifting at parallel bars with caregiver hand-over-hand support.'
+        });
+      }
+      if (generated.length > 0) {
+        recs = generated;
+      }
+    }
+
     let activitiesRowsHtml = "";
-    if (recs.length > 0) {
+    if (recs && recs.length > 0) {
       activitiesRowsHtml = recs.map(r => `
         <tr>
           <td><strong>${escapeHtml(r.title)}</strong><br><small style="color: #64748b;">${escapeHtml(r.category || 'Clinical')}</small></td>
-          <td><span class="sheet-cond-chip">${escapeHtml(r.target_condition || 'Senior Vitality')}</span></td>
-          <td><strong>${escapeHtml(r.duration_text || '15 min daily')}</strong><br><small style="color: #64748b;">${escapeHtml(r.time_of_day || 'Anytime')}</small></td>
+          <td><span class="sheet-cond-chip">${escapeHtml(r.target_condition || r.condition_target || 'Senior Vitality')}</span></td>
+          <td><strong>${escapeHtml(r.duration_text || `${r.duration_mins || 15} mins`)}</strong><br><small style="color: #64748b;">${escapeHtml(r.target_frequency || r.time_of_day || 'Daily')}</small></td>
           <td>
-            <div style="font-weight: 500;">${escapeHtml(r.clinical_purpose || '')}</div>
-            <small style="color: #475569; display: block; margin-top: 2px;">${escapeHtml(r.instructions || '')}</small>
+            <div style="font-weight: 500;">${escapeHtml(r.clinical_purpose || r.benefit || '')}</div>
+            <small style="color: #475569; display: block; margin-top: 2px;">${escapeHtml(r.instructions || r.instruction || '')}</small>
           </td>
         </tr>
       `).join("");
@@ -3620,6 +4311,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     setElem("p-eval-date", formattedDate);
+    setElem("p-record-id", recordIdStr);
     setElem("p-name", elderName);
     setElem("p-age-gender", elderAgeGender);
     setElem("p-blood-group", bloodGroup);
@@ -3651,24 +4343,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const pAdlBody = document.getElementById("p-adl-table-body");
     if (pAdlBody) {
-      pAdlBody.innerHTML = adlDomains.map(d => `
-        <tr style="border-bottom: 1px solid #e2e8f0;">
-          <td style="padding: 4px;"><strong>${d.name}</strong></td>
-          <td style="padding: 4px;">${Number(d.score) === 1 ? 'Dependent' : 'Independent'}</td>
-          <td style="padding: 4px;">${Number(d.score) === 1 ? 'Dependent' : 'Independent'}</td>
-          <td style="padding: 4px;">${escapeHtml(d.desc)}</td>
-        </tr>
-      `).join("");
+      pAdlBody.innerHTML = adlDomains.map(d => {
+        const isDep = isDependentVal(d.score);
+        return `
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 4px;"><strong>${d.name}</strong></td>
+            <td style="padding: 4px;">${isDep ? 'Dependent' : 'Independent'}</td>
+            <td style="padding: 4px;">${isDep ? 'Dependent' : 'Independent'}</td>
+            <td style="padding: 4px;">${escapeHtml(d.desc)}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     const pActivitiesBody = document.getElementById("p-activities-table-body");
     if (pActivitiesBody) {
-      pActivitiesBody.innerHTML = recs.length > 0 ? recs.map(r => `
+      pActivitiesBody.innerHTML = (recs && recs.length > 0) ? recs.map(r => `
         <tr style="border-bottom: 1px solid #e2e8f0;">
           <td style="padding: 4px;"><strong>${escapeHtml(r.title)}</strong></td>
-          <td style="padding: 4px;">${escapeHtml(r.target_condition || 'Senior Wellness')}</td>
-          <td style="padding: 4px;">${escapeHtml(r.duration_text || '15-20 min')} (${escapeHtml(r.time_of_day || 'Daily')})</td>
-          <td style="padding: 4px;">${escapeHtml(r.clinical_purpose || r.instructions || '')}</td>
+          <td style="padding: 4px;">${escapeHtml(r.target_condition || r.condition_target || 'Senior Wellness')}</td>
+          <td style="padding: 4px;">${escapeHtml(r.duration_text || `${r.duration_mins || 15} min`)} (${escapeHtml(r.target_frequency || r.time_of_day || 'Daily')})</td>
+          <td style="padding: 4px;">${escapeHtml(r.clinical_purpose || r.benefit || r.instructions || r.instruction || '')}</td>
         </tr>
       `).join("") : `
         <tr style="border-bottom: 1px solid #e2e8f0;">
@@ -3739,6 +4434,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!json.success || !json.data) return;
 
       state.currentRecommendations = json.data;
+      if (state.lastCompletedAssessment) {
+        state.lastCompletedAssessment.recommendations = json.data;
+        populatePrintSheet(state.lastCompletedAssessment);
+      }
 
       // Update condition badge in report
       const condBadge = document.getElementById("recs-condition-badge");

@@ -346,16 +346,71 @@ class ElderHealthEngine:
             walking=walking,
             bmi=bmi,
             stroke=stroke,
-            heart_disease=heart_disease
+            heart_disease=heart_disease,
+            medication_count=medication_count
         )
+
+        total_risk_force = sum(d.get("weight", 15) for d in risk_drivers)
+        total_protective_force = abs(sum(p.get("weight", -15) for p in protective_factors))
+        total_force_sum = total_risk_force + total_protective_force
+        force_balance_ratio = round((total_protective_force / max(1, total_force_sum)) * 100)
+
+        # Counterfactual What-If Simulations
+        counterfactuals = []
+        if pain_level >= 5.0:
+            counterfactuals.append({
+                "id": "cf_pain",
+                "label": f"Relieve pain from {pain_level}/10 to ≤ 2.0 (Analgesic & Therapy)",
+                "domain": "Pain Relief",
+                "score_gain": 8.5,
+                "projected_score": min(100.0, round(health_status_score + 8.5, 1)),
+                "clinical_impact": "Accelerates rehab participation & improves restorative sleep."
+            })
+        if polypharmacy_flag == 1 or medication_count >= 5:
+            counterfactuals.append({
+                "id": "cf_polypharmacy",
+                "label": f"Deprescribe high-risk medications from {medication_count} to < 5 drugs",
+                "domain": "Pharmacology",
+                "score_gain": 7.0,
+                "projected_score": min(100.0, round(health_status_score + 7.0, 1)),
+                "clinical_impact": "Significantly drops delirium, sedation, and orthostatic fall hazard."
+            })
+        if walking == 1 or moving == 1:
+            counterfactuals.append({
+                "id": "cf_mobility",
+                "label": "Restore transfer/walking autonomy via targeted gait physical therapy",
+                "domain": "Mobility",
+                "score_gain": 12.0,
+                "projected_score": min(100.0, round(health_status_score + 12.0, 1)),
+                "clinical_impact": "Eliminates highest mechanical fall accelerator and dependency burden."
+            })
+        if depression_score >= 8.0:
+            counterfactuals.append({
+                "id": "cf_mood",
+                "label": f"Alleviate depression symptoms (Score {depression_score} ➔ ≤ 4.0) via counseling",
+                "domain": "Mental Health",
+                "score_gain": 6.5,
+                "projected_score": min(100.0, round(health_status_score + 6.5, 1)),
+                "clinical_impact": "Improves appetite, daily motivation, and social interaction."
+            })
+        if not counterfactuals:
+            counterfactuals.append({
+                "id": "cf_wellness",
+                "label": "Daily 30-min guided wellness routine & hydration maintenance",
+                "domain": "Preventive Care",
+                "score_gain": 4.0,
+                "projected_score": min(100.0, round(health_status_score + 4.0, 1)),
+                "clinical_impact": "Maintains optimum muscle tone and cardiovascular reserve."
+            })
 
         # Radar chart dimensions (0-100 where 100 is best health / lowest risk)
         risk_radar_dimensions = {
             "ADL Functional Capacity": round(adl_score, 1),
-            "Emotional & Mood Balance": round(max(0, 100 - (depression_score * 6.67)), 1),
-            "Comorbidity Resilience": round(max(0, 100 - (num_comorbidities * 12.5)), 1),
-            "Pain Comfort Index": round(max(0, 100 - (pain_level * 10)), 1),
-            "Pharmacological Safety": round(100 if polypharmacy_flag == 0 else max(20, 100 - (medication_count * 10)), 1)
+            "Cognitive Acuity & Alertness": round(max(0.0, min(100.0, float(cognition_score))), 1),
+            "Emotional & Mood Balance": round(max(0.0, 100.0 - (float(depression_score) * 6.67)), 1),
+            "Comorbidity Resilience": round(max(0.0, 100.0 - (float(num_comorbidities) * 12.5)), 1),
+            "Pain Comfort Index": round(max(0.0, 100.0 - (float(pain_level) * 10.0)), 1),
+            "Pharmacological Safety": round(100.0 if polypharmacy_flag == 0 else max(20.0, 100.0 - (float(medication_count) * 10.0)), 1)
         }
 
         return {
@@ -372,7 +427,11 @@ class ElderHealthEngine:
             "explainability": {
                 "top_risk_drivers": risk_drivers,
                 "protective_factors": protective_factors,
-                "risk_radar_dimensions": risk_radar_dimensions
+                "risk_radar_dimensions": risk_radar_dimensions,
+                "total_risk_force": total_risk_force,
+                "total_protective_force": total_protective_force,
+                "force_balance_ratio": force_balance_ratio,
+                "counterfactuals": counterfactuals
             },
             "calculated_metrics": {
                 "adl_score": adl_score,
@@ -408,47 +467,208 @@ class ElderHealthEngine:
         }
 
     def compute_explainability(self, adl_score, adl_status, cognition_score, depression_score, pain_level,
-                               num_comorbidities, polypharmacy_flag, moving, walking, bmi, stroke, heart_disease):
+                               num_comorbidities, polypharmacy_flag, moving, walking, bmi, stroke, heart_disease,
+                               medication_count=3):
         drivers = []
         protective = []
 
-        # ADL Mobility
+        # 1. ADL Mobility & Transfer
         if walking == 1 or moving == 1:
-            drivers.append({"factor": "Mobility / Transfer Dependence", "impact": "High", "description": "Requires assistance to transfer or ambulate; heightened fall hazard and physical dependency."})
+            drivers.append({
+                "factor": "Mobility / Transfer Dependence",
+                "impact": "High",
+                "weight": 26,
+                "domain": "Mobility",
+                "icon": "fa-person-falling",
+                "description": "Requires assistance to transfer or ambulate; heightened fall hazard and physical dependency.",
+                "action_tip": "Install transfer grab-bars, bedside fall mat, and schedule gait physical therapy."
+            })
         elif adl_score >= 80:
-            protective.append({"factor": "High Functional Independence", "impact": "High", "description": f"ADL score of {adl_score}% reflects robust daily activity self-reliance."})
+            protective.append({
+                "factor": "High Functional Independence",
+                "impact": "High",
+                "weight": -25,
+                "domain": "Mobility",
+                "icon": "fa-person-walking",
+                "description": f"ADL score of {adl_score}% reflects robust daily activity self-reliance.",
+                "action_tip": "Maintain active daily routine and light resistance exercises."
+            })
 
-        # Comorbidities
+        # 2. Comorbidities
         if num_comorbidities >= 4:
-            drivers.append({"factor": f"High Comorbidity Burden ({num_comorbidities} chronic conditions)", "impact": "High", "description": "Multiple simultaneous chronic diseases accelerate frailty and hospital readmissions."})
+            drivers.append({
+                "factor": f"High Comorbidity Burden ({num_comorbidities} chronic conditions)",
+                "impact": "High",
+                "weight": 24,
+                "domain": "Chronic Disease",
+                "icon": "fa-shield-heart",
+                "description": "Multiple simultaneous chronic diseases accelerate frailty and hospital readmissions.",
+                "action_tip": "Establish multi-specialist care plan and bi-weekly vital surveillance."
+            })
         elif num_comorbidities == 0:
-            protective.append({"factor": "Zero Chronic Comorbidities", "impact": "High", "description": "No major chronic metabolic or cardiovascular diseases reported."})
+            protective.append({
+                "factor": "Zero Chronic Comorbidities",
+                "impact": "High",
+                "weight": -22,
+                "domain": "Chronic Disease",
+                "icon": "fa-shield-halved",
+                "description": "No major chronic metabolic or cardiovascular diseases reported.",
+                "action_tip": "Continue annual preventative wellness screenings."
+            })
+        elif num_comorbidities <= 2:
+            protective.append({
+                "factor": f"Manageable Comorbidity Load ({num_comorbidities} conditions)",
+                "impact": "Medium",
+                "weight": -12,
+                "domain": "Chronic Disease",
+                "icon": "fa-notes-medical",
+                "description": "Low chronic disease footprint within standard geriatric manageable range.",
+                "action_tip": "Routine monitoring of primary condition indicators."
+            })
 
-        # Polypharmacy
-        if polypharmacy_flag == 1:
-            drivers.append({"factor": "Polypharmacy Risk", "impact": "Medium", "description": "Taking 5+ medications increases risk of drug-drug interactions, orthostatic hypotension, and delirium."})
+        # 3. Polypharmacy & Medication Load
+        if polypharmacy_flag == 1 or medication_count >= 5:
+            drivers.append({
+                "factor": f"Polypharmacy Hazard ({medication_count} Prescriptions)",
+                "impact": "High",
+                "weight": 20,
+                "domain": "Pharmacology",
+                "icon": "fa-pills",
+                "description": "Taking 5+ medications increases risk of drug-drug interactions, orthostatic hypotension, and delirium.",
+                "action_tip": "Request clinical pharmacist medication review & deprescribing audit."
+            })
         else:
-            protective.append({"factor": "Low Medication Burden", "impact": "Low", "description": "Manageable prescription count with low adverse drug event risk."})
+            protective.append({
+                "factor": f"Low Medication Burden ({medication_count} meds)",
+                "impact": "Low",
+                "weight": -14,
+                "domain": "Pharmacology",
+                "icon": "fa-prescription-bottle-medical",
+                "description": "Manageable prescription count with low adverse drug event risk.",
+                "action_tip": "Review prescriptions semi-annually with treating physician."
+            })
 
-        # Pain
+        # 4. Pain Level & Musculoskeletal Comfort
         if pain_level >= 5.0:
-            drivers.append({"factor": f"Moderate-to-Severe Pain (Level {pain_level}/10)", "impact": "Medium", "description": "Elevated pain limits physical therapy engagement and disturbs sleep quality."})
+            drivers.append({
+                "factor": f"Severe Chronic Pain (Level {pain_level}/10)",
+                "impact": "Medium",
+                "weight": 18,
+                "domain": "Pain Relief",
+                "icon": "fa-heart-pulse",
+                "description": "Elevated pain limits physical therapy engagement, impairs mobility, and disturbs sleep quality.",
+                "action_tip": "Prescribe multi-modal pain protocol: topical analgesics, heat therapy, and gentle stretching."
+            })
+        elif pain_level == 0:
+            protective.append({
+                "factor": "Pain-Free Mobility Profile",
+                "impact": "Medium",
+                "weight": -15,
+                "domain": "Pain Relief",
+                "icon": "fa-face-smile",
+                "description": "Zero active pain reported, allowing full participation in rehabilitation exercises.",
+                "action_tip": "Maintain flexibility with daily stretching and joint health nutrition."
+            })
 
-        # Mood
+        # 5. Cognitive Acuity
+        if cognition_score < 60.0:
+            drivers.append({
+                "factor": f"Cognitive Vulnerability (Score {cognition_score}/100)",
+                "impact": "High",
+                "weight": 22,
+                "domain": "Cognition",
+                "icon": "fa-brain",
+                "description": "Reduced cognitive orientation and memory clarity elevates confusion and medication errors.",
+                "action_tip": "Institute structured daily schedules, medication pillbox organizer, and memory exercises."
+            })
+        elif cognition_score >= 80.0:
+            protective.append({
+                "factor": f"Intact Cognitive Acuity (Score {cognition_score}/100)",
+                "impact": "High",
+                "weight": -18,
+                "domain": "Cognition",
+                "icon": "fa-lightbulb",
+                "description": "Sharp mental clarity and active decision-making capability protects self-care safety.",
+                "action_tip": "Encourage social engagement, reading, and brain-stimulating hobbies."
+            })
+
+        # 6. Mood & Emotional State
         if depression_score >= 8.0:
-            drivers.append({"factor": "Depressive Symptoms / Low Mood", "impact": "Medium", "description": f"Depression score ({depression_score}) highlights vulnerability to social withdrawal and appetite loss."})
+            drivers.append({
+                "factor": f"Depressive Symptoms / Low Mood (Score {depression_score}/15)",
+                "impact": "Medium",
+                "weight": 16,
+                "domain": "Mental Health",
+                "icon": "fa-face-frown",
+                "description": f"Depression score ({depression_score}) highlights vulnerability to social withdrawal and appetite loss.",
+                "action_tip": "Refer to geriatric counseling, enhance family interaction, and monitor nutrition."
+            })
+        elif depression_score <= 3.0:
+            protective.append({
+                "factor": "Positive Emotional Equilibrium",
+                "impact": "Low",
+                "weight": -10,
+                "domain": "Mental Health",
+                "icon": "fa-sun",
+                "description": "Minimal depressive symptoms reported; high emotional resilience supports recovery.",
+                "action_tip": "Sustain family bonding and community activities."
+            })
 
-        # Stroke / Heart
+        # 7. Stroke / Neurological Events
         if stroke == 1:
-            drivers.append({"factor": "History of Stroke", "impact": "High", "description": "Prior cerebrovascular event elevates neurological vulnerability and secondary event risk."})
-        if heart_disease == 1:
-            drivers.append({"factor": "Cardiovascular Disease", "impact": "Medium", "description": "Active heart condition requires ongoing hemodynamic and fluid balance surveillance."})
+            drivers.append({
+                "factor": "History of Cerebrovascular Stroke",
+                "impact": "High",
+                "weight": 25,
+                "domain": "Neurology",
+                "icon": "fa-triangle-exclamation",
+                "description": "Prior cerebrovascular event elevates neurological vulnerability and secondary event risk.",
+                "action_tip": "Secondary stroke prevention regimen: antiplatelet monitoring & BP maintenance."
+            })
 
-        # BMI
+        # 8. Heart Disease
+        if heart_disease == 1:
+            drivers.append({
+                "factor": "Cardiovascular Disease",
+                "impact": "Medium",
+                "weight": 18,
+                "domain": "Cardiovascular",
+                "icon": "fa-heart-circle-bolt",
+                "description": "Active heart condition requires ongoing hemodynamic and fluid balance surveillance.",
+                "action_tip": "Daily weight tracking, salt restriction, and monthly cardiology review."
+            })
+
+        # 9. BMI & Nutritional Frailty
         if bmi < 18.5:
-            drivers.append({"factor": "Geriatric Underweight / Malnutrition Risk", "impact": "Medium", "description": f"Low BMI ({bmi}) indicates potential sarcopenia and involuntary weight loss."})
+            drivers.append({
+                "factor": f"Geriatric Malnutrition / Underweight (BMI {bmi})",
+                "impact": "Medium",
+                "weight": 15,
+                "domain": "Nutrition",
+                "icon": "fa-weight-scale",
+                "description": f"Low BMI ({bmi}) indicates potential sarcopenia (muscle loss) and heightened vulnerability.",
+                "action_tip": "High-protein nutritional shakes, dietitian consultation, and strength training."
+            })
         elif bmi > 32.0:
-            drivers.append({"factor": "Class II+ Obesity", "impact": "Low", "description": f"Elevated BMI ({bmi}) contributes to joint load and cardiovascular strain."})
+            drivers.append({
+                "factor": f"Class II+ Obesity (BMI {bmi})",
+                "impact": "Low",
+                "weight": 10,
+                "domain": "Nutrition",
+                "icon": "fa-weight-scale",
+                "description": f"Elevated BMI ({bmi}) contributes to joint load and cardiovascular strain.",
+                "action_tip": "Low-impact pool exercises and portion-controlled nutrition."
+            })
+        elif 20.0 <= bmi <= 27.0:
+            protective.append({
+                "factor": f"Optimal Geriatric BMI ({bmi})",
+                "impact": "Low",
+                "weight": -8,
+                "domain": "Nutrition",
+                "icon": "fa-check",
+                "description": "Healthy weight supporting muscular resilience and metabolic balance.",
+                "action_tip": "Maintain balanced Mediterranean-style elder diet."
+            })
 
         return drivers, protective
 
