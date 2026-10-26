@@ -1468,7 +1468,16 @@ document.addEventListener("DOMContentLoaded", () => {
       </button>
     `;
     bindTabClicks();
-    switchTab("assessment-tab");
+    const hash = (window.location.hash || "").replace("#", "");
+    const initialTab = (hash === "user-history-tab" || hash === "history" || hash === "assessment-trajectory-card" || hash === "trajectory")
+      ? "user-history-tab"
+      : (hash && document.getElementById(hash) ? hash : "assessment-tab");
+    switchTab(initialTab);
+    if (initialTab === "user-history-tab") {
+      setTimeout(() => {
+        document.getElementById("assessment-trajectory-card")?.scrollIntoView({ behavior: "smooth" });
+      }, 250);
+    }
   }
 
   function renderProviderPortalTabs() {
@@ -1533,6 +1542,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const activePane = document.getElementById(tabId);
     if (activePane) activePane.classList.add("active");
 
+    const tabs = document.querySelectorAll("#main-nav-tabs .nav-tab");
+    tabs.forEach(t => {
+      if (t.getAttribute("data-tab") === tabId) t.classList.add("active");
+      else t.classList.remove("active");
+    });
+
+    try {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", `#${tabId}`);
+      }
+    } catch (_) {}
+
     // Render chart if radar visible
     if (tabId === "assessment-tab") {
       setTimeout(() => {
@@ -1551,6 +1572,22 @@ document.addEventListener("DOMContentLoaded", () => {
       loadSevenDayCycleData();
     }
   }
+
+  window.addEventListener("hashchange", () => {
+    const hash = (window.location.hash || "").replace("#", "");
+    if (!hash) return;
+    const targetTab = (hash === "user-history-tab" || hash === "history" || hash === "assessment-trajectory-card" || hash === "trajectory")
+      ? "user-history-tab"
+      : (document.getElementById(hash) ? hash : null);
+    if (targetTab) {
+      switchTab(targetTab);
+      if (targetTab === "user-history-tab") {
+        setTimeout(() => {
+          document.getElementById("assessment-trajectory-card")?.scrollIntoView({ behavior: "smooth" });
+        }, 150);
+      }
+    }
+  });
 
   // =========================================================================
   // 4. USER PORTAL MODULES (PROFILE, FAMILY, ASSESSMENT HISTORY)
