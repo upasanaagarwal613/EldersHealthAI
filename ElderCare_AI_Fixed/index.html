@@ -353,7 +353,12 @@
 
         <!-- 24/7 Emergency SOS Button -->
         <button class="control-btn emergency-sos-header-btn" id="btn-header-emergency-sos" title="24/7 Emergency SOS - Alert Family & Nearby Hospitals">
-          <i class="fa-solid fa-triangle-exclamation text-rose"></i> <span class="btn-label font-bold text-rose">SOS Emergency</span>
+          <span class="sos-live-beacon" aria-hidden="true">
+            <span class="sos-beacon-ping"></span>
+            <span class="sos-beacon-dot"></span>
+          </span>
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span class="btn-label font-bold">Emergency SOS</span>
         </button>
 
         <button class="control-btn" id="theme-toggle" title="Toggle Light / Dark Theme">
@@ -2672,12 +2677,12 @@
     <div class="modal-content glass-panel emergency-sos-modal-shell">
       <div class="modal-header emergency-header-strip">
         <div class="emergency-brand-title">
-          <div class="emergency-alarm-icon pulse-sos">
+          <div class="emergency-alarm-icon">
             <i class="fa-solid fa-truck-medical"></i>
           </div>
           <div>
-            <h3 style="margin: 0;">ElderCare 24/7 Emergency SOS Protocol</h3>
-            <p style="margin: 2px 0 0 0; font-size: 0.8rem; opacity: 0.9;">Voice-Triggered Instant Dispatch • 20 km Verified Hospitals • Ambulances &amp; Bilingual First-Aid</p>
+            <h3 class="emergency-title">ElderCare 24/7 Emergency SOS Protocol</h3>
+            <p class="emergency-subtitle">Voice-Triggered Instant Dispatch • 20 km Verified Hospitals • Ambulances &amp; Bilingual First-Aid</p>
           </div>
         </div>
         <button type="button" class="btn-modal-close" id="btn-close-sos-modal"><i class="fa-solid fa-xmark"></i></button>
@@ -2744,7 +2749,7 @@
         <div class="emergency-ambulance-banner">
           <div class="ambulance-banner-header">
             <span class="amb-badge"><i class="fa-solid fa-phone-volume"></i> Direct Ambulance Helplines</span>
-            <small style="color: var(--text-muted);">Tap to call ambulance immediately (तुरंत एम्बुलेंस को कॉल करें)</small>
+            <small class="ambulance-subtext">Tap to call ambulance immediately (तुरंत एम्बुलेंस को कॉल करें)</small>
           </div>
           <div class="ambulance-buttons-grid" id="sos-ambulance-grid">
             <a href="tel:108" class="btn-ambulance-item btn-amb-108" id="btn-call-amb-108">
@@ -2789,7 +2794,7 @@
           </div>
 
           <div class="intake-title-row">
-            <label style="font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            <label class="sos-voice-label">
               <i class="fa-solid fa-microphone text-rose"></i>
               <span>Emergency Voice Audio Note (बोलकर परेशानी बताएं):</span>
             </label>
