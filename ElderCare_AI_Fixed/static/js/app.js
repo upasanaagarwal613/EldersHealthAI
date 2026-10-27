@@ -46,14 +46,65 @@ document.addEventListener("DOMContentLoaded", () => {
     // Fields explicitly provided by voice or form; defaults are not treated as answers.
     _providedFields: []
   };
+  window.state = state;
   const ASSESSMENT_DRAFT_KEY = "elderhealth_assessment_draft_v2";
-  const REQUIRED_ASSESSMENT_FIELDS = ["age", "gender", "weight_kg", "height_cm", "diseases", "eating", "bathing", "dressing", "toileting", "moving", "walking", "pain_present", "medication_count", "depression_score", "hearing_impairment"];
+  const REQUIRED_ASSESSMENT_FIELDS = ["age", "gender", "weight_kg", "height_cm", "diseases", "eating", "bathing", "dressing", "toileting", "moving", "walking", "pain_present", "pain_level", "medication_count", "depression_score", "hearing_impairment"];
   let assessmentTranscript = "";
   let diseaseStatusProvided = false;
   let assessmentSubmitted = false;
   let currentChecklist = null;
   let currentInquiries = [];
   let renderChecklistGridFn = null;
+
+  const STANDARD_PAIN_LOCATIONS = [
+    "Head", "Neck", "Shoulder", "Chest", "Back", "Stomach",
+    "Hands", "Knee", "Leg", "Feet", "Joints", "Full Body"
+  ];
+
+  function normalizePainLocation(loc) {
+    if (!loc) return "";
+    const l = String(loc).trim().toLowerCase();
+    if (["head", "headache", "migraine", "sir", "sir dard", "sar", "sar dard", "matha"].some(k => l === k || l.includes(k))) return "Head";
+    if (["neck", "cervical", "gardan"].some(k => l === k || l.includes(k))) return "Neck";
+    if (["shoulder", "shoulders", "kandha", "kandhe"].some(k => l === k || l.includes(k))) return "Shoulder";
+    if (["chest", "seena", "chhati", "chest pain"].some(k => l === k || l.includes(k))) return "Chest";
+    if (["back", "lower back", "lumbar", "spine", "kamar", "peeth"].some(k => l === k || l.includes(k))) return "Back";
+    if (["stomach", "abdomen", "belly", "tummy", "pet", "pet dard"].some(k => l === k || l.includes(k))) return "Stomach";
+    if (["hand", "hands", "arm", "arms", "wrist", "kalai", "haath", "hath", "bazu"].some(k => l === k || l.includes(k))) return "Hands";
+    if (["knee", "knees", "ghutna", "ghutne", "ghutno"].some(k => l === k || l.includes(k))) return "Knee";
+    if (["leg", "legs", "thigh", "calf", "taang", "tange", "tango"].some(k => l === k || l.includes(k))) return "Leg";
+    if (["feet", "foot", "heel", "ankle", "takhna", "edi", "addi", "pair", "pairo", "panja"].some(k => l === k || l.includes(k))) return "Feet";
+    if (["joint", "joints", "gathiya", "jodo", "jodon", "sandhi"].some(k => l === k || l.includes(k))) return "Joints";
+    if (["full body", "fullbody", "body ache", "poore sharir", "pure sharir", "all over", "poora badan", "pura badan"].some(k => l === k || l.includes(k))) return "Full Body";
+    if (l === "other") return "Other";
+    return loc;
+  }
+
+  function showFieldError(inputId, errId, msg) {
+    const inp = document.getElementById(inputId);
+    const err = document.getElementById(errId);
+    if (inp) {
+      inp.classList.add("field-invalid");
+      inp.classList.remove("field-provided");
+    }
+    if (err) {
+      if (msg) {
+        err.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${msg}`;
+      }
+      err.classList.remove("hidden");
+    }
+  }
+
+  function clearFieldError(inputId, errId) {
+    const inp = document.getElementById(inputId);
+    const err = document.getElementById(errId);
+    if (inp) {
+      inp.classList.remove("field-invalid");
+    }
+    if (err) {
+      err.classList.add("hidden");
+    }
+  }
 
   function markControlProvided(element) {
     if (!element) return;
@@ -261,11 +312,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     setVal("input-pain-level", state.pain_level, "val-pain-level");
     setVal("input-depression", state.depression_score, "val-depression");
-    const painLoc = document.querySelector(`input[name="pain_loc"][value="${state.pain_location || "__none__"}"]`);
-    document.querySelectorAll('input[name="pain_loc"]').forEach(el => {
-      el.checked = el === painLoc;
-      if (el.checked) markControlProvided(el);
-    });
+    const standardLocs = STANDARD_PAIN_LOCATIONS;
+    const normalizedLoc = normalizePainLocation(state.pain_location);
+    const painOtherWrap = document.getElementById("pain-other-custom-wrap");
+    const otherInput = document.getElementById("input-pain-other");
+    const otherRadio = document.getElementById("pain-loc-other");
+
+    if (normalizedLoc && standardLocs.includes(normalizedLoc)) {
+      const painLoc = document.querySelector(`input[name="pain_loc"][value="${normalizedLoc}"]`);
+      document.querySelectorAll('input[name="pain_loc"]').forEach(el => {
+        el.checked = (el === painLoc);
+        if (el.checked) markControlProvided(el);
+      });
+      if (painOtherWrap) painOtherWrap.classList.add("hidden");
+      if (otherInput) otherInput.value = "";
+    } else if (state.pain_location && state.pain_location !== "None") {
+      document.querySelectorAll('input[name="pain_loc"]').forEach(el => {
+        el.checked = (el === otherRadio);
+      });
+      if (otherRadio) {
+        otherRadio.checked = true;
+        markControlProvided(otherRadio);
+      }
+      if (painOtherWrap) painOtherWrap.classList.remove("hidden");
+      if (otherInput) {
+        otherInput.value = (state.pain_location !== "Other") ? state.pain_location : "";
+        if (otherInput.value) markControlProvided(otherInput);
+      }
+    } else {
+      document.querySelectorAll('input[name="pain_loc"]').forEach(el => {
+        el.checked = false;
+      });
+      if (painOtherWrap) painOtherWrap.classList.add("hidden");
+      if (otherInput) otherInput.value = "";
+    }
     document.querySelectorAll('input[name="hearing"]').forEach(el => {
       el.checked = (state.hearing_impairment !== null && state.hearing_impairment !== undefined && Number(el.value) === Number(state.hearing_impairment));
       if (el.checked) {
@@ -328,10 +408,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const el = document.getElementById(id);
       if (el) {
         el.value = "";
-        el.classList.remove("field-provided", "field-just-updated");
+        el.classList.remove("field-provided", "field-just-updated", "field-invalid");
         const wrap = el.closest(".form-group, .input-group, label");
         if (wrap) wrap.classList.remove("field-provided-wrap");
       }
+    });
+
+    ["err-reg-age", "err-age", "err-weight", "err-height", "err-pain-level"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
     });
 
     ["val-age", "val-weight", "val-height", "val-depression", "val-pain-level", "val-meds"].forEach(id => {
@@ -381,18 +466,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const statusText = document.getElementById("voice-status-text");
     if (statusText) statusText.innerText = "Ready to listen (Taiyar)";
 
-    // Reset Voice Checklist Badges to initial state
+    // Reset Voice Checklist Badges to initial state (16 Dimensions)
     const checklistIcons = {
       diseases: "fa-heart-pulse", eating: "fa-utensils", toileting: "fa-toilet", bathing: "fa-shower",
       dressing: "fa-shirt", moving: "fa-bed", walking: "fa-person-walking", pain: "fa-bolt",
-      medications: "fa-pills", age: "fa-cake-candles", gender: "fa-venus-mars", weight: "fa-weight-scale",
-      height: "fa-ruler-vertical", mood: "fa-face-smile", hearing: "fa-ear-listen"
+      pain_level: "fa-gauge-high", medications: "fa-pills", age: "fa-cake-candles", gender: "fa-venus-mars",
+      weight: "fa-weight-scale", height: "fa-ruler-vertical", mood: "fa-face-smile", hearing: "fa-ear-listen"
     };
     const checklistTitles = {
       diseases: "Diseases", eating: "Eating", toileting: "Toileting", bathing: "Bathing",
       dressing: "Dressing", moving: "Transferring", walking: "Walking", pain: "Pain",
-      medications: "Medications", age: "Age", gender: "Gender", weight: "Weight",
-      height: "Height", mood: "Mood", hearing: "Hearing"
+      pain_level: "Pain Severity (16th)", medications: "Medications", age: "Age", gender: "Gender",
+      weight: "Weight", height: "Height", mood: "Mood", hearing: "Hearing"
     };
     Object.keys(checklistTitles).forEach(k => {
       const badge = document.getElementById(`badge-chk-${k}`);
@@ -417,40 +502,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateAssessmentReadiness() {
     const provided = new Set(state._providedFields || []);
-    if (state.age !== null && state.age !== undefined && state.age !== "") provided.add("age");
+    if (state.age !== null && state.age !== undefined && state.age !== "" && Number(state.age) >= 60 && Number(state.age) <= 120) provided.add("age");
     if (state.gender) provided.add("gender");
-    if (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "" && Number(state.weight_kg) > 0) provided.add("weight_kg");
-    if (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "" && Number(state.height_cm) > 0) provided.add("height_cm");
+    if (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "" && Number(state.weight_kg) >= 35 && Number(state.weight_kg) <= 180) provided.add("weight_kg");
+    if (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "" && Number(state.height_cm) >= 120 && Number(state.height_cm) <= 220) provided.add("height_cm");
     ["eating", "bathing", "dressing", "toileting", "moving", "walking"].forEach(d => {
       if (state[d] !== null && state[d] !== undefined && Number.isFinite(Number(state[d]))) provided.add(d);
     });
     if (state.medication_count !== null && state.medication_count !== undefined && state.medication_count !== "") provided.add("medication_count");
     if (state.depression_score !== null && state.depression_score !== undefined && state.depression_score !== "") provided.add("depression_score");
     if (state.hearing_impairment !== null && state.hearing_impairment !== undefined && state.hearing_impairment !== "") provided.add("hearing_impairment");
-    if (state.pain_present !== null && state.pain_present !== undefined) provided.add("pain_present");
+    
+    // Pain Evaluation: 12. Pain Presence & 13. Pain Severity (16th Mandatory Input)
+    if (state.pain_present !== null && state.pain_present !== undefined) {
+      provided.add("pain_present");
+      if (Number(state.pain_present) === 0) {
+        state.pain_level = 0;
+        provided.add("pain_level");
+      } else if (Number(state.pain_present) === 1) {
+        const pLvl = Number(state.pain_level);
+        if (Number.isFinite(pLvl) && pLvl >= 1 && pLvl <= 10) {
+          provided.add("pain_level");
+        }
+      }
+    }
+
     if (diseaseStatusProvided || state.chronic_conditions_none || ["diabetes", "hypertension", "heart_disease", "arthritis", "stroke", "respiratory_disease", "kidney_disease", "other_chronic_condition"].some(k => Number(state[k]) === 1)) {
       provided.add("diseases");
     }
 
     const missing = REQUIRED_ASSESSMENT_FIELDS.filter(field => !provided.has(field));
     if (Number(state.pain_present) === 1) {
-      if (!provided.has("pain_level") && (state.pain_level === null || state.pain_level === undefined || state.pain_level === "")) missing.push("pain level");
-      if (!provided.has("pain_location") && !state.pain_location) missing.push("pain location");
+      const pLvl = Number(state.pain_level);
+      if (!Number.isFinite(pLvl) || pLvl < 1 || pLvl > 10) {
+        if (!missing.includes("pain_level")) missing.push("pain severity (1-10)");
+      }
+      if (!state.pain_location || state.pain_location === "None") {
+        missing.push("pain location");
+      }
     }
     if (Number(state.other_chronic_condition) === 1 && !String(state.other_disease_name || "").trim()) missing.push("other disease name");
 
-    const completedCount = Math.max(0, 15 - missing.length);
-    const isAllComplete = missing.length === 0;
+    const completedCount = REQUIRED_ASSESSMENT_FIELDS.filter(f => provided.has(f)).length;
+    const isAllComplete = (missing.length === 0 && completedCount === 16);
 
     const counterBadge = document.getElementById("checklist-count-badge");
     if (counterBadge) {
-      counterBadge.textContent = isAllComplete ? "15 of 15 Ready!" : `${completedCount} of 15 Ready`;
+      counterBadge.textContent = isAllComplete ? "16 of 16 Ready!" : `${completedCount} of 16 Ready`;
       counterBadge.className = `checklist-count-badge ${isAllComplete ? "all-ready" : "in-progress"}`;
     }
 
     const btnPill = document.getElementById("btn-validation-pill");
     if (btnPill) {
-      btnPill.textContent = isAllComplete ? "15 of 15 Ready!" : `${completedCount} of 15`;
+      btnPill.textContent = isAllComplete ? "16 of 16 Ready!" : `${completedCount} of 16`;
       btnPill.className = `btn-validation-pill ${isAllComplete ? "ready" : "locked"}`;
     }
 
@@ -458,7 +562,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btn) {
       btn.disabled = !isAllComplete;
       btn.setAttribute("aria-disabled", !isAllComplete ? "true" : "false");
-      btn.title = !isAllComplete ? `Please provide: ${missing.join(", ")} (${completedCount} of 15 completed)` : "All 15 of 15 required clinical validations are ready for final assessment";
+      btn.title = !isAllComplete ? `Please provide: ${missing.join(", ")} (${completedCount} of 16 completed)` : "All 16 of 16 required clinical validations are ready for final assessment";
       btn.classList.toggle("glow", isAllComplete);
     }
     let note = document.getElementById("assessment-readiness-note");
@@ -468,9 +572,39 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (note) {
       note.textContent = !isAllComplete
-        ? `Assessment locked (${completedCount} of 15 completed) — please provide ${missing.length} more required item(s) out of 15 compulsory validations: ${missing.join(", ").replaceAll("_", " ")}. You can use the form or voice assistant.`
-        : "Assessment ready (15 of 15 completed)! All 15 required clinical validations are complete. You can run the final assessment.";
+        ? `Assessment locked (${completedCount} of 16 completed) — please provide ${missing.length} more required item(s) out of 16 compulsory validations: ${missing.join(", ").replaceAll("_", " ")}. You can use the form or voice assistant.`
+        : "Assessment ready (16 of 16 completed)! All 16 required clinical validations are complete. You can run the final assessment.";
     }
+
+    // Live sync audit checklist badges (16 Dimensions)
+    const badgeFieldMap = {
+      diseases: provided.has("diseases"),
+      eating: provided.has("eating"),
+      toileting: provided.has("toileting"),
+      bathing: provided.has("bathing"),
+      dressing: provided.has("dressing"),
+      moving: provided.has("moving"),
+      walking: provided.has("walking"),
+      pain: provided.has("pain_present"),
+      pain_level: provided.has("pain_level"),
+      medications: provided.has("medication_count"),
+      age: provided.has("age"),
+      gender: provided.has("gender"),
+      weight: provided.has("weight_kg"),
+      height: provided.has("height_cm"),
+      mood: provided.has("depression_score"),
+      hearing: provided.has("hearing_impairment")
+    };
+    Object.entries(badgeFieldMap).forEach(([badgeKey, isFieldAnswered]) => {
+      const badge = document.getElementById(`badge-chk-${badgeKey}`);
+      if (badge) {
+        badge.className = `voice-check-badge ${isFieldAnswered ? 'status-provided' : 'status-missing'}`;
+        const statusSpan = badge.querySelector('.badge-tag-status');
+        if (statusSpan) {
+          statusSpan.innerHTML = isFieldAnswered ? '<i class="fa-solid fa-check"></i> Answered' : '? Needs Info';
+        }
+      }
+    });
   }
 
   // Chart Instances
@@ -724,6 +858,396 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // =========================================================================
+  // MULTILINGUAL ONBOARDING & WELCOME HERO CARD LOGIC
+  // =========================================================================
+  let currentAppLanguage = localStorage.getItem("eldercare_preferred_lang") || "en-US";
+
+  const INTRO_I18N = {
+    "en-US": {
+      pillCategory: '<i class="fa-solid fa-heart-pulse text-rose"></i> Dedicated Elder Care Sanctuary',
+      pillMotto: '<i class="fa-solid fa-shield-halved text-emerald"></i> Safe, Dignified & Loving',
+      greetingPrefix: "Welcome,",
+      greetingSuffix: "!",
+      defaultName: "Elder Resident",
+      leadDesc: "Welcome to <strong>ElderCare AI</strong>. An intelligent clinical platform dedicated to senior citizens\' health, independence, and peace of mind. Whether you are managing your personal health or caring for an elderly loved one, our AI clinical assistant is here to support you at every stage.",
+      feat1Title: "1. Voice & Form Assessment",
+      feat1Desc: "Effortlessly describe your health using spoken voice (Hindi or English) or by completing our simple questionnaire.",
+      feat2Title: "2. Real-Time AI Health Score & Risk Report",
+      feat2Desc: "Receive instant Katz ADL independence scoring, chronic risk stratification, and continuous vitality index across 16 vital parameters.",
+      feat3Title: "3. 7-Day Personalized Recovery Routine",
+      feat3Desc: "Tailored daily exercises, scheduled medication reminders, and caregiver checkpoints designed to preserve vitality.",
+      feat4Title: "4. 24/7 One-Click Emergency SOS Dispatch",
+      feat4Desc: "One-touch emergency dispatch sending live GPS coordinates and clinical alerts to family and nearby emergency services.",
+      startBtnText: "Start Health Assessment",
+      listenBtnText: "Listen Introduction (Audio)",
+      captionTitle: "Respectful & Compassionate Care",
+      captionSub: "Personalized for Senior Citizens",
+      toastMsg: "Introduction language set to English",
+      audioIntro: (name) => {
+        const cleanName = (name || "").trim();
+        if (cleanName) {
+          return `Welcome ${cleanName}! Welcome to ElderCare AI, an intelligent health and care assessment platform dedicated to senior citizens. You can easily evaluate your health by speaking naturally in English or Hindi, or by completing our simple guided questionnaire. Our clinical AI analyzes 16 essential parameters to provide your real-time risk stratification, Katz ADL independence score, and a personalized 7-day care routine. Click the Start Health Assessment button below to begin.`;
+        }
+        return `Welcome to ElderCare AI, an intelligent health and care assessment platform dedicated to senior citizens. You can easily evaluate your health by speaking naturally in English or Hindi, or by completing our simple guided questionnaire. Our clinical AI analyzes 16 essential parameters to provide your real-time risk stratification, Katz ADL independence score, and a personalized 7-day care routine. Click the Start Health Assessment button below to begin.`;
+      }
+    },
+    "hi-IN": {
+      pillCategory: '<i class="fa-solid fa-heart-pulse text-rose"></i> वरिष्ठ नागरिक स्वास्थ्य केंद्र',
+      pillMotto: '<i class="fa-solid fa-shield-halved text-emerald"></i> सुरक्षित, सम्मानजनक एवं स्नेहमयी',
+      greetingPrefix: "नमस्ते एवं हार्दिक स्वागत है,",
+      greetingSuffix: " जी!",
+      defaultName: "आदरणीय वरिष्ठ नागरिक",
+      leadDesc: "<strong>एल्डरकेयर एआई</strong> में आपका हार्दिक स्वागत है। यह विशेष मंच हमारे आदरणीय वरिष्ठ नागरिकों के बेहतर स्वास्थ्य, स्वतंत्रता और सुरक्षा के लिए बनाया गया है। चाहे आप स्वयं अपनी सेहत का ध्यान रख रहे हों या आपके परिजन आपकी देखभाल कर रहे हों, हमारा एआई स्वास्थ्य सहायक हर कदम पर आपके साथ है।",
+      feat1Title: "१. बोलकर या फॉर्म द्वारा स्वास्थ्य परीक्षण",
+      feat1Desc: "बिना किसी झंझट के केवल बोलकर (हिन्दी या अंग्रेज़ी में) अथवा आसान फॉर्म भरकर अपनी सेहत की जानकारी दें।",
+      feat2Title: "२. तुरंत एआई हेल्थ स्कोर व जोखिम रिपोर्ट",
+      feat2Desc: "१६ महत्वपूर्ण स्वास्थ्य पैमानों पर आधारित त्वरित हेल्थ इंडेक्स, कैट्ज़ एडीएल स्कोर और स्वास्थ्य जोखिम विश्लेषण प्राप्त करें।",
+      feat3Title: "३. ७-दिवसीय व्यक्तिगत देखभाल दिनचर्या",
+      feat3Desc: "दैनिक हल्के व्यायाम, समय पर दवाइयों के अनुस्मारक और देखभालकर्ताओं की निगरानी के साथ अपनी जीवन शक्ति बढ़ाएं।",
+      feat4Title: "४. २४/७ एक-क्लिक आपातकालीन एसओएस डिस्पैच",
+      feat4Desc: "किसी भी आपात स्थिति में एक क्लिक पर अपनी जीपीएस लोकेशन के साथ परिवार और एम्बुलेंस को तुरंत आपातकालीन अलर्ट भेजें।",
+      startBtnText: "स्वास्थ्य जांच शुरू करें",
+      listenBtnText: "परिचय सुनें (ऑडियो)",
+      captionTitle: "सम्मानजनक एवं संवेदनशील देखभाल",
+      captionSub: "वरिष्ठ नागरिकों के लिए विशेष रूप से समर्पित",
+      toastMsg: "परिचय हिन्दी में सेट किया गया है",
+      audioIntro: (name) => {
+        const cleanName = (name || "").trim();
+        if (cleanName) {
+          return `नमस्ते ${cleanName} जी! एल्डरकेयर एआई में आपका हार्दिक स्वागत है। यह मंच हमारे आदरणीय वरिष्ठ नागरिकों के बेहतर स्वास्थ्य, सुरक्षा और सम्मानजनक देखभाल के लिए समर्पित है। यहाँ आप अपनी आवाज़ में बोलकर या आसान फॉर्म भरकर अपनी सेहत की जाँच कर सकते हैं। हमारा एआई स्वास्थ्य सहायक 16 ज़रूरी पैमानों पर आपकी पूरी रिपोर्ट और 7 दिनों का व्यक्तिगत देखभाल प्लान तैयार करेगा। कृपया नीचे दिए गए बटन पर क्लिक करके अपना स्वास्थ्य परीक्षण शुरू करें।`;
+        }
+        return `नमस्ते! एल्डरकेयर एआई में आपका हार्दिक स्वागत है। यह मंच हमारे आदरणीय वरिष्ठ नागरिकों के बेहतर स्वास्थ्य, सुरक्षा और सम्मानजनक देखभाल के लिए समर्पित है। यहाँ आप अपनी आवाज़ में बोलकर या आसान फॉर्म भरकर अपनी सेहत की जाँच कर सकते हैं। हमारा एआई स्वास्थ्य सहायक 16 ज़रूरी पैमानों पर आपकी पूरी रिपोर्ट और 7 दिनों का व्यक्तिगत देखभाल प्लान तैयार करेगा। कृपया नीचे दिए गए बटन पर क्लिक करके अपना स्वास्थ्य परीक्षण शुरू करें।`;
+      }
+    }
+  };
+
+  function updateWelcomeHeroImage(gender) {
+    const heroImg = document.getElementById("welcome-hero-img");
+    const capSub = document.getElementById("welcome-caption-sub");
+    if (!heroImg) return;
+
+    const isHi = (currentAppLanguage === "hi-IN" || currentAppLanguage === "hi");
+    const g = String(gender || (state.currentUser && state.currentUser.gender) || state.gender || "").trim().toUpperCase();
+
+    if (g === "M" || g === "MALE") {
+      heroImg.src = "/images/elder_male_hero.jpg";
+      heroImg.alt = "Senior Citizen Male - Clinical Doctor Assistance";
+      if (capSub) {
+        capSub.innerText = isHi ? "डॉक्टर की देखरेख व परामर्श (वरिष्ठ पुरुष नागरिक)" : "Doctor-Assisted Clinical Care for Senior Citizen Males";
+      }
+    } else if (g === "F" || g === "FEMALE") {
+      heroImg.src = "/images/elder_female_hero.jpg";
+      heroImg.alt = "Senior Citizen Female - Clinical Doctor Assistance";
+      if (capSub) {
+        capSub.innerText = isHi ? "डॉक्टर की देखरेख व परामर्श (वरिष्ठ महिला नागरिक)" : "Doctor-Assisted Clinical Care for Senior Citizen Females";
+      }
+    } else {
+      heroImg.src = "/images/elder_welcome_hero.jpg";
+      heroImg.alt = "Compassionate Elder Care";
+      if (capSub) {
+        capSub.innerText = isHi ? "वरिष्ठ नागरिकों के लिए विशेष रूप से समर्पित" : "Personalized for Senior Citizens";
+      }
+    }
+  }
+
+  function applyLanguageToWelcomeCard(lang) {
+    const isHi = (lang === "hi-IN" || lang === "hi");
+    currentAppLanguage = isHi ? "hi-IN" : "en-US";
+    const data = INTRO_I18N[currentAppLanguage] || INTRO_I18N["en-US"];
+
+    const pillCat = document.getElementById("welcome-pill-category");
+    if (pillCat) pillCat.innerHTML = data.pillCategory;
+
+    const pillMotto = document.getElementById("welcome-pill-motto");
+    if (pillMotto) pillMotto.innerHTML = data.pillMotto;
+
+    const prefix = document.getElementById("welcome-greeting-prefix");
+    if (prefix) prefix.innerText = data.greetingPrefix;
+
+    const suffix = document.getElementById("welcome-greeting-suffix");
+    if (suffix) suffix.innerText = (state.currentUser && state.currentUser.full_name) ? (isHi ? " जी!" : "!") : data.greetingSuffix;
+
+    const nameEl = document.getElementById("welcome-user-name");
+    if (nameEl) {
+      if (state.currentUser && state.currentUser.full_name) {
+        nameEl.innerText = state.currentUser.full_name;
+      } else {
+        nameEl.innerText = data.defaultName;
+      }
+    }
+
+    const lead = document.getElementById("welcome-lead-desc");
+    if (lead) lead.innerHTML = data.leadDesc;
+
+    const t1 = document.getElementById("welcome-feat-title-1");
+    if (t1) t1.innerText = data.feat1Title;
+    const d1 = document.getElementById("welcome-feat-desc-1");
+    if (d1) d1.innerText = data.feat1Desc;
+
+    const t2 = document.getElementById("welcome-feat-title-2");
+    if (t2) t2.innerText = data.feat2Title;
+    const d2 = document.getElementById("welcome-feat-desc-2");
+    if (d2) d2.innerText = data.feat2Desc;
+
+    const t3 = document.getElementById("welcome-feat-title-3");
+    if (t3) t3.innerText = data.feat3Title;
+    const d3 = document.getElementById("welcome-feat-desc-3");
+    if (d3) d3.innerText = data.feat3Desc;
+
+    const t4 = document.getElementById("welcome-feat-title-4");
+    if (t4) t4.innerText = data.feat4Title;
+    const d4 = document.getElementById("welcome-feat-desc-4");
+    if (d4) d4.innerText = data.feat4Desc;
+
+    const startText = document.getElementById("btn-welcome-start-text");
+    if (startText) startText.innerText = data.startBtnText;
+
+    const listenBtn = document.getElementById("btn-welcome-listen-audio");
+    const listenText = document.getElementById("btn-welcome-listen-text");
+    if (listenText && (!listenBtn || !listenBtn.classList.contains("playing-guide"))) {
+      listenText.innerText = data.listenBtnText;
+    }
+
+    const capTitle = document.getElementById("welcome-caption-title");
+    if (capTitle) capTitle.innerText = data.captionTitle;
+
+    // Refresh hero image caption subtext
+    updateWelcomeHeroImage();
+
+    // Toggle active state on welcome header language buttons
+    const btnEn = document.getElementById("btn-welcome-lang-en");
+    const btnHi = document.getElementById("btn-welcome-lang-hi");
+    if (btnEn && btnHi) {
+      if (isHi) {
+        btnHi.classList.add("active");
+        btnEn.classList.remove("active");
+      } else {
+        btnEn.classList.add("active");
+        btnHi.classList.remove("active");
+      }
+    }
+  }
+
+  function switchGlobalLanguage(lang, showNotification = true) {
+    const isHi = (lang === "hi-IN" || lang === "hi");
+    currentAppLanguage = isHi ? "hi-IN" : "en-US";
+    localStorage.setItem("eldercare_preferred_lang", currentAppLanguage);
+
+    // Stop any ongoing speech before switching language
+    stopAllSpeechAudio();
+    const listenBtn = document.getElementById("btn-welcome-listen-audio");
+    const data = INTRO_I18N[currentAppLanguage] || INTRO_I18N["en-US"];
+    if (listenBtn) {
+      listenBtn.classList.remove("playing-guide");
+      listenBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span id="btn-welcome-listen-text">' + data.listenBtnText + '</span>';
+    }
+
+    // 1. Update Welcome Card text & buttons immediately
+    applyLanguageToWelcomeCard(currentAppLanguage);
+    if (typeof updateRiskPredictorCardLanguage === 'function') {
+      updateRiskPredictorCardLanguage(currentAppLanguage);
+    }
+
+    // 1B. Update Risk Predictor Card language & explanations
+    if (typeof updateRiskPredictorCardLanguage === 'function') {
+      updateRiskPredictorCardLanguage(currentAppLanguage);
+    }
+
+    // 2. Synchronize Voice Assistant Module
+    const btnVoiceHi = document.getElementById("btn-lang-hindi");
+    const btnVoiceEn = document.getElementById("btn-lang-english");
+    if (btnVoiceHi && btnVoiceEn) {
+      if (isHi) {
+        btnVoiceHi.classList.add("active");
+        btnVoiceEn.classList.remove("active");
+      } else {
+        btnVoiceEn.classList.add("active");
+        btnVoiceHi.classList.remove("active");
+      }
+    }
+
+    const transcriptBox = document.getElementById("voice-transcript-text");
+    if (transcriptBox) {
+      transcriptBox.placeholder = isHi
+        ? "अपनी स्वास्थ्य संबंधी जानकारी यहाँ बोलें या लिखें... उदाहरण: मेरी उम्र 74 साल है, मुझे शुगर है..."
+        : "Your spoken or uploaded health details will appear here. Example: I am 74 years old, I have diabetes, and I need help bathing...";
+    }
+
+    const statusText = document.getElementById("voice-status-text");
+    if (statusText) {
+      statusText.innerText = isHi ? "Language: हिन्दी (hi-IN)" : "Language: English (en-US)";
+    }
+
+    const voiceSub = document.getElementById("voice-assistant-subtitle");
+    if (voiceSub) {
+      voiceSub.innerText = isHi
+        ? "बोलकर या ऑडियो फ़ाइल अपलोड करके फॉर्म भरें। सहायक छूटी हुई जानकारी भी बताएगा।"
+        : "Speak into your microphone or upload an audio file to auto-fill the assessment form. The assistant will also detect missing information.";
+    }
+
+    if (window._syncVoiceAssistantLanguage) {
+      window._syncVoiceAssistantLanguage(currentAppLanguage);
+    }
+
+    if (showNotification) {
+      const msg = isHi ? "परिचय एवं भाषा बदलकर हिन्दी कर दी गई है।" : "Introduction and language set to English.";
+      showToast(msg, "info");
+    }
+  }
+
+  function playWelcomeAudioGuide() {
+    const isHi = (currentAppLanguage === "hi-IN" || currentAppLanguage === "hi");
+
+    // Dynamically retrieve the current registered/logged-in user's name
+    let userName = "";
+    if (state.currentUser && state.currentUser.full_name) {
+      userName = state.currentUser.full_name.trim();
+    } else {
+      const stored = localStorage.getItem("elderhealth_user");
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed && parsed.full_name) userName = parsed.full_name.trim();
+        } catch (_) {}
+      }
+    }
+
+    // Filter out sample placeholders if not actually a signed-in session
+    if (userName && (userName === "Elder Resident" || userName === "आदरणीय वरिष्ठ नागरिक" || userName === "Ramashish Verma")) {
+      if (!state.currentUser) userName = "";
+    }
+
+    const data = INTRO_I18N[isHi ? "hi-IN" : "en-US"];
+    const welcomeSpeech = data.audioIntro(userName);
+
+    const listenBtn = document.getElementById("btn-welcome-listen-audio");
+
+    // Toggle stop if already playing
+    if (activeSpeechAudio) {
+      stopAllSpeechAudio();
+      if (listenBtn) {
+        listenBtn.classList.remove("playing-guide");
+        listenBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span id="btn-welcome-listen-text">' + data.listenBtnText + '</span>';
+      }
+      showToast(isHi ? "परिचय ऑडियो रोक दिया गया है" : "Audio guide stopped", "info");
+      return;
+    }
+
+    if (listenBtn) {
+      listenBtn.classList.add("playing-guide");
+      listenBtn.innerHTML = '<i class="fa-solid fa-volume-high fa-beat text-emerald"></i> <span id="btn-welcome-listen-text">' + 
+        (isHi ? "ऑडियो बज रहा है... (रोकने के लिए क्लिक करें)" : "Playing Audio... (Click to stop)") + '</span>';
+    }
+
+    const onAudioFinish = () => {
+      const btn = document.getElementById("btn-welcome-listen-audio");
+      if (btn) {
+        btn.classList.remove("playing-guide");
+        btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span id="btn-welcome-listen-text">' + data.listenBtnText + '</span>';
+      }
+    };
+
+    playElderSpeech(welcomeSpeech, isHi ? "hi-IN" : "en", {
+      toneType: "assistant",
+      playChime: true,
+      onend: onAudioFinish,
+      onerror: onAudioFinish
+    });
+
+    const toastName = userName ? ` (${userName})` : "";
+    showToast(isHi ? `परिचय ऑडियो गाइड चल रहा है${toastName}...` : `Playing introduction audio guide${toastName}...`, "info");
+  }
+
+  // Expose functions globally on window
+  window.currentAppLanguage = currentAppLanguage;
+  window.switchGlobalLanguage = switchGlobalLanguage;
+  window.applyLanguageToWelcomeCard = applyLanguageToWelcomeCard;
+  window.playWelcomeAudioGuide = playWelcomeAudioGuide;
+  window.updateRiskPredictorCardLanguage = updateRiskPredictorCardLanguage;
+  window.updateProfileVitalsSnapshot = updateProfileVitalsSnapshot;
+  window.renderRiskPredictorDetails = renderRiskPredictorDetails;
+  window.updateWelcomeHeroImage = updateWelcomeHeroImage;
+
+  function initWelcomeHeroCard() {
+    // 1. Initial photo and language sync
+    const initialGender = (state.currentUser && state.currentUser.gender) || (state.gender) || "M";
+    updateWelcomeHeroImage(initialGender);
+    applyLanguageToWelcomeCard(currentAppLanguage);
+
+    // 2. React to Gender selection in Registration Form
+    const regGenderSelect = document.getElementById("reg-gender");
+    if (regGenderSelect) {
+      regGenderSelect.addEventListener("change", (e) => {
+        updateWelcomeHeroImage(e.target.value);
+      });
+    }
+
+    // 3. React to Gender selection in Assessment Form
+    const genderRadios = document.querySelectorAll('input[name="gender"]');
+    genderRadios.forEach(radio => {
+      radio.addEventListener("change", (e) => {
+        state.gender = e.target.value;
+        updateWelcomeHeroImage(e.target.value);
+      });
+    });
+
+    // 4. React to Gender selection in Profile Tab
+    const profGenderEl = document.getElementById("prof-gender");
+    if (profGenderEl) {
+      profGenderEl.addEventListener("change", (e) => {
+        updateWelcomeHeroImage(e.target.value);
+      });
+    }
+
+    const btnEn = document.getElementById("btn-welcome-lang-en");
+    if (btnEn) {
+      btnEn.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchGlobalLanguage("en-US", true);
+      });
+    }
+
+    const btnHi = document.getElementById("btn-welcome-lang-hi");
+    if (btnHi) {
+      btnHi.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchGlobalLanguage("hi-IN", true);
+      });
+    }
+
+    const startBtn = document.getElementById("btn-welcome-start-assessment");
+    if (startBtn) {
+      startBtn.addEventListener("click", () => {
+        const target = document.getElementById("voice-assistant-panel") || document.getElementById("assessment-form");
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          target.classList.add("pulse-glow");
+          setTimeout(() => target.classList.remove("pulse-glow"), 1800);
+        }
+      });
+    }
+
+    const listenBtn = document.getElementById("btn-welcome-listen-audio");
+    if (listenBtn) {
+      listenBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        playWelcomeAudioGuide();
+      });
+    }
+
+    const dismissBtn = document.getElementById("btn-welcome-dismiss");
+    if (dismissBtn) {
+      dismissBtn.addEventListener("click", () => {
+        const card = document.getElementById("user-welcome-card");
+        if (card) {
+          card.classList.add("collapsed");
+          showToast("Welcome banner minimized.", "info");
+        }
+      });
+    }
+  }
+
+  // =========================================================================
   // BOOTSTRAP INITIALIZATION
   // =========================================================================
   initThemeAndAccessibility();
@@ -733,6 +1257,7 @@ document.addEventListener("DOMContentLoaded", () => {
   restoreAssessmentDraft();
   updateAssessmentReadiness();
   initPresets();
+  initWelcomeHeroCard();
   initPrintExport();
   initUserPortalModules();
   initRecoveryTrackerModule();
@@ -749,6 +1274,8 @@ document.addEventListener("DOMContentLoaded", () => {
     renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
     renderExplainableAI(state.lastPrediction?.explainability, state.lastPrediction?.predictions);
   }, 120);
+
+  // Note: Multilingual Onboarding & Welcome Hero Card logic defined above bootstrap
 
   // =========================================================================
   // 1. THEME & ACCESSIBILITY
@@ -791,55 +1318,65 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnBackToSignIn = document.getElementById("btn-back-to-signin");
 
     // Toggle Sign In vs Create Account
-    tabLoginBtn.addEventListener("click", () => {
-      tabLoginBtn.classList.add("active");
-      tabRegisterBtn.classList.remove("active");
-      loginForm.classList.add("active");
-      registerForm.classList.remove("active");
-      forgotForm.classList.remove("active");
-    });
+    if (tabLoginBtn) {
+      tabLoginBtn.addEventListener("click", () => {
+        tabLoginBtn.classList.add("active");
+        if (tabRegisterBtn) tabRegisterBtn.classList.remove("active");
+        if (loginForm) loginForm.classList.add("active");
+        if (registerForm) registerForm.classList.remove("active");
+        if (forgotForm) forgotForm.classList.remove("active");
+      });
+    }
 
-    tabRegisterBtn.addEventListener("click", () => {
-      tabRegisterBtn.classList.add("active");
-      tabLoginBtn.classList.remove("active");
-      registerForm.classList.add("active");
-      loginForm.classList.remove("active");
-      forgotForm.classList.remove("active");
-    });
+    if (tabRegisterBtn) {
+      tabRegisterBtn.addEventListener("click", () => {
+        tabRegisterBtn.classList.add("active");
+        if (tabLoginBtn) tabLoginBtn.classList.remove("active");
+        if (registerForm) registerForm.classList.add("active");
+        if (loginForm) loginForm.classList.remove("active");
+        if (forgotForm) forgotForm.classList.remove("active");
+      });
+    }
 
     // Toggle Forgot Password
-    btnOpenForgot.addEventListener("click", () => {
-      loginForm.classList.remove("active");
-      registerForm.classList.remove("active");
-      forgotForm.classList.add("active");
-      tabLoginBtn.classList.remove("active");
-      tabRegisterBtn.classList.remove("active");
-      const authTabsToggle = document.querySelector(".auth-tabs-toggle");
-      const demoStrip = document.querySelector(".demo-strip");
-      if (authTabsToggle) authTabsToggle.classList.add("hidden");
-      if (demoStrip) demoStrip.classList.add("hidden");
+    if (btnOpenForgot) {
+      btnOpenForgot.addEventListener("click", () => {
+        if (loginForm) loginForm.classList.remove("active");
+        if (registerForm) registerForm.classList.remove("active");
+        if (forgotForm) forgotForm.classList.add("active");
+        if (tabLoginBtn) tabLoginBtn.classList.remove("active");
+        if (tabRegisterBtn) tabRegisterBtn.classList.remove("active");
+        const authTabsToggle = document.querySelector(".auth-tabs-toggle");
+        const demoStrip = document.querySelector(".demo-strip");
+        if (authTabsToggle) authTabsToggle.classList.add("hidden");
+        if (demoStrip) demoStrip.classList.add("hidden");
 
-      const loginEmailVal = (document.getElementById("login-email")?.value || "").trim();
-      const forgotInput = document.getElementById("forgot-email-input");
-      if (forgotInput) {
-        if (loginEmailVal) forgotInput.value = loginEmailVal;
-        else if (!forgotInput.value) forgotInput.value = "user@eldercair.in";
-      }
+        const loginEmailVal = (document.getElementById("login-email")?.value || "").trim();
+        const forgotInput = document.getElementById("forgot-email-input");
+        if (forgotInput) {
+          if (loginEmailVal) forgotInput.value = loginEmailVal;
+          else if (!forgotInput.value) forgotInput.value = "user@eldercair.in";
+        }
 
-      document.getElementById("forgot-step-1").classList.remove("hidden");
-      document.getElementById("forgot-step-2").classList.add("hidden");
-    });
+        const step1 = document.getElementById("forgot-step-1");
+        const step2 = document.getElementById("forgot-step-2");
+        if (step1) step1.classList.remove("hidden");
+        if (step2) step2.classList.add("hidden");
+      });
+    }
 
-    btnBackToSignIn.addEventListener("click", () => {
-      forgotForm.classList.remove("active");
-      loginForm.classList.add("active");
-      tabLoginBtn.classList.add("active");
-      tabRegisterBtn.classList.remove("active");
-      const authTabsToggle = document.querySelector(".auth-tabs-toggle");
-      const demoStrip = document.querySelector(".demo-strip");
-      if (authTabsToggle) authTabsToggle.classList.remove("hidden");
-      if (demoStrip) demoStrip.classList.remove("hidden");
-    });
+    if (btnBackToSignIn) {
+      btnBackToSignIn.addEventListener("click", () => {
+        if (forgotForm) forgotForm.classList.remove("active");
+        if (loginForm) loginForm.classList.add("active");
+        if (tabLoginBtn) tabLoginBtn.classList.add("active");
+        if (tabRegisterBtn) tabRegisterBtn.classList.remove("active");
+        const authTabsToggle = document.querySelector(".auth-tabs-toggle");
+        const demoStrip = document.querySelector(".demo-strip");
+        if (authTabsToggle) authTabsToggle.classList.remove("hidden");
+        if (demoStrip) demoStrip.classList.remove("hidden");
+      });
+    }
 
     // Toggle Role Extra Fields in Registration Form
     const regRoleRadios = document.querySelectorAll('input[name="reg-role"]');
@@ -995,64 +1532,126 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 1-Click Demo Accounts
-    document.getElementById("demo-login-user").addEventListener("click", () => {
-      document.getElementById("login-email").value = "user@eldercair.in";
-      document.getElementById("login-password").value = "User@123";
-      document.querySelector('input[name="login-role"][value="user"]').checked = true;
-      submitLogin();
-    });
+    const btnDemoUser = document.getElementById("demo-login-user");
+    if (btnDemoUser) {
+      btnDemoUser.addEventListener("click", () => {
+        const emailEl = document.getElementById("login-email");
+        const pwdEl = document.getElementById("login-password");
+        if (emailEl) emailEl.value = "user@eldercair.in";
+        if (pwdEl) pwdEl.value = "User@123";
+        const roleUser = document.querySelector('input[name="login-role"][value="user"]');
+        if (roleUser) roleUser.checked = true;
+        submitLogin();
+      });
+    }
 
     const btnDemoPrv = document.getElementById("demo-login-provider");
     if (btnDemoPrv) {
       btnDemoPrv.addEventListener("click", () => {
-        document.getElementById("login-email").value = "nurse.sarah@eldercair.in";
-        document.getElementById("login-password").value = "Provider@123";
+        const emailEl = document.getElementById("login-email");
+        const pwdEl = document.getElementById("login-password");
+        if (emailEl) emailEl.value = "nurse.sarah@eldercair.in";
+        if (pwdEl) pwdEl.value = "Provider@123";
         const r = document.querySelector('input[name="login-role"][value="provider"]');
         if (r) r.checked = true;
         submitLogin();
       });
     }
 
-    document.getElementById("demo-login-admin").addEventListener("click", () => {
-      document.getElementById("login-email").value = "admin@eldercair.in";
-      document.getElementById("login-password").value = "Admin@123";
-      document.querySelector('input[name="login-role"][value="admin"]').checked = true;
-      submitLogin();
-    });
+    const btnDemoAdmin = document.getElementById("demo-login-admin");
+    if (btnDemoAdmin) {
+      btnDemoAdmin.addEventListener("click", () => {
+        const emailEl = document.getElementById("login-email");
+        const pwdEl = document.getElementById("login-password");
+        if (emailEl) emailEl.value = "admin@eldercair.in";
+        if (pwdEl) pwdEl.value = "Admin@123";
+        const roleAdmin = document.querySelector('input[name="login-role"][value="admin"]');
+        if (roleAdmin) roleAdmin.checked = true;
+        submitLogin();
+      });
+    }
 
     // Submit Login Button
-    document.getElementById("btn-submit-login").addEventListener("click", submitLogin);
+    const btnSubmitLogin = document.getElementById("btn-submit-login");
+    if (btnSubmitLogin) btnSubmitLogin.addEventListener("click", submitLogin);
 
     // Submit Register Button
-    document.getElementById("btn-submit-register").addEventListener("click", submitRegister);
+    const btnSubmitRegister = document.getElementById("btn-submit-register");
+    if (btnSubmitRegister) btnSubmitRegister.addEventListener("click", submitRegister);
 
     // Enter key submission for login and register forms
-    document.getElementById("auth-login-form").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitLogin();
-      }
-    });
+    const loginFormEl = document.getElementById("auth-login-form");
+    if (loginFormEl) {
+      loginFormEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitLogin();
+        }
+      });
+    }
 
-    document.getElementById("auth-register-form").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitRegister();
-      }
-    });
+    const regFormEl = document.getElementById("auth-register-form");
+    if (regFormEl) {
+      regFormEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitRegister();
+        }
+      });
+    }
+
+    // Live Senior Citizen Age Validation for Registration Form (#reg-age)
+    const regAgeInput = document.getElementById("reg-age");
+    const errRegAge = document.getElementById("err-reg-age");
+    if (regAgeInput) {
+      const validateRegAge = () => {
+        const raw = regAgeInput.value.trim();
+        if (raw === "") {
+          if (errRegAge) errRegAge.classList.add("hidden");
+          regAgeInput.classList.remove("field-invalid");
+          return;
+        }
+        const val = parseInt(raw, 10);
+        if (isNaN(val) || val < 60) {
+          if (errRegAge) {
+            errRegAge.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Minimum age is 60 for seniors.`;
+            errRegAge.classList.remove("hidden");
+          }
+          regAgeInput.classList.add("field-invalid");
+        } else if (val > 120) {
+          if (errRegAge) {
+            errRegAge.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Age cannot exceed 120 years.`;
+            errRegAge.classList.remove("hidden");
+          }
+          regAgeInput.classList.add("field-invalid");
+        } else {
+          if (errRegAge) errRegAge.classList.add("hidden");
+          regAgeInput.classList.remove("field-invalid");
+        }
+      };
+      regAgeInput.addEventListener("input", validateRegAge);
+      regAgeInput.addEventListener("blur", validateRegAge);
+    }
 
     // Forgot Password: Step 1 Request OTP
-    document.getElementById("btn-request-otp").addEventListener("click", requestOtp);
+    const btnReqOtp = document.getElementById("btn-request-otp");
+    if (btnReqOtp) btnReqOtp.addEventListener("click", requestOtp);
 
     // Forgot Password: Step 2 Auto-fill OTP
-    document.getElementById("btn-autofill-otp").addEventListener("click", () => {
-      const code = document.getElementById("simulated-otp-code").innerText.trim();
-      document.getElementById("otp-code-entry").value = code;
-      showToast("OTP Auto-filled!", "success");
-    });
+    const btnAutoOtp = document.getElementById("btn-autofill-otp");
+    if (btnAutoOtp) {
+      btnAutoOtp.addEventListener("click", () => {
+        const simEl = document.getElementById("simulated-otp-code");
+        const code = simEl ? simEl.innerText.trim() : "";
+        const entryEl = document.getElementById("otp-code-entry");
+        if (entryEl && code) entryEl.value = code;
+        showToast("OTP Auto-filled!", "success");
+      });
+    }
 
     // Forgot Password: Step 2 Verify & Reset
-    document.getElementById("btn-submit-reset-password").addEventListener("click", submitPasswordReset);
+    const btnResetPwd = document.getElementById("btn-submit-reset-password");
+    if (btnResetPwd) btnResetPwd.addEventListener("click", submitPasswordReset);
 
     // Enter key listeners for Forgot Password fields
     const forgotEmailInput = document.getElementById("forgot-email-input");
@@ -1078,7 +1677,61 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Logout
-    document.getElementById("btn-logout").addEventListener("click", handleLogout);
+    const btnLogout = document.getElementById("btn-logout");
+    if (btnLogout) btnLogout.addEventListener("click", handleLogout);
+
+    // Hero Showcase Services Carousel & Explore Action (References 1 & 2)
+    const svcCards = document.querySelectorAll(".hero-services-carousel .svc-card");
+    const svcDots = document.querySelectorAll(".svc-dots .svc-dot");
+    const btnHeroExplore = document.getElementById("btn-hero-explore");
+    let currentSvcSlide = 0;
+    let svcTimer = null;
+
+    function showSvcSlide(index) {
+      if (!svcCards || !svcCards.length) return;
+      currentSvcSlide = (index + svcCards.length) % svcCards.length;
+      svcCards.forEach((card, idx) => {
+        card.classList.toggle("active", idx === currentSvcSlide);
+      });
+      svcDots.forEach((dot, idx) => {
+        dot.classList.toggle("active", idx === currentSvcSlide);
+      });
+    }
+
+    function startSvcAutoCycle() {
+      if (svcTimer) clearInterval(svcTimer);
+      svcTimer = setInterval(() => {
+        showSvcSlide(currentSvcSlide + 1);
+      }, 4500);
+    }
+
+    if (svcDots.length) {
+      svcDots.forEach((dot, idx) => {
+        dot.addEventListener("click", () => {
+          showSvcSlide(idx);
+          startSvcAutoCycle();
+        });
+      });
+    }
+
+    if (btnHeroExplore) {
+      btnHeroExplore.addEventListener("click", () => {
+        showSvcSlide(currentSvcSlide + 1);
+        startSvcAutoCycle();
+      });
+    }
+
+    const carouselWrap = document.querySelector(".auth-services-showcase");
+    if (carouselWrap) {
+      carouselWrap.addEventListener("mouseenter", () => {
+        if (svcTimer) clearInterval(svcTimer);
+      });
+      carouselWrap.addEventListener("mouseleave", () => {
+        startSvcAutoCycle();
+      });
+    }
+
+    startSvcAutoCycle();
   }
 
   function checkExistingSession() {
@@ -1203,24 +1856,26 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     if (role === "user") {
-      const ageVal = parseInt(document.getElementById("reg-age").value);
-      if (isNaN(ageVal) || ageVal < 40 || ageVal > 120) {
-        showToast("Please enter a valid age between 40 and 120.", "error");
+      const ageInput = document.getElementById("reg-age");
+      const ageVal = ageInput ? parseInt(ageInput.value) : 74;
+      if (isNaN(ageVal) || ageVal < 60 || ageVal > 120) {
+        showToast("ElderCare AI is dedicated to senior citizens. Age must be 60 or above (60-120).", "error");
+        if (ageInput) ageInput.focus();
         return;
       }
       payload.age = ageVal;
-      payload.gender = document.getElementById("reg-gender").value;
-      payload.blood_group = document.getElementById("reg-blood").value;
-      payload.address = document.getElementById("reg-address").value.trim();
+      payload.gender = document.getElementById("reg-gender")?.value || "F";
+      payload.blood_group = document.getElementById("reg-blood")?.value || "O+";
+      payload.address = (document.getElementById("reg-address")?.value || "").trim();
     } else if (role === "provider") {
-      const qual = document.getElementById("reg-qual").value.trim();
+      const qual = (document.getElementById("reg-qual")?.value || "").trim();
       if (!qual) {
         showToast("Please enter your professional certification or degree.", "error");
         return;
       }
       payload.qualification = qual;
-      payload.experience_years = parseInt(document.getElementById("reg-exp").value) || 5;
-      payload.hourly_rate = parseFloat(document.getElementById("reg-rate").value) || 550.0;
+      payload.experience_years = parseInt(document.getElementById("reg-exp")?.value || "5") || 5;
+      payload.hourly_rate = parseFloat(document.getElementById("reg-rate")?.value || "550") || 550.0;
     }
 
     try {
@@ -1327,10 +1982,12 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      showToast("Password reset successfully! Please sign in with your new password.", "success");
-      // Return to login
-      document.getElementById("auth-forgot-form").classList.remove("active");
-      document.getElementById("auth-login-form").classList.add("active");
+      showToast("Password reset successfully! Logging in...", "success");
+      // Return to login & auto sign in
+      const forgotForm = document.getElementById("auth-forgot-form");
+      const loginForm = document.getElementById("auth-login-form");
+      if (forgotForm) forgotForm.classList.remove("active");
+      if (loginForm) loginForm.classList.add("active");
       const authTabsToggle = document.querySelector(".auth-tabs-toggle");
       const demoStrip = document.querySelector(".demo-strip");
       if (authTabsToggle) authTabsToggle.classList.remove("hidden");
@@ -1340,10 +1997,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (tabLoginBtn) tabLoginBtn.classList.add("active");
       if (tabRegisterBtn) tabRegisterBtn.classList.remove("active");
 
-      document.getElementById("login-email").value = email;
-      document.getElementById("login-password").value = new_password;
-      const btnSignIn = document.getElementById("btn-submit-login");
-      if (btnSignIn) btnSignIn.focus();
+      const emailInput = document.getElementById("login-email");
+      const pwdInput = document.getElementById("login-password");
+      if (emailInput) emailInput.value = email;
+      if (pwdInput) pwdInput.value = new_password;
+      submitLogin();
     } catch (err) {
       showToast("Error resetting password.", "error");
     }
@@ -1352,6 +2010,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function handleLogout() {
     state.currentUser = null;
     localStorage.removeItem("elderhealth_user");
+    updateWelcomeHeroImage("M");
+    applyLanguageToWelcomeCard(currentAppLanguage);
     document.getElementById("auth-modal-overlay").classList.remove("hidden");
     hideFamilyCaringBanner();
     showToast("You have been signed out.", "info");
@@ -1393,6 +2053,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     displayName.innerText = user.full_name;
     avatar.innerText = (user.full_name || "U")[0].toUpperCase();
+
+    // Update Personalized Onboarding Welcome Banner & Gender Image
+    state.currentUser = user;
+    if (user && user.gender) {
+      state.gender = user.gender;
+      updateWelcomeHeroImage(user.gender);
+    }
+    const welcomeName = document.getElementById("welcome-user-name");
+    if (welcomeName && user && user.full_name) {
+      welcomeName.innerText = user.full_name;
+    }
+    applyLanguageToWelcomeCard(currentAppLanguage);
+    const welcomeCard = document.getElementById("user-welcome-card");
+    if (welcomeCard) {
+      welcomeCard.classList.remove("collapsed");
+      if (user.role === "user" || user.role === "family") {
+        welcomeCard.style.display = "block";
+      } else {
+        welcomeCard.style.display = "none";
+      }
+    }
 
     // Configure role specific views
     const role = user.role || "user";
@@ -1566,6 +2247,11 @@ document.addEventListener("DOMContentLoaded", () => {
       loadUserAssessmentsHistory(state.currentUser ? (state.currentUser.linked_elder_id || state.currentUser.id) : null);
     }
 
+    // Refresh User Profile & Vitals snapshot on profile tab
+    if (tabId === "user-profile-tab" && state.currentUser) {
+      loadUserProfileData(state.currentUser.linked_elder_id || state.currentUser.id);
+    }
+
 
     // Refresh 7-Day Improvement Cycle
     if (tabId === "cycle-tab") {
@@ -1626,6 +2312,53 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function updateProfileVitalsSnapshot(adlScore, healthScore, riskCategory, bloodGroup) {
+    const adlEl = document.getElementById("prof-val-adl");
+    const scoreEl = document.getElementById("prof-val-score");
+    const riskEl = document.getElementById("prof-val-risk");
+    const bloodEl = document.getElementById("prof-val-blood");
+
+    // 1. Last ADL Score
+    if (adlEl) {
+      if (adlScore !== undefined && adlScore !== null && adlScore !== "") {
+        const adlNum = parseFloat(adlScore);
+        adlEl.innerText = `${adlNum.toFixed(1)}%`;
+        adlEl.style.color = adlNum >= 70 ? "#10b981" : (adlNum >= 40 ? "#f59e0b" : "#ef4444");
+      } else {
+        adlEl.innerText = "--";
+        adlEl.style.color = "var(--text-muted)";
+      }
+    }
+
+    // 2. Health Index Score (Low=0-25 Green, Mod=26-65 Yellow, High=66-100 Red)
+    if (scoreEl) {
+      if (healthScore !== undefined && healthScore !== null && healthScore !== "") {
+        const sVal = parseFloat(healthScore);
+        scoreEl.innerText = sVal.toFixed(1);
+        scoreEl.style.color = sVal <= 25 ? "#10b981" : (sVal <= 65 ? "#f59e0b" : "#ef4444");
+      } else {
+        scoreEl.innerText = "--";
+        scoreEl.style.color = "var(--text-muted)";
+      }
+    }
+
+    // 3. Risk Tier (Low=Green, Moderate=Yellow, High=Red)
+    if (riskEl) {
+      if (riskCategory) {
+        riskEl.innerText = riskCategory;
+        riskEl.style.color = riskCategory === "High" ? "#ef4444" : (riskCategory === "Moderate" ? "#f59e0b" : "#10b981");
+      } else {
+        riskEl.innerText = "--";
+        riskEl.style.color = "var(--text-muted)";
+      }
+    }
+
+    // 4. Blood Group
+    if (bloodEl) {
+      bloodEl.innerText = bloodGroup || document.getElementById("prof-blood")?.value || "O+";
+    }
+  }
+
   async function loadUserProfileData(userId) {
     try {
       const res = await fetch(`/api/user/profile?user_id=${userId}`);
@@ -1641,6 +2374,25 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("prof-emergency").value = u.emergency_contact || "";
         document.getElementById("prof-address").value = u.address || "";
         document.getElementById("prof-notes").value = u.medical_notes || "";
+
+        // Update Profile Vitals Snapshot based on last assessment
+        if (u.last_assessment) {
+          updateProfileVitalsSnapshot(
+            u.last_assessment.adl_score,
+            u.last_assessment.health_score,
+            u.last_assessment.risk_category,
+            u.blood_group || "O+"
+          );
+        } else if (state.lastPrediction) {
+          updateProfileVitalsSnapshot(
+            state.lastPrediction.calculated_metrics?.adl_score,
+            state.lastPrediction.predictions?.health_status_score,
+            state.lastPrediction.predictions?.health_risk_category,
+            u.blood_group || "O+"
+          );
+        } else {
+          updateProfileVitalsSnapshot(null, null, null, u.blood_group || "O+");
+        }
 
         // Sync to clinical intake age/gender
         state.age = u.age || 74;
@@ -1697,6 +2449,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch(`/api/user/family?user_id=${userId}`);
       const json = await res.json();
       if (!json.success || !json.data || json.data.length === 0) {
+        window._currentElderFamilyList = [];
         container.innerHTML = `
           <div class="empty-placeholder col-span-full">
             <i class="fa-solid fa-people-roof text-muted"></i>
@@ -1705,6 +2458,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
         return;
       }
+      window._currentElderFamilyList = json.data;
 
       container.innerHTML = json.data.map(m => `
         <div class="family-card ${m.is_primary ? 'is-primary' : ''}">
@@ -1756,7 +2510,37 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const cleanPh = window.cleanPhoneNumber ? window.cleanPhoneNumber(phone) : phone.replace(/[^0-9]/g, "").slice(-10);
+    const lowEmail = email.toLowerCase();
+    const lowName = name.toLowerCase();
+    const lowRel = (relationship || "").toLowerCase();
+
+    // Client-Side Duplicate Validation:
+    // Bilkul same details multiple times save nahi ho sakti
+    if (window._currentElderFamilyList && Array.isArray(window._currentElderFamilyList)) {
+      const duplicate = window._currentElderFamilyList.find(m => {
+        const mPhone = window.cleanPhoneNumber ? window.cleanPhoneNumber(m.phone || "") : (m.phone || "").replace(/[^0-9]/g, "").slice(-10);
+        const mEmail = (m.email || "").trim().toLowerCase();
+        const mName = (m.name || "").trim().toLowerCase();
+        const mRel = (m.relationship || "").trim().toLowerCase();
+
+        return (cleanPh && mPhone === cleanPh) ||
+               (lowEmail && mEmail === lowEmail) ||
+               (mName === lowName && (mRel === lowRel || mPhone === cleanPh || mEmail === lowEmail));
+      });
+
+      if (duplicate) {
+        showToast(`Duplicate Contact: Family member '${duplicate.name}' (${duplicate.phone || duplicate.email}) is already added in your family circle.`, "warning");
+        return;
+      }
+    }
+
     const targetElderId = state.currentUser.linked_elder_id || state.currentUser.id;
+    const btnSaveFam = document.getElementById("btn-save-family");
+    if (btnSaveFam) {
+      btnSaveFam.disabled = true;
+      btnSaveFam.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+    }
 
     try {
       const res = await fetch("/api/user/family", {
@@ -1766,7 +2550,7 @@ document.addEventListener("DOMContentLoaded", () => {
           user_id: targetElderId,
           name,
           relationship,
-          phone: window.cleanPhoneNumber(phone),
+          phone: cleanPh,
           email,
           password,
           address,
@@ -1775,7 +2559,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const json = await res.json();
       if (json.success) {
-        showToast(`Family member added! Login enabled for ${email} & ${window.cleanPhoneNumber(phone)}`, "success");
+        showToast(`Family member added! Login enabled for ${email} & ${cleanPh}`, "success");
         document.getElementById("modal-add-family").classList.add("hidden");
         document.getElementById("form-add-family").reset();
         loadUserFamilyData(targetElderId);
@@ -1784,6 +2568,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (e) {
       showToast("Failed to add family member.", "error");
+    } finally {
+      if (btnSaveFam) {
+        btnSaveFam.disabled = false;
+        btnSaveFam.innerHTML = '<i class="fa-solid fa-user-plus"></i> Add to Family & Enable Login';
+      }
     }
   }
 
@@ -3073,37 +3862,106 @@ document.addEventListener("DOMContentLoaded", () => {
   function initFormListeners() {
     // Slider Inputs
     const sliders = [
-      { id: "input-age", valId: "val-age", key: "age", unit: "" },
-      { id: "input-weight", valId: "val-weight", key: "weight_kg", unit: " kg" },
-      { id: "input-height", valId: "val-height", key: "height_cm", unit: " cm" },
-      { id: "input-depression", valId: "val-depression", key: "depression_score", unit: "" },
-      { id: "input-pain-level", valId: "val-pain-level", key: "pain_level", unit: "" },
-      { id: "input-meds", valId: "val-meds", key: "medication_count", unit: " meds" }
+      { id: "input-age", valId: "val-age", errId: "err-age", key: "age", unit: "", min: 60, max: 120, minErrMsg: "Age cannot be below 60. Minimum age is 60 for seniors.", maxErrMsg: "Age cannot exceed 120 years." },
+      { id: "input-weight", valId: "val-weight", errId: "err-weight", key: "weight_kg", unit: " kg", min: 35, max: 180, minErrMsg: "Weight cannot be below 35 kg (Geriatric clinical minimum).", maxErrMsg: "Weight cannot exceed 180 kg." },
+      { id: "input-height", valId: "val-height", errId: "err-height", key: "height_cm", unit: " cm", min: 120, max: 220, minErrMsg: "Height cannot be below 120 cm (Geriatric clinical minimum).", maxErrMsg: "Height cannot exceed 220 cm." },
+      { id: "input-depression", valId: "val-depression", errId: null, key: "depression_score", unit: "", min: 0, max: 15, minErrMsg: null, maxErrMsg: null },
+      { id: "input-pain-level", valId: "val-pain-level", errId: "err-pain-level", key: "pain_level", unit: "", min: 1, max: 10, minErrMsg: "Pain reported: Please enter severity score between 1 and 10 (16th Mandatory Input).", maxErrMsg: "Pain severity score must be between 1 and 10." },
+      { id: "input-meds", valId: "val-meds", errId: null, key: "medication_count", unit: " meds", min: 0, max: 25, minErrMsg: null, maxErrMsg: null }
     ];
 
     sliders.forEach(s => {
       const el = document.getElementById(s.id);
       const valEl = document.getElementById(s.valId);
       if (el && valEl) {
-        el.addEventListener("input", () => {
+        const handleInput = () => {
           const raw = el.value.trim();
-          const value = raw === "" ? null : Number(raw);
-          state[s.key] = Number.isFinite(value) ? value : null;
-          const isProvided = (value !== null && Number.isFinite(value));
-          valEl.innerText = isProvided ? `${value}${s.unit}` : "Not provided";
-          valEl.classList.toggle("badge-provided", isProvided);
-          if (isProvided) {
-            markAssessmentFieldProvided(s.key);
-            markControlProvided(el);
-          } else {
+          if (raw === "") {
+            if (s.errId) {
+              if (s.key === "pain_level" && Number(state.pain_present) === 1) {
+                showFieldError(s.id, s.errId, "Pain reported: Please enter severity score between 1 and 10 (16th Mandatory Input).");
+              } else {
+                clearFieldError(s.id, s.errId);
+              }
+            }
+            state[s.key] = null;
+            valEl.innerText = (s.key === "pain_level" && Number(state.pain_present) === 1) ? "Mandatory (1-10)" : "Not provided";
+            valEl.classList.remove("badge-provided");
             el.classList.remove("field-provided");
-            state._providedFields = state._providedFields.filter(field => field !== s.key);
+            state._providedFields = (state._providedFields || []).filter(field => field !== s.key);
             saveAssessmentDraft();
             updateAssessmentReadiness();
+            updateCalculatedUI();
+            debouncedPredict();
+            return;
           }
+
+          const value = Number(raw);
+          if (!Number.isFinite(value)) {
+            if (s.errId) showFieldError(s.id, s.errId, "Please enter a valid number.");
+            valEl.innerText = "Invalid number";
+            valEl.classList.remove("badge-provided");
+            state[s.key] = null;
+            state._providedFields = (state._providedFields || []).filter(field => field !== s.key);
+            saveAssessmentDraft();
+            updateAssessmentReadiness();
+            updateCalculatedUI();
+            return;
+          }
+
+          // Special handling for pain_level when no pain
+          if (s.key === "pain_level" && Number(state.pain_present) === 0) {
+            clearFieldError(s.id, s.errId);
+            state.pain_level = 0;
+            valEl.innerText = "0 (No Pain)";
+            valEl.classList.add("badge-provided");
+            markAssessmentFieldProvided("pain_level");
+            markControlProvided(el);
+            updateCalculatedUI();
+            debouncedPredict();
+            return;
+          }
+
+          // Check lower bound
+          if (s.min !== null && value < s.min) {
+            if (s.errId) showFieldError(s.id, s.errId, s.minErrMsg || `Value cannot be below ${s.min}${s.unit}.`);
+            valEl.innerText = `⚠️ Min ${s.min}${s.unit}`;
+            valEl.classList.remove("badge-provided");
+            state[s.key] = null;
+            state._providedFields = (state._providedFields || []).filter(field => field !== s.key);
+            saveAssessmentDraft();
+            updateAssessmentReadiness();
+            updateCalculatedUI();
+            return;
+          }
+
+          // Check upper bound
+          if (s.max !== null && value > s.max) {
+            if (s.errId) showFieldError(s.id, s.errId, s.maxErrMsg || `Value cannot exceed ${s.max}${s.unit}.`);
+            valEl.innerText = `⚠️ Max ${s.max}${s.unit}`;
+            valEl.classList.remove("badge-provided");
+            state[s.key] = null;
+            state._providedFields = (state._providedFields || []).filter(field => field !== s.key);
+            saveAssessmentDraft();
+            updateAssessmentReadiness();
+            updateCalculatedUI();
+            return;
+          }
+
+          // Valid within bounds
+          if (s.errId) clearFieldError(s.id, s.errId);
+          state[s.key] = value;
+          valEl.innerText = s.key === "pain_level" ? `${value} / 10` : `${value}${s.unit}`;
+          valEl.classList.add("badge-provided");
+          markAssessmentFieldProvided(s.key);
+          markControlProvided(el);
           updateCalculatedUI();
           debouncedPredict();
-        });
+        };
+
+        el.addEventListener("input", handleInput);
+        el.addEventListener("change", handleInput);
+        el.addEventListener("blur", handleInput);
       }
     });
 
@@ -3165,12 +4023,51 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!state.pain_present) {
           state.pain_level = 0;
           state.pain_location = "None";
+          clearFieldError("input-pain-level", "err-pain-level");
+          const plInput = document.getElementById("input-pain-level");
+          if (plInput) {
+            plInput.value = 0;
+            plInput.classList.remove("field-invalid");
+          }
+          const plVal = document.getElementById("val-pain-level");
+          if (plVal) {
+            plVal.innerText = "0 (No Pain)";
+            plVal.classList.add("badge-provided");
+          }
           markAssessmentFieldProvided("pain_level");
           markAssessmentFieldProvided("pain_location");
-          document.getElementById("input-pain-level").value = 0;
-          document.getElementById("val-pain-level").innerText = "0";
           if (otherWrap) otherWrap.classList.add("hidden");
         } else {
+          // When pain is reported, pain severity level is MANDATORY (1-10)
+          const plInput = document.getElementById("input-pain-level");
+          const plVal = document.getElementById("val-pain-level");
+          const pLvl = Number(state.pain_level);
+          const hasValidPainScore = Number.isFinite(pLvl) && pLvl >= 1 && pLvl <= 10;
+          if (!hasValidPainScore) {
+            state.pain_level = null;
+            showFieldError("input-pain-level", "err-pain-level", "Pain reported: Please enter severity score between 1 and 10 (16th Mandatory Input).");
+            if (plInput) {
+              plInput.value = "";
+              plInput.focus();
+            }
+            if (plVal) {
+              plVal.innerText = "Mandatory (1-10)";
+              plVal.classList.remove("badge-provided");
+            }
+            state._providedFields = (state._providedFields || []).filter(f => f !== "pain_level");
+          } else {
+            clearFieldError("input-pain-level", "err-pain-level");
+            if (plInput) {
+              plInput.value = pLvl;
+              plInput.classList.remove("field-invalid");
+            }
+            if (plVal) {
+              plVal.innerText = `${pLvl} / 10`;
+              plVal.classList.add("badge-provided");
+            }
+            markAssessmentFieldProvided("pain_level");
+          }
+
           const checkedLoc = document.querySelector('input[name="pain_loc"]:checked');
           if (checkedLoc) {
             if (checkedLoc.value === "Other") {
@@ -3183,6 +4080,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
           }
         }
+        updateAssessmentReadiness();
         debouncedPredict();
       });
     });
@@ -3202,7 +4100,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         } else {
           if (otherWrap) otherWrap.classList.add("hidden");
-          state.pain_location = e.target.value;
+          state.pain_location = normalizePainLocation(e.target.value);
         }
         markControlProvided(e.target);
         markAssessmentFieldProvided("pain_location");
@@ -3283,6 +4181,29 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btnPredict.disabled) {
           showToast("Please complete all required health details before assessment.", "error");
           return;
+        }
+        if (state.age !== null && Number(state.age) < 60) {
+          showToast("ElderCare AI is dedicated to seniors. Age must be 60 years or above.", "error");
+          document.getElementById("input-age")?.focus();
+          return;
+        }
+        if (state.weight_kg !== null && Number(state.weight_kg) < 35) {
+          showToast("Weight must be at least 35 kg.", "error");
+          document.getElementById("input-weight")?.focus();
+          return;
+        }
+        if (state.height_cm !== null && Number(state.height_cm) < 120) {
+          showToast("Height must be at least 120 cm.", "error");
+          document.getElementById("input-height")?.focus();
+          return;
+        }
+        if (Number(state.pain_present) === 1) {
+          const pLvl = Number(state.pain_level);
+          if (!Number.isFinite(pLvl) || pLvl < 1 || pLvl > 10) {
+            showToast("Pain severity level (1-10) is mandatory when pain is reported.", "error");
+            document.getElementById("input-pain-level")?.focus();
+            return;
+          }
         }
         assessmentSubmitted = true;
         saveAssessmentDraft();
@@ -3514,32 +4435,193 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function renderPredictionResults(data) {
-    const { predictions, explainability, care_plan } = data;
+  // Risk Predictor, 3-Zone Color Range Spectrum (Low=Green, Mod=Yellow, High=Red), and Explanation
+  function renderRiskPredictorDetails(data, isHi) {
+    if (!data || !data.predictions) return;
+    const { predictions, care_plan } = data;
+    const scoreVal = parseFloat(predictions.health_status_score != null ? predictions.health_status_score : 64.8);
+    const riskCat = predictions.health_risk_category || "Moderate";
 
-    // Risk Category Hero
-    const riskCat = predictions.health_risk_category;
-    const badge = document.getElementById("res-risk-badge");
-    const catEl = document.getElementById("res-risk-category");
-    const heroCard = document.getElementById("card-risk-tier");
-
-    if (badge && catEl) {
-      badge.innerText = `${riskCat} Risk Tier`;
-      catEl.innerText = `${riskCat} Health Risk`;
-      badge.className = `badge ${riskCat === 'High' ? 'badge-high' : (riskCat === 'Moderate' ? 'badge-mod' : 'badge-low')}`;
+    // New Color Scheme:
+    // 0% - 25% : Green (#10b981) -> Low Risk
+    // 26% - 65% : Yellow (#f59e0b) -> Moderate Risk
+    // 66% - 100% : Red (#ef4444) -> High Risk
+    let zoneKey, zoneColor, zoneNameEn, zoneNameHi, zoneRange, zoneClass;
+    if (scoreVal <= 25) {
+      zoneKey = "Low";
+      zoneColor = "#10b981"; // Green
+      zoneNameEn = "Low Risk (Green Zone)";
+      zoneNameHi = "कम जोखिम (हरा ज़ोन)";
+      zoneRange = "0% – 25%";
+      zoneClass = "green";
+    } else if (scoreVal <= 65) {
+      zoneKey = "Moderate";
+      zoneColor = "#f59e0b"; // Yellow
+      zoneNameEn = "Moderate Risk (Yellow Zone)";
+      zoneNameHi = "मध्यम जोखिम (पीला ज़ोन)";
+      zoneRange = "26% – 65%";
+      zoneClass = "yellow";
+    } else {
+      zoneKey = "High";
+      zoneColor = "#ef4444"; // Red
+      zoneNameEn = "High Risk (Red Zone)";
+      zoneNameHi = "उच्च जोखिम (लाल ज़ोन)";
+      zoneRange = "66% – 100%";
+      zoneClass = "red";
     }
 
-    // Health Score Dial
-    const scoreVal = predictions.health_status_score;
+    // 1. Health Index Dial & Score Number (Exact same colors)
     const scoreNum = document.getElementById("res-health-score");
     const dialCircle = document.getElementById("score-dial-progress");
     if (scoreNum && dialCircle) {
       scoreNum.innerText = scoreVal;
+      scoreNum.style.color = zoneColor;
       const circumference = 2 * Math.PI * 42; // r=42
-      const offset = circumference - (scoreVal / 100.0) * circumference;
+      const clampedScore = Math.min(100, Math.max(0, scoreVal));
+      const offset = circumference - (clampedScore / 100.0) * circumference;
       dialCircle.style.strokeDashoffset = offset;
-      dialCircle.style.stroke = scoreVal >= 70 ? "var(--emerald)" : (scoreVal >= 40 ? "var(--amber)" : "var(--rose)");
+      dialCircle.style.stroke = zoneColor;
     }
+
+    const zoneTagDot = document.getElementById("health-index-zone-dot");
+    const zoneTagLabel = document.getElementById("health-index-zone-label");
+    if (zoneTagDot) zoneTagDot.style.backgroundColor = zoneColor;
+    if (zoneTagLabel) {
+      zoneTagLabel.innerText = isHi 
+        ? `${zoneNameHi} (${zoneRange})` 
+        : `${zoneNameEn} (${zoneRange})`;
+    }
+
+    // 2. Risk Hero Category & Badge
+    const badge = document.getElementById("res-risk-badge");
+    const catEl = document.getElementById("res-risk-category");
+    if (badge) {
+      badge.innerText = isHi 
+        ? (riskCat === "High" ? "उच्च जोखिम (High Risk)" : (riskCat === "Moderate" ? "मध्यम जोखिम (Moderate Risk)" : "कम जोखिम (Low Risk)"))
+        : `${riskCat} Risk Tier`;
+      badge.className = `badge ${riskCat === "High" ? "badge-high" : (riskCat === "Moderate" ? "badge-mod" : "badge-low")}`;
+    }
+    if (catEl) {
+      catEl.innerText = isHi
+        ? (riskCat === "High" ? "उच्च स्वास्थ्य जोखिम (High Health Risk)" : (riskCat === "Moderate" ? "मध्यम स्वास्थ्य जोखिम (Moderate Health Risk)" : "कम स्वास्थ्य जोखिम (Low Health Risk)"))
+        : `${riskCat} Health Risk`;
+    }
+
+    // 3. Spectrum Pointer Pin position and user tag
+    const clampedVal = Math.max(0, Math.min(100, scoreVal));
+    const pin = document.getElementById("spectrum-marker-pin");
+    const pinBubble = document.getElementById("pin-bubble-text");
+    if (pin) pin.style.left = `${clampedVal}%`;
+    if (pinBubble) {
+      pinBubble.innerText = `${clampedVal}%`;
+      pinBubble.style.borderColor = zoneColor;
+    }
+
+    const userScoreTag = document.getElementById("spectrum-user-score-val");
+    const userZoneTag = document.getElementById("spectrum-user-zone-name");
+    if (userScoreTag) userScoreTag.innerText = `${clampedVal}%`;
+    if (userZoneTag) {
+      userZoneTag.innerText = isHi ? `${zoneNameHi}` : `${zoneNameEn}`;
+      userZoneTag.style.color = zoneColor;
+    }
+
+    // Spectrum Active Segments
+    const segLow = document.getElementById("spectrum-seg-low") || document.getElementById("spectrum-seg-blue");
+    const segMod = document.getElementById("spectrum-seg-mod") || document.getElementById("spectrum-seg-green");
+    const segHigh = document.getElementById("spectrum-seg-high") || document.getElementById("spectrum-seg-red");
+    if (segLow) segLow.classList.toggle("active", zoneKey === "Low");
+    if (segMod) segMod.classList.toggle("active", zoneKey === "Moderate");
+    if (segHigh) segHigh.classList.toggle("active", zoneKey === "High");
+
+    // 4. Clinical Explanation ("You lie in this type of risk and what does it mean")
+    const statementBox = document.getElementById("exp-statement-box");
+    const youLieInText = document.getElementById("exp-you-lie-in-text");
+    const meaningBody = document.getElementById("exp-meaning-body");
+
+    if (statementBox) {
+      statementBox.className = `exp-statement-box tier-${zoneClass}`;
+    }
+
+    if (youLieInText) {
+      if (isHi) {
+        youLieInText.innerHTML = `आप अपने नैदानिक मूल्यांकन के अनुसार <strong>${zoneNameHi} (${zoneRange})</strong> में आते हैं। आपका समग्र हेल्थ इंडेक्स स्कोर <strong>${scoreVal}%</strong> है।`;
+      } else {
+        youLieInText.innerHTML = `You lie in the <strong>${zoneNameEn} tier (${zoneRange})</strong> based on your clinical assessment. Your overall health status score is <strong>${scoreVal}%</strong>.`;
+      }
+    }
+
+    if (meaningBody) {
+      if (zoneKey === "Low") {
+        meaningBody.innerText = isHi
+          ? "कम जोखिम (Low Risk: 0% – 25%) का अर्थ है कि आपकी शारीरिक आत्मनिर्भरता मजबूत है और आपके सभी महत्वपूर्ण स्वास्थ्य मानक (ब्लड प्रेशर, पल्स, शुगर) सामान्य सीमा में हैं। आपको दैनिक कार्यों में न्यूनतम बाहरी सहायता की आवश्यकता है। नियमित सैर, संतुलित आहार और समय पर स्वास्थ्य जांच से आप पूर्णतः स्वस्थ रह सकते हैं।"
+          : "A Low Risk classification (0% – 25%) indicates that your functional independence is strong and vital signs are within healthy target ranges. You require minimal external assistance for daily activities. Routine preventative checkups, light daily physical activity (e.g. 20-minute walk), and staying well-hydrated will maintain your optimal health.";
+      } else if (zoneKey === "Moderate") {
+        meaningBody.innerText = isHi
+          ? "मध्यम जोखिम (Moderate Risk: 26% – 65%) का अर्थ है कि आपको दैनिक जीवन की कुछ गतिविधियों (जैसे चलने-फिरने, नियमित दवा समय पर लेने, या ब्लड प्रेशर/शुगर निगरानी) में सहायता की आवश्यकता है। हालांकि यह कोई आपातकालीन स्थिति नहीं है, लेकिन स्थिति को बिगड़ने और अस्पताल जाने से रोकने के लिए नियमित नर्सिंग समीक्षा व गिर-पड़ने से बचाव आवश्यक है।"
+          : "A Moderate Risk classification (26% – 65%) indicates that you need structured daily assistance with certain Activities of Daily Living (ADLs) such as mobility support, medication management, or scheduled vitals tracking. While not an acute emergency, structured weekly oversight and fall precautions are advised to prevent clinical escalation.";
+      } else {
+        meaningBody.innerText = isHi
+          ? "उच्च जोखिम (High Risk: 66% – 100%) का अर्थ है कि स्वास्थ्य में गंभीर संवेदनशीलता है, जिसके कारण दैनिक कार्यों में पूर्ण देखभालकर्ता सहायता (8-16+ घंटे) और डॉक्टर की निरंतर निगरानी अनिवार्य है। वाइटल्स में अचानक बदलाव या गिरने का जोखिम अधिक रहता है, अतः तत्काल चिकित्सकीय परामर्श और सुरक्षा व्यवस्था जरूरी है।"
+          : "A High Risk classification (66% – 100%) indicates significant clinical vulnerability requiring intensive surveillance and dedicated caregiver assistance (8–16+ hours/day). Frequent vitals monitoring (blood pressure, glucose, oxygenation), strict fall precautions, and rapid physician consultation are crucial to maintain safety.";
+      }
+    }
+  }
+
+  function updateRiskPredictorCardLanguage(lang) {
+    const isHi = (lang === "hi-IN" || lang === "hi");
+    
+    // Header labels
+    const predTitle = document.getElementById("lbl-risk-predictor-title");
+    const predCaption = document.getElementById("lbl-risk-predictor-caption");
+    const predBadge = document.getElementById("lbl-risk-predictor-badge");
+    const statusLabel = document.getElementById("lbl-risk-status-label");
+    const leadLabel = document.getElementById("lbl-assessed-category-lead");
+    const specTitle = document.getElementById("lbl-spectrum-title");
+
+    if (predTitle) predTitle.innerText = isHi ? "रिस्क प्रिडिक्टर (Risk Predictor)" : "Risk Predictor";
+    if (predCaption) predCaption.innerText = isHi ? "समग्र स्वास्थ्य जोखिम एवं वाइटल्स श्रेणी वर्गीकरण" : "Comprehensive Health Risk & Vitals Tier Classification";
+    if (predBadge) predBadge.innerText = isHi ? "एआई क्लिनिकल इंजन" : "AI CLINICAL ENGINE";
+    if (statusLabel) statusLabel.innerText = isHi ? "निर्धारित जोखिम श्रेणी:" : "Assessed Risk Tier";
+    if (leadLabel) leadLabel.innerText = isHi ? "क्लिनिकल मूल्यांकन परिणाम वर्गीकरण:" : "Clinical Assessment Result:";
+    if (specTitle) specTitle.innerHTML = `<i class="fa-solid fa-gauge-high"></i> ${isHi ? "क्लिनिकल जोखिम स्पेक्ट्रम: रंग पैमाना" : "Clinical Risk Spectrum: Color Scale"}`;
+
+    // Spectrum segment labels
+    const segLow = document.getElementById("lbl-seg-low");
+    const segMod = document.getElementById("lbl-seg-mod");
+    const segHigh = document.getElementById("lbl-seg-high");
+    if (segLow) segLow.innerText = isHi ? "कम जोखिम (हरा)" : "Low Risk (Green)";
+    if (segMod) segMod.innerText = isHi ? "मध्यम जोखिम (पीला)" : "Moderate Risk (Yellow)";
+    if (segHigh) segHigh.innerText = isHi ? "उच्च जोखिम (लाल)" : "High Risk (Red)";
+
+    // Explanation card headers
+    const expHeading = document.getElementById("exp-heading-text");
+    const expSub = document.getElementById("exp-subheading-text");
+    const expMeaningTitle = document.getElementById("exp-col-meaning-title");
+
+    if (expHeading) expHeading.innerText = isHi ? "जोखिम वर्गीकरण और आपके लिए इसका क्या अर्थ है" : "Risk Classification & What It Means For You";
+    if (expSub) expSub.innerText = isHi ? "आपकी स्वास्थ्य स्थिति का क्लिनिकल विवरण" : "Clinical interpretation of your assessed health tier";
+    if (expMeaningTitle) expMeaningTitle.innerHTML = `<i class="fa-solid fa-stethoscope"></i> ${isHi ? "इस जोखिम का क्या अर्थ है?" : "What Does This Risk Mean?"}`;
+
+    // Re-render assessment details if we have active or cached prediction data
+    if (window._currentPredictionData) {
+      renderRiskPredictorDetails(window._currentPredictionData, isHi);
+    }
+  }
+
+  function renderPredictionResults(data) {
+    window._currentPredictionData = data;
+    const isHi = (currentAppLanguage === "hi-IN" || currentAppLanguage === "hi");
+    const { predictions, explainability, care_plan } = data;
+
+    // Render Risk Predictor details, Color Spectrum bar, dial coloring, and explanation
+    renderRiskPredictorDetails(data, isHi);
+
+    // Synchronize Profile Vitals Snapshot (Last ADL Score, Health Index, Risk Tier)
+    const latestAdl = data.calculated_metrics?.adl_score;
+    const latestScore = data.predictions?.health_status_score;
+    const latestRisk = data.predictions?.health_risk_category;
+    const currentBlood = document.getElementById("prof-blood")?.value || state.currentUser?.blood_group || "O+";
+    updateProfileVitalsSnapshot(latestAdl, latestScore, latestRisk, currentBlood);
 
     // Class Probabilities
     const probs = predictions.health_risk_probabilities || {};
@@ -4149,7 +5231,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const otherWrap = document.getElementById("pain-other-custom-wrap");
     const otherInput = document.getElementById("input-pain-other");
-    const standardLocs = ["Knee", "Back", "Shoulder", "Leg"];
+    const standardLocs = STANDARD_PAIN_LOCATIONS;
+    const normalizedLoc = normalizePainLocation(p.pain_location);
 
     if (p.pain_present) {
       document.getElementById("pain-yes").checked = true;
@@ -4158,8 +5241,8 @@ document.addEventListener("DOMContentLoaded", () => {
         details.style.opacity = "1";
         details.style.pointerEvents = "auto";
       }
-      if (standardLocs.includes(p.pain_location)) {
-        const locRadio = document.querySelector(`input[name="pain_loc"][value="${p.pain_location}"]`);
+      if (standardLocs.includes(normalizedLoc)) {
+        const locRadio = document.querySelector(`input[name="pain_loc"][value="${normalizedLoc}"]`);
         if (locRadio) { locRadio.checked = true; markControlProvided(locRadio); }
         if (otherWrap) otherWrap.classList.add("hidden");
         if (otherInput) otherInput.value = "";
@@ -4177,7 +5260,22 @@ document.addEventListener("DOMContentLoaded", () => {
         details.style.pointerEvents = "none";
       }
       if (otherWrap) otherWrap.classList.add("hidden");
+      const plInput = document.getElementById("input-pain-level");
+      if (plInput) { plInput.value = 0; plInput.classList.remove("field-invalid"); }
+      const plVal = document.getElementById("val-pain-level");
+      if (plVal) { plVal.innerText = "0 (No Pain)"; plVal.classList.add("badge-provided"); }
+      state.pain_level = 0;
+      state.pain_location = "None";
     }
+
+    ["err-reg-age", "err-age", "err-weight", "err-height", "err-pain-level"].forEach(id => {
+      const errEl = document.getElementById(id);
+      if (errEl) errEl.classList.add("hidden");
+    });
+    ["reg-age", "input-age", "input-weight", "input-height", "input-pain-level"].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.classList.remove("field-invalid");
+    });
 
     document.getElementById("comorb-hypertension").checked = !!p.hypertension;
     document.getElementById("comorb-arthritis").checked = !!p.arthritis;
@@ -5638,7 +6736,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // 12. BILINGUAL AI VOICE ASSISTANT & AUDIO FORM AUTO-FILL
   // =========================================================================
   function initVoiceAssistantModule() {
-    let selectedLang = "hi-IN";
+    let selectedLang = currentAppLanguage || "en-US";
+    window._syncVoiceAssistantLanguage = (lang) => {
+      selectedLang = lang;
+    };
     let recognition = null;
     let isRecording = false;
     let recordingBaseTranscript = "";
@@ -5697,21 +6798,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // Language toggle
     if (btnHindi && btnEnglish) {
       btnHindi.addEventListener("click", () => {
-        selectedLang = "hi-IN";
-        btnHindi.classList.add("active");
-        btnEnglish.classList.remove("active");
-        if (transcriptBox) transcriptBox.placeholder = "Aapki health details yahan transcript hongi. Example: Meri umar 74 saal hai, mujhe sugar hai...";
-        if (statusText) statusText.innerText = "Language: हिन्दी (hi-IN)";
-        showToast("Voice Assistant set to Hindi (हिन्दी)", "info");
+        switchGlobalLanguage("hi-IN", true);
       });
 
       btnEnglish.addEventListener("click", () => {
-        selectedLang = "en-US";
-        btnEnglish.classList.add("active");
-        btnHindi.classList.remove("active");
-        if (transcriptBox) transcriptBox.placeholder = "Your spoken or uploaded health details will appear here. Example: I am 74 years old, I have diabetes, and I need help bathing...";
-        if (statusText) statusText.innerText = "Language: English (en-US)";
-        showToast("Voice Assistant set to English", "info");
+        switchGlobalLanguage("en-US", true);
       });
     }
 
@@ -5955,7 +7046,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function applyExtractedEntities(result) {
-      const { extracted, missing_fields, feedback, is_ready_for_assessment } = result;
+      window.applyExtractedEntities = applyExtractedEntities;
+      const payload = result || {};
+      const extracted = payload.extracted || (payload.age !== undefined || payload.pain_location !== undefined || payload.pain_present !== undefined ? payload : {});
+      const missing_fields = payload.missing_fields || [];
+      const feedback = payload.feedback || {};
+      const is_ready_for_assessment = !!payload.is_ready_for_assessment;
 
       const markBadgeProvided = (badgeId, text) => {
         const badge = document.getElementById(badgeId);
@@ -6063,21 +7159,90 @@ document.addEventListener("DOMContentLoaded", () => {
           details.style.opacity = state.pain_present ? "1" : "0.35";
           details.style.pointerEvents = state.pain_present ? "auto" : "none";
         }
+        if (Number(extracted.pain_present) === 0) {
+          state.pain_location = "None";
+          const otherWrap = document.getElementById("pain-other-custom-wrap");
+          if (otherWrap) otherWrap.classList.add("hidden");
+          const otherInput = document.getElementById("input-pain-other");
+          if (otherInput) otherInput.value = "";
+          document.querySelectorAll('input[name="pain_loc"]').forEach(el => el.checked = false);
+        }
       }
       if (extracted.pain_level !== undefined) {
-        state.pain_level = extracted.pain_level;
-        const plEl = document.getElementById("input-pain-level");
-        if (plEl) {
-          plEl.value = extracted.pain_level;
-          markInputProvided(plEl);
+        const pNum = Number(extracted.pain_level);
+        if (pNum >= 1 && pNum <= 10) {
+          state.pain_level = pNum;
+          markAssessmentFieldProvided("pain_level");
+          const plEl = document.getElementById("input-pain-level");
+          if (plEl) {
+            plEl.value = pNum;
+            markInputProvided(plEl);
+          }
+          markBadgeProvided("val-pain-level", `${pNum} / 10`);
+        } else if (pNum === 0 && Number(extracted.pain_present) === 0) {
+          state.pain_level = 0;
+          markAssessmentFieldProvided("pain_level");
+          const plEl = document.getElementById("input-pain-level");
+          if (plEl) plEl.value = 0;
+          markBadgeProvided("val-pain-level", `0 (No Pain)`);
         }
-        markBadgeProvided("val-pain-level", `${extracted.pain_level} / 10`);
+      } else if (Number(state.pain_present) === 1 && (!state.pain_level || Number(state.pain_level) < 1)) {
+        state.pain_level = null;
+        state._providedFields = (state._providedFields || []).filter(f => f !== "pain_level");
+        const plVal = document.getElementById("val-pain-level");
+        if (plVal) {
+          plVal.innerText = "Mandatory (1-10)";
+          plVal.classList.remove("badge-provided");
+        }
       }
-      if (extracted.pain_location !== undefined && extracted.pain_location !== 'None') {
+      const hasExtractedPainLoc = (extracted.pain_location !== undefined && extracted.pain_location !== 'None') || (extracted.pain_location_other && extracted.pain_location_other !== 'None');
+      if (hasExtractedPainLoc) {
         markAssessmentFieldProvided("pain_location");
-        state.pain_location = extracted.pain_location;
-        const locRadio = document.querySelector(`input[name="pain_loc"][value="${extracted.pain_location}"]`);
-        if (locRadio) { locRadio.checked = true; markControlProvided(locRadio); }
+        const rawLoc = extracted.pain_location || extracted.pain_location_other || "";
+        const standardLocs = STANDARD_PAIN_LOCATIONS;
+        const normalizedLoc = normalizePainLocation(rawLoc);
+        const otherRadio = document.getElementById("pain-loc-other");
+        const otherWrap = document.getElementById("pain-other-custom-wrap");
+        const otherInput = document.getElementById("input-pain-other");
+
+        if (standardLocs.includes(normalizedLoc)) {
+          state.pain_location = normalizedLoc;
+          const locRadio = document.querySelector(`input[name="pain_loc"][value="${normalizedLoc}"]`);
+          document.querySelectorAll('input[name="pain_loc"]').forEach(el => {
+            el.checked = (el === locRadio);
+            if (el.checked) markControlProvided(el);
+          });
+          if (otherRadio) otherRadio.checked = false;
+          if (otherWrap) otherWrap.classList.add("hidden");
+          if (otherInput) otherInput.value = "";
+        } else {
+          // Unlisted pain location: auto-select "Other", unhide custom wrap, and auto-type location into input
+          const customLoc = (extracted.pain_location_other || (extracted.pain_location !== "Other" ? extracted.pain_location : "") || "").trim();
+          const finalCustomName = (customLoc && customLoc.toLowerCase() !== "other" && customLoc.toLowerCase() !== "none") ? customLoc : "";
+          state.pain_location = finalCustomName || "Other";
+
+          document.querySelectorAll('input[name="pain_loc"]').forEach(el => {
+            el.checked = (el === otherRadio);
+          });
+          if (otherRadio) {
+            otherRadio.checked = true;
+            markControlProvided(otherRadio);
+          }
+          if (otherWrap) {
+            otherWrap.classList.remove("hidden");
+            try { otherWrap.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+          }
+          if (otherInput) {
+            otherInput.value = finalCustomName;
+            otherInput.dispatchEvent(new Event("input", { bubbles: true }));
+            otherInput.dispatchEvent(new Event("change", { bubbles: true }));
+            if (finalCustomName) {
+              markInputProvided(otherInput);
+              otherInput.classList.add("field-just-updated");
+              setTimeout(() => otherInput.classList.remove("field-just-updated"), 1200);
+            }
+          }
+        }
       }
 
       // 6. Comorbidities (including an explicit "no disease" answer and unlisted conditions)
@@ -6192,19 +7357,24 @@ document.addEventListener("DOMContentLoaded", () => {
       updateChecklistFromCurrentState();
 
       // Voice Speech Bubble & Missing Fields UI
-      const voiceText = selectedLang === "hi-IN" ? feedback.hindi : feedback.english;
+      let voiceText = "";
+      if (typeof feedback === "string") {
+        voiceText = feedback;
+      } else if (feedback && typeof feedback === "object") {
+        voiceText = selectedLang === "hi-IN" ? (feedback.hindi || feedback.english || "") : (feedback.english || feedback.hindi || "");
+      }
       lastAssistantSpeech = voiceText;
 
-      if (bubble && assistantText) {
+      if (bubble && assistantText && voiceText) {
         bubble.classList.remove("hidden");
         assistantText.innerText = voiceText;
         if (missingWrap) {
           missingWrap.innerHTML = "";
           const providedSet = new Set(state._providedFields || []);
-          if (state.age !== null && state.age !== undefined && state.age !== "") providedSet.add("age");
+          if (state.age !== null && state.age !== undefined && state.age !== "" && Number(state.age) >= 60) providedSet.add("age");
           if (state.gender) providedSet.add("gender");
-          if (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "" && Number(state.weight_kg) > 0) providedSet.add("weight_kg");
-          if (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "" && Number(state.height_cm) > 0) providedSet.add("height_cm");
+          if (state.weight_kg !== null && state.weight_kg !== undefined && state.weight_kg !== "" && Number(state.weight_kg) >= 35) providedSet.add("weight_kg");
+          if (state.height_cm !== null && state.height_cm !== undefined && state.height_cm !== "" && Number(state.height_cm) >= 120) providedSet.add("height_cm");
           ["eating", "bathing", "dressing", "toileting", "moving", "walking"].forEach(d => {
             if (state[d] !== null && state[d] !== undefined && Number.isFinite(Number(state[d]))) providedSet.add(d);
           });
@@ -6216,6 +7386,15 @@ document.addEventListener("DOMContentLoaded", () => {
             providedSet.add("diseases");
           }
           const actualMissing = REQUIRED_ASSESSMENT_FIELDS.filter(f => !providedSet.has(f));
+          if (Number(state.pain_present) === 1) {
+            const pLvl = Number(state.pain_level);
+            if (!Number.isFinite(pLvl) || pLvl < 1 || pLvl > 10) {
+              actualMissing.push("pain severity (1-10)");
+            }
+            if (!state.pain_location || state.pain_location === "None") {
+              actualMissing.push("pain location");
+            }
+          }
           if (actualMissing.length > 0) {
             actualMissing.forEach(f => {
               const pill = document.createElement("span");
@@ -6235,7 +7414,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // Speak Assistant Voice Aloud
-      speakAssistantVoice(voiceText, selectedLang);
+      if (voiceText) {
+        speakAssistantVoice(voiceText, selectedLang);
+      }
 
       // Frontend readiness includes manually entered details as well as voice details.
       updateAssessmentReadiness();
@@ -6246,7 +7427,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderChecklistGridFn = renderChecklistGrid;
     function renderChecklistGrid(checklist, inquiries) {
-      const keys = ["diseases", "eating", "toileting", "bathing", "dressing", "moving", "walking", "pain", "medications", "age", "gender", "weight", "height", "mood", "hearing"];
+      const keys = ["diseases", "eating", "toileting", "bathing", "dressing", "moving", "walking", "pain", "pain_level", "medications", "age", "gender", "weight", "height", "mood", "hearing"];
       const icons = {
         diseases: "fa-heart-pulse",
         eating: "fa-utensils",
@@ -6256,6 +7437,7 @@ document.addEventListener("DOMContentLoaded", () => {
         moving: "fa-bed",
         walking: "fa-person-walking",
         pain: "fa-bolt",
+        pain_level: "fa-gauge-high",
         medications: "fa-pills",
         age: "fa-cake-candles",
         gender: "fa-venus-mars",
@@ -6265,10 +7447,32 @@ document.addEventListener("DOMContentLoaded", () => {
         hearing: "fa-ear-listen"
       };
 
+      if (checklist && !checklist["pain_level"]) {
+        if (Number(state.pain_present) === 0 || (checklist["pain"] && checklist["pain"].value === "None")) {
+          checklist["pain_level"] = {
+            title: "Pain Severity (16th)",
+            status: "provided",
+            value: "0 (No Pain)",
+            question_hi: "Dard nahi hai (Score 0)",
+            question_en: "No pain (Score 0)"
+          };
+        } else if (Number(state.pain_present) === 1) {
+          const pLvl = Number(state.pain_level);
+          const hasScore = Number.isFinite(pLvl) && pLvl >= 1 && pLvl <= 10;
+          checklist["pain_level"] = {
+            title: "Pain Severity (16th)",
+            status: hasScore ? "provided" : "missing",
+            value: hasScore ? `${pLvl} / 10` : null,
+            question_hi: "Dard kitna severe hai? (1-10 number batayein)",
+            question_en: "What is your pain severity level (1-10)?"
+          };
+        }
+      }
+
       keys.forEach(k => {
         const badge = document.getElementById(`badge-chk-${k}`);
         if (!badge) return;
-        const item = checklist[k];
+        const item = checklist ? checklist[k] : null;
         if (!item) return;
 
         const isAnswered = item.status === "provided";
@@ -6284,6 +7488,8 @@ document.addEventListener("DOMContentLoaded", () => {
             valLabel = item.value ? `: ${String(item.value).split(' ')[0]}` : "";
           } else if (k === "medications" || k === "weight" || k === "height" || k === "mood") {
             valLabel = `: ${item.value}${k === "weight" ? " kg" : k === "height" ? " cm" : ""}`;
+          } else if (k === "pain_level") {
+            valLabel = `: ${item.value}`;
           } else if (k === "hearing") {
             valLabel = item.value === 1 ? ": Needs support" : ": Normal";
           }
@@ -6315,17 +7521,17 @@ document.addEventListener("DOMContentLoaded", () => {
         };
       });
 
-      // Update Checklist Count Badge (e.g. 15 of 15 Ready)
-      const answeredCount = keys.filter(k => checklist[k] && checklist[k].status === "provided").length;
+      // Update Checklist Count Badge (e.g. 16 of 16 Ready)
+      const answeredCount = checklist ? keys.filter(k => checklist[k] && checklist[k].status === "provided").length : 0;
       const counterBadge = document.getElementById("checklist-count-badge");
       if (counterBadge) {
-        counterBadge.textContent = answeredCount === 15 ? "15 of 15 Ready!" : `${answeredCount} of 15 Ready`;
-        counterBadge.className = `checklist-count-badge ${answeredCount === 15 ? "all-ready" : "in-progress"}`;
+        counterBadge.textContent = answeredCount === 16 ? "16 of 16 Ready!" : `${answeredCount} of 16 Ready`;
+        counterBadge.className = `checklist-count-badge ${answeredCount === 16 ? "all-ready" : "in-progress"}`;
       }
       const btnPill = document.getElementById("btn-validation-pill");
       if (btnPill) {
-        btnPill.textContent = answeredCount === 15 ? "15 of 15 Ready!" : `${answeredCount} of 15`;
-        btnPill.className = `btn-validation-pill ${answeredCount === 15 ? "ready" : "locked"}`;
+        btnPill.textContent = answeredCount === 16 ? "16 of 16 Ready!" : `${answeredCount} of 16`;
+        btnPill.className = `btn-validation-pill ${answeredCount === 16 ? "ready" : "locked"}`;
       }
 
       // Update Ask Next Question button label
@@ -6404,6 +7610,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     }
+    window.applyExtractedEntities = applyExtractedEntities;
   }
 
   // =========================================================================

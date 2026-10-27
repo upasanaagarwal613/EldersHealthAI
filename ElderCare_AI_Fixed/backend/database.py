@@ -952,12 +952,28 @@ def get_user_by_id(user_id):
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
     user = cursor.fetchone()
+    if not user:
+        conn.close()
+        return None
+    u = dict(user)
+    u.pop('password_hash', None)
+
+    # Fetch last assessment metrics for profile vitals snapshot (ADL score, Health index, Risk tier)
+    cursor.execute("""
+        SELECT id, risk_category, care_tier, health_score, adl_score, adl_status, created_at
+        FROM health_assessments
+        WHERE user_id = ?
+        ORDER BY created_at DESC, id DESC LIMIT 1
+    """, (user_id,))
+    last_assessment = cursor.fetchone()
     conn.close()
-    if user:
-        u = dict(user)
-        u.pop('password_hash', None)
-        return u
-    return None
+
+    if last_assessment:
+        u['last_assessment'] = dict(last_assessment)
+    else:
+        u['last_assessment'] = None
+
+    return u
 
 def update_user_profile(user_id, data):
     conn = get_db_connection()
@@ -1134,6 +1150,34 @@ def add_family_member(user_id, data):
 
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    # Duplicate Validation Check:
+    # Bilkul same details multiple times save nahi ho sakti
+    cursor.execute("""
+        SELECT id, name, relationship, phone, email 
+        FROM family_members 
+        WHERE user_id = ? AND (
+            phone = ? 
+            OR (email != '' AND LOWER(email) = ?)
+            OR (LOWER(TRIM(name)) = LOWER(?) AND (LOWER(TRIM(relationship)) = LOWER(?) OR phone = ? OR LOWER(email) = ?))
+        )
+    """, (user_id, phone, email, name, relationship, phone, email))
+    existing_dup = cursor.fetchone()
+
+    if existing_dup:
+        conn.close()
+        dup = dict(existing_dup)
+        dup_name = dup.get('name', 'Contact')
+        dup_phone = dup.get('phone', '')
+        dup_email = dup.get('email', '')
+        dup_rel = dup.get('relationship', '')
+
+        if dup_phone and dup_phone == phone:
+            raise ValueError(f"Duplicate Error: A family member with phone number '{phone}' ({dup_name}) is already registered in your family circle.")
+        elif dup_email and dup_email.lower() == email:
+            raise ValueError(f"Duplicate Error: A family member with email '{email}' ({dup_name}) is already registered in your family circle.")
+        else:
+            raise ValueError(f"Duplicate Error: Family member '{dup_name}' ({dup_rel}) with identical details is already saved in your circle.")
 
     if is_primary:
         cursor.execute("UPDATE family_members SET is_primary = 0 WHERE user_id = ?", (user_id,))
@@ -1613,7 +1657,8 @@ def get_nearby_service_providers(user_lat=28.5355, user_lng=77.3910, category_fi
         # 1. Matching Reported Pain Location
         if pain_present and pain_location and pain_location.lower() != "none":
             clean_pain = pain_location.lower()
-            if clean_pain in p_specialties_lower or (clean_pain in ['knee', 'back', 'shoulder', 'leg', 'neck', 'hip', 'wrist', 'ankle'] and p_category in ['physio_ortho', 'spine_pain']):
+            ortho_spine_parts = ['knee', 'back', 'shoulder', 'leg', 'neck', 'hip', 'wrist', 'ankle', 'head', 'hands', 'stomach', 'feet', 'joints', 'full body', 'chest']
+            if clean_pain in p_specialties_lower or (clean_pain in ortho_spine_parts and p_category in ['physio_ortho', 'spine_pain', 'geriatric_nursing']):
                 match_score += 26.0
                 match_reasons.append(f"Specialized in {pain_location} Pain Rehabilitation")
             elif p_category in ['physio_ortho', 'spine_pain']:
@@ -1816,7 +1861,87 @@ def generate_condition_activity_recommendations(assessment_data, prediction_data
     # 1. Primary Pain Rehabilitation Activity (if active pain or joint pathology)
     if pain_present and pain_lvl > 0:
         loc_lower = pain_loc.lower()
-        if "knee" in loc_lower or has_arthritis:
+        if "head" in loc_lower:
+            add_act(
+                "Gentle Temple Acupressure & Dark Room Rest",
+                "Neurological & Comfort",
+                "Twice Daily",
+                f"{pain_loc} Pain & Tension Relief",
+                "Relieves cranial muscle contraction, eases headache intensity, and promotes restful relaxation.",
+                "Sit comfortably in a dimly lit, quiet room. Gently apply circular fingertip pressure to temples and the base of your neck for 5 minutes. Place a cool damp cloth over forehead.",
+                10, "fa-solid fa-brain"
+            )
+        elif "neck" in loc_lower or "cervical" in loc_lower:
+            add_act(
+                "Cervical Retraction & Isometric Neck Stretch",
+                "Spine & Posture",
+                "Twice Daily",
+                f"{pain_loc} Tension & Disc Alignment",
+                "Decompresses upper cervical vertebrae, reduces nerve pinch, and eases trapezius stiffness.",
+                "Sit upright with shoulders relaxed. Slowly glide chin backward creating a subtle double chin. Hold for 5 seconds, repeat 8 times. Gently tilt head ear-to-shoulder.",
+                8, "fa-solid fa-head-side-virus"
+            )
+        elif "chest" in loc_lower:
+            add_act(
+                "Paced Chest Wall Breathing & Upright Rest",
+                "Cardiopulmonary Comfort",
+                "Three Times Daily",
+                f"{pain_loc} Discomfort Management",
+                "Decreases intercostal muscle guarding and supports efficient alveolar oxygen exchange without chest strain.",
+                "Sit upright supported with back pillows. Inhale gently through nose for 3 seconds, exhale slowly through pursed lips for 6 seconds. Avoid sudden movements.",
+                10, "fa-solid fa-lungs"
+            )
+        elif "stomach" in loc_lower or "abdomen" in loc_lower:
+            add_act(
+                "Warm Abdominal Compress & Paced Hydration",
+                "Digestive Wellness",
+                "After Meals / Evening",
+                f"{pain_loc} Soothing & Ease",
+                "Relieves abdominal wall cramping, eases bloating tension, and promotes gentle gastrointestinal motility.",
+                "Apply a comfortably warm heating pad or warm towel across abdomen for 10-15 minutes while reclined at a 45-degree angle. Sip warm water slowly.",
+                12, "fa-solid fa-heart-pulse"
+            )
+        elif "hand" in loc_lower or "arm" in loc_lower or "wrist" in loc_lower:
+            add_act(
+                "Finger Dexterity Drills & Warm Hand Soak",
+                "Upper Limb Function",
+                "Twice Daily",
+                f"{pain_loc} Flexibility & Grip Strength",
+                "Maintains fine-motor hand dexterity, relieves carpal joint tightness, and enhances microcirculation.",
+                "Immerse hands in warm water for 5 minutes. Slowly make a gentle fist, open wide spreading fingers, and touch each fingertip to thumb. 10 repetitions.",
+                10, "fa-solid fa-hand"
+            )
+        elif "feet" in loc_lower or "foot" in loc_lower or "ankle" in loc_lower or "heel" in loc_lower:
+            add_act(
+                "Plantar Arch Rolling & Ankle Mobility Circles",
+                "Foot & Ankle Care",
+                "Twice Daily",
+                f"{pain_loc} Ease & Gait Stability",
+                "Reduces plantar fascia tension, prevents Achilles tendon contractures, and enhances balance stability.",
+                "While seated, roll a smooth bottle or tennis ball gently back and forth under foot arch for 3-5 minutes. Follow with 15 slow clockwise and counterclockwise ankle circles.",
+                10, "fa-solid fa-shoe-prints"
+            )
+        elif "joint" in loc_lower:
+            add_act(
+                "Synovial Fluid Range-of-Motion Joint Routine",
+                "Joint Health & Flexibility",
+                "Morning & Evening",
+                f"{pain_loc} Stiffness Reduction",
+                "Stimulates protective synovial fluid lubrication across major joints and eases arthritic morning stiffness.",
+                "Perform gentle, slow non-weight-bearing joint circles for wrists, elbows, shoulders, ankles, and knees while seated in a warm room.",
+                12, "fa-solid fa-arrows-to-dot"
+            )
+        elif "full body" in loc_lower:
+            add_act(
+                "Full-Body Gentle Pacing & Progressive Relaxation",
+                "Systemic Comfort",
+                "Daily Evening",
+                f"{pain_loc} Pain & Fatigue Recovery",
+                "Releases systemic musculoskeletal guarding, calms central sensitization, and promotes restorative deep sleep.",
+                "Rest comfortably in bed or recliner. Take slow diaphragmatic breaths while sequentially tensing and completely releasing muscles from toes to shoulders.",
+                15, "fa-solid fa-person-burst"
+            )
+        elif "knee" in loc_lower or has_arthritis:
             add_act(
                 "Seated Quad Sets & Knee Extension Stretch",
                 "Mobility & Strength",
@@ -1834,9 +1959,9 @@ def generate_condition_activity_recommendations(assessment_data, prediction_data
                 f"{pain_loc} Stiffness & Lumbar Ease",
                 "Relieves pressure on lumbar vertebrae, gently activates transverse core, and eases sciatic tension.",
                 "Lie flat on a firm bed with knees bent, gently flatten lower back against mattress by tightening lower abdomen for 5 seconds. Repeat 8-10 times.",
-                8, "fa-solid fa-person-walking"
+                8, "fa-solid fa-child"
             )
-        elif "shoulder" in loc_lower or "neck" in loc_lower:
+        elif "shoulder" in loc_lower:
             add_act(
                 "Pendulum Swings & Wall Crawl Mobility Drill",
                 "Joint Mobility",
@@ -1844,7 +1969,7 @@ def generate_condition_activity_recommendations(assessment_data, prediction_data
                 f"{pain_loc} Flexibility",
                 "Restores subacromial spacing and decreases adhesive capsulitis stiffness.",
                 "Lean slightly forward with supportive hand on table; let affected arm hang down and swing in gentle small circles. Gently crawl fingers up a smooth wall.",
-                8, "fa-solid fa-hand-fist"
+                8, "fa-solid fa-person"
             )
         elif "hip" in loc_lower or "leg" in loc_lower:
             add_act(

@@ -774,7 +774,33 @@ class ElderHealthEngine:
         if polypharmacy_flag:
             clinical_recs.append("Pharmacotherapy: Clinical pharmacist medication reconciliation to eliminate anticholinergic cascade and sedative load.")
         if pain_present and pain_level >= 3.0:
-            clinical_recs.append(f"Pain Management: Multi-modal analgesia and localized physical therapy targeted for {pain_location} pain.")
+            pl_low = pain_location.lower()
+            if "head" in pl_low:
+                clinical_recs.append(f"Cranial & Neurological Care ({pain_location} Pain {pain_level}/10): Daily BP check for hypertensive headache, screen for temporal arteritis/vision changes, cold compress, quiet environment, and physician medication review.")
+            elif "neck" in pl_low or "cervical" in pl_low:
+                clinical_recs.append(f"Cervical Spine Care ({pain_location} Pain {pain_level}/10): Gentle isometric neck stability exercises, ergonomic cervical support pillow, warm compress, and screening for cervical radiculopathy.")
+            elif "chest" in pl_low:
+                clinical_recs.append(f"Cardiopulmonary Safety Alert ({pain_location} Pain {pain_level}/10): Immediate clinical ECG evaluation to rule out cardiac/pleuritic etiology; monitor pulse oximetry, resting heart rate, and avoid strenuous exertion.")
+            elif "stomach" in pl_low or "abdomen" in pl_low:
+                clinical_recs.append(f"Gastrointestinal Evaluation ({pain_location} Pain {pain_level}/10): Abdominal assessment for tenderness/distension, dietary review (avoid NSAID gastropathy), hydration tracking, and clinical evaluation for ulcer or obstruction.")
+            elif "back" in pl_low or "spine" in pl_low or "lumbar" in pl_low:
+                clinical_recs.append(f"Lumbar Spine Care ({pain_location} Pain {pain_level}/10): Core stability physical therapy, lumbar support when seated, heat/ice alternating therapy, and spine-safe lifting/transfer precautions.")
+            elif "shoulder" in pl_low:
+                clinical_recs.append(f"Rotator Cuff & Shoulder Care ({pain_location} Pain {pain_level}/10): Codman pendulum exercises, passive range-of-motion stretching, avoidance of overhead reach, and topical analgesia.")
+            elif "hand" in pl_low or "arm" in pl_low or "wrist" in pl_low:
+                clinical_recs.append(f"Upper Limb & Hand Ergonomics ({pain_location} Pain {pain_level}/10): Gentle finger dexterity drills, warm water soaks, compression gloves, and adaptive wide-grip utensils for eating and writing.")
+            elif "knee" in pl_low:
+                clinical_recs.append(f"Knee Joint Rehabilitation ({pain_location} Pain {pain_level}/10): Low-impact quad-strengthening (straight leg raises), non-weight bearing aquatic therapy, supportive knee brace, and cold packs post-movement.")
+            elif "leg" in pl_low or "thigh" in pl_low:
+                clinical_recs.append(f"Lower Extremity Mobility Care ({pain_location} Pain {pain_level}/10): Venous return elevation when seated, compression stockings if indicated, calf pumps, and screening for peripheral arterial disease.")
+            elif "feet" in pl_low or "foot" in pl_low or "ankle" in pl_low or "heel" in pl_low:
+                clinical_recs.append(f"Podiatric & Ankle Protocol ({pain_location} Pain {pain_level}/10): Heel cushioning footwear with arch support, non-constrictive diabetic socks, ankle mobility circles, and skin inspection for calluses/ulcers.")
+            elif "joint" in pl_low:
+                clinical_recs.append(f"Rheumatological Joint Care ({pain_location} Pain {pain_level}/10): Warm morning baths for stiffness, low-impact joint mobility routines, anti-inflammatory dietary support, and joint protection techniques.")
+            elif "full body" in pl_low or "body ache" in pl_low:
+                clinical_recs.append(f"Systemic Vitality & Fatigue Care ({pain_location} Pain {pain_level}/10): Gentle pacing of daily activities, warm hydrotherapy, adequate restorative sleep routine, hydration check, and screening for fibromyalgia or viral myalgia.")
+            else:
+                clinical_recs.append(f"Pain Management: Multi-modal analgesia and localized physical therapy targeted for {pain_location} pain (severity {pain_level}/10).")
         if depression_score >= 6:
             clinical_recs.append("Behavioral Health: Social engagement programs, music/art therapy, and consultation with geriatric psychiatric services.")
         if hearing_impairment:

@@ -283,7 +283,13 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(res_phone.status_code, 200)
         self.assertTrue(json.loads(res_phone.data)['success'])
 
-        # 3. Add a family member with login password
+        # 3. Clean up any previous test family contact for Anita Verma before creation
+        conn = db.get_db_connection()
+        conn.cursor().execute("DELETE FROM family_members WHERE user_id = ? AND (phone = '9877766655' OR email = 'anita.v@gmail.com')", (elder_id,))
+        conn.commit()
+        conn.close()
+
+        # Add a family member with login password
         res_fam = self.app.post('/api/user/family', json={
             'user_id': elder_id,
             'name': 'Anita Verma',
@@ -308,6 +314,20 @@ class TestElderHealthPlatform(unittest.TestCase):
         res_fam_ph_login = self.app.post('/api/auth/login', json={'phone': '9877766655', 'password': 'Anita@123'})
         self.assertEqual(res_fam_ph_login.status_code, 200)
         self.assertTrue(json.loads(res_fam_ph_login.data)['success'])
+
+        # 6. Duplicate Validation Check: Attempting to save the exact same details again MUST fail with 400
+        res_fam_dup = self.app.post('/api/user/family', json={
+            'user_id': elder_id,
+            'name': 'Anita Verma',
+            'relationship': 'Daughter-in-law',
+            'phone': '9877766655',
+            'email': 'anita.v@gmail.com',
+            'password': 'Anita@123'
+        })
+        self.assertEqual(res_fam_dup.status_code, 400)
+        dup_data = json.loads(res_fam_dup.data)
+        self.assertFalse(dup_data['success'])
+        self.assertIn("Duplicate", dup_data['error'])
 
     def test_condition_activity_recommendations(self):
         """Test clinical condition-based therapeutic activity recommendations"""
@@ -466,6 +486,56 @@ class TestElderHealthPlatform(unittest.TestCase):
         self.assertEqual(data_full['checklist']['diseases']['status'], 'provided')
         self.assertEqual(data_full['checklist']['mood']['status'], 'provided')
         self.assertEqual(data_full['checklist']['hearing']['status'], 'provided')
+
+    def test_unlisted_voice_pain_location_extraction(self):
+        """Test that unlisted/custom pain locations (e.g. Neck, Head, Hip, Chest, Wrist) are extracted for Other option"""
+        from backend.nlp_extractor import extract_clinical_entities_from_text
+
+        # 1. Hindi neck pain ("gardan me dard hai")
+        r_neck = extract_clinical_entities_from_text("Meri gardan me dard hai level 6")
+        self.assertEqual(r_neck['extracted'].get('pain_present'), 1)
+        self.assertEqual(r_neck['extracted'].get('pain_location'), 'Neck')
+        self.assertEqual(r_neck['extracted'].get('pain_location_other'), 'Neck')
+        self.assertEqual(r_neck['extracted'].get('pain_level'), 6.0)
+
+        # 2. Head pain ("sir dard hai")
+        r_head = extract_clinical_entities_from_text("Mujhe sir me bohot dard rehta hai, level 8")
+        self.assertEqual(r_head['extracted'].get('pain_present'), 1)
+        self.assertEqual(r_head['extracted'].get('pain_location'), 'Head')
+        self.assertEqual(r_head['extracted'].get('pain_location_other'), 'Head')
+        self.assertEqual(r_head['extracted'].get('pain_level'), 8.0)
+
+        # 3. Chest pain ("chest pain hai")
+        r_chest = extract_clinical_entities_from_text("Mujhe chest pain hai level 5")
+        self.assertEqual(r_chest['extracted'].get('pain_present'), 1)
+        self.assertEqual(r_chest['extracted'].get('pain_location'), 'Chest')
+        self.assertEqual(r_chest['extracted'].get('pain_location_other'), 'Chest')
+
+        # 4. Hip pain ("hip me dard")
+        r_hip = extract_clinical_entities_from_text("Mere hip me dard hai level 7")
+        self.assertEqual(r_hip['extracted'].get('pain_present'), 1)
+        self.assertEqual(r_hip['extracted'].get('pain_location'), 'Hip')
+        self.assertEqual(r_hip['extracted'].get('pain_location_other'), 'Hip')
+
+        # 5. Wrist pain ("kalai me dard hai")
+        r_wrist = extract_clinical_entities_from_text("Meri kalai me dard hai level 4")
+        self.assertEqual(r_wrist['extracted'].get('pain_present'), 1)
+        self.assertEqual(r_wrist['extracted'].get('pain_location'), 'Wrist')
+        self.assertEqual(r_wrist['extracted'].get('pain_location_other'), 'Wrist')
+
+        # 6. Standard chip location (Knee) does NOT set pain_location_other
+        r_knee = extract_clinical_entities_from_text("Ghutne me dard hai level 5")
+        self.assertEqual(r_knee['extracted'].get('pain_present'), 1)
+        self.assertEqual(r_knee['extracted'].get('pain_location'), 'Knee')
+        self.assertFalse(r_knee['extracted'].get('pain_location_other'))
+
+        # 7. Endpoint test /api/audio/extract-form
+        res = self.app.post('/api/audio/extract-form', json={'transcript': 'Meri gardan me dard hai level 6', 'language': 'hi-IN'})
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+        self.assertTrue(data['success'])
+        self.assertEqual(data['extracted']['pain_location'], 'Neck')
+        self.assertEqual(data['extracted']['pain_location_other'], 'Neck')
 
     def test_text_to_speech_stream(self):
         """Test high-fidelity neural gTTS endpoint (/api/tts) for English and Hindi audio streaming"""

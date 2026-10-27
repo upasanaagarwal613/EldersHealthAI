@@ -1,6 +1,7 @@
 """
 Elder Health Risk & Care Requirement Machine Learning Training Pipeline
 Trained on Clinical Dataset with Binary ADL Dependencies (0: Independent, 1: Dependent)
+Algorithm: Multinomial Logistic Regression & Ridge Regularized Regression
 """
 
 import os
@@ -9,9 +10,13 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier, RandomForestRegressor
-from sklearn.preprocessing import LabelEncoder
-from sklearn.metrics import classification_report, confusion_matrix, accuracy_score, f1_score, r2_score, mean_squared_error, mean_absolute_error
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import (
+    classification_report, confusion_matrix, accuracy_score, f1_score,
+    r2_score, mean_squared_error, mean_absolute_error
+)
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "elder_health_data.csv")
 ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "artifacts")
@@ -32,14 +37,14 @@ def train_and_evaluate():
         df_clean['health_risk_category_proxy'] = df_clean['health_risk_category']
     if 'care_requirement' in df_clean.columns and 'care_requirement_proxy' not in df_clean.columns:
         df_clean['care_requirement_proxy'] = df_clean['care_requirement']
-    
+
     # Label Encoders
     le_gender = LabelEncoder()
     df_clean['gender_encoded'] = le_gender.fit_transform(df_clean['gender'])
-    
+
     le_pain_loc = LabelEncoder()
     df_clean['pain_location_encoded'] = le_pain_loc.fit_transform(df_clean['pain_location'])
-    
+
     # Target encoders
     target_risk_col = 'health_risk_category' if 'health_risk_category' in df_clean.columns else 'health_risk_category_proxy'
     target_care_col = 'care_requirement' if 'care_requirement' in df_clean.columns else 'care_requirement_proxy'
@@ -47,10 +52,10 @@ def train_and_evaluate():
 
     le_risk = LabelEncoder()
     df_clean['risk_encoded'] = le_risk.fit_transform(df_clean[target_risk_col])
-    
+
     le_care = LabelEncoder()
     df_clean['care_encoded'] = le_care.fit_transform(df_clean[target_care_col])
-    
+
     encoded_features = [
         'age', 'gender_encoded', 'weight_kg', 'height_cm', 'BMI',
         'eating', 'bathing', 'dressing', 'toileting', 'moving', 'walking',
@@ -71,58 +76,73 @@ def train_and_evaluate():
         X, y_risk, y_care, y_score, test_size=0.2, random_state=42, stratify=y_risk
     )
 
-    print("\n--- 1. Training Health Risk Category Classifier ---")
-    risk_model = RandomForestClassifier(n_estimators=150, max_depth=12, min_samples_split=3, random_state=42)
+    print("\n--- 1. Training Health Risk Category Classifier (Multinomial Logistic Regression) ---")
+    risk_model = Pipeline([
+        ('scaler', StandardScaler()),
+        ('classifier', LogisticRegression(max_iter=1000, random_state=42, solver='lbfgs'))
+    ])
     risk_model.fit(X_train, y_risk_train)
-    
+
     risk_pred = risk_model.predict(X_test)
     risk_acc = accuracy_score(y_risk_test, risk_pred)
     risk_f1 = f1_score(y_risk_test, risk_pred, average='weighted')
     risk_cm = confusion_matrix(y_risk_test, risk_pred).tolist()
     risk_cr = classification_report(y_risk_test, risk_pred, target_names=le_risk.classes_, output_dict=True)
-    
+
     cv_scores_risk = cross_val_score(risk_model, X, y_risk, cv=StratifiedKFold(5, shuffle=True, random_state=42), scoring='accuracy')
     print(f"Risk Model Test Accuracy: {risk_acc:.4f}, CV Accuracy: {cv_scores_risk.mean():.4f} +/- {cv_scores_risk.std():.4f}")
 
-    print("\n--- 2. Training Care Requirement Classifier ---")
-    care_model = GradientBoostingClassifier(n_estimators=120, max_depth=5, learning_rate=0.08, random_state=42)
+    print("\n--- 2. Training Care Requirement Classifier (Multinomial Logistic Regression) ---")
+    care_model = Pipeline([
+        ('scaler', StandardScaler()),
+        ('classifier', LogisticRegression(max_iter=1000, random_state=42, solver='lbfgs'))
+    ])
     care_model.fit(X_train, y_care_train)
-    
+
     care_pred = care_model.predict(X_test)
     care_acc = accuracy_score(y_care_test, care_pred)
     care_f1 = f1_score(y_care_test, care_pred, average='weighted')
     care_cm = confusion_matrix(y_care_test, care_pred).tolist()
     care_cr = classification_report(y_care_test, care_pred, target_names=le_care.classes_, output_dict=True)
-    
+
     cv_scores_care = cross_val_score(care_model, X, y_care, cv=StratifiedKFold(5, shuffle=True, random_state=42), scoring='accuracy')
     print(f"Care Model Test Accuracy: {care_acc:.4f}, CV Accuracy: {cv_scores_care.mean():.4f} +/- {cv_scores_care.std():.4f}")
 
-    print("\n--- 3. Training Health Status Score Regressor ---")
-    score_model = RandomForestRegressor(n_estimators=150, max_depth=12, random_state=42)
+    print("\n--- 3. Training Health Status Score Regressor (Ridge Linear Regression) ---")
+    score_model = Pipeline([
+        ('scaler', StandardScaler()),
+        ('regressor', Ridge(alpha=1.0, random_state=42))
+    ])
     score_model.fit(X_train, y_score_train)
-    
+
     score_pred = score_model.predict(X_test)
     score_r2 = r2_score(y_score_test, score_pred)
     score_mae = mean_absolute_error(y_score_test, score_pred)
     score_rmse = float(np.sqrt(mean_squared_error(y_score_test, score_pred)))
     print(f"Score Regressor R2: {score_r2:.4f}, MAE: {score_mae:.4f}, RMSE: {score_rmse:.4f}")
 
-    # Feature Importance
+    # Feature Importance based on Logistic Regression Coefficients
+    coef_risk = np.abs(risk_model.named_steps['classifier'].coef_)
+    imp_risk = np.mean(coef_risk, axis=0)
+    imp_risk = imp_risk / np.sum(imp_risk)
     feature_importances_risk = [
         {"feature": f, "importance": float(imp)}
-        for f, imp in sorted(zip(encoded_features, risk_model.feature_importances_), key=lambda x: x[1], reverse=True)
+        for f, imp in sorted(zip(encoded_features, imp_risk), key=lambda x: x[1], reverse=True)
     ]
-    
+
+    coef_care = np.abs(care_model.named_steps['classifier'].coef_)
+    imp_care = np.mean(coef_care, axis=0)
+    imp_care = imp_care / np.sum(imp_care)
     feature_importances_care = [
         {"feature": f, "importance": float(imp)}
-        for f, imp in sorted(zip(encoded_features, care_model.feature_importances_), key=lambda x: x[1], reverse=True)
+        for f, imp in sorted(zip(encoded_features, imp_care), key=lambda x: x[1], reverse=True)
     ]
 
     # Save models using joblib
     joblib.dump(risk_model, os.path.join(ARTIFACTS_DIR, "risk_classifier.joblib"))
     joblib.dump(care_model, os.path.join(ARTIFACTS_DIR, "care_classifier.joblib"))
     joblib.dump(score_model, os.path.join(ARTIFACTS_DIR, "score_regressor.joblib"))
-    
+
     # Save Encoders
     encoders = {
         "gender": {val: int(idx) for idx, val in enumerate(le_gender.classes_)},
@@ -131,7 +151,7 @@ def train_and_evaluate():
         "care_classes": list(le_care.classes_),
         "feature_cols": encoded_features
     }
-    
+
     with open(os.path.join(ARTIFACTS_DIR, "encoders.json"), "w", encoding="utf-8") as f:
         json.dump(encoders, f, indent=2)
 
@@ -163,7 +183,7 @@ def train_and_evaluate():
         },
         "model_performance": {
             "risk_classifier": {
-                "model_type": "Random Forest Classifier",
+                "model_type": "Multinomial Logistic Regression Classifier",
                 "accuracy": float(risk_acc),
                 "f1_score": float(risk_f1),
                 "cv_accuracy_mean": float(cv_scores_risk.mean()),
@@ -174,7 +194,7 @@ def train_and_evaluate():
                 "top_features": feature_importances_risk[:12]
             },
             "care_classifier": {
-                "model_type": "Gradient Boosting Classifier",
+                "model_type": "Multinomial Logistic Regression Classifier",
                 "accuracy": float(care_acc),
                 "f1_score": float(care_f1),
                 "cv_accuracy_mean": float(cv_scores_care.mean()),
@@ -185,7 +205,7 @@ def train_and_evaluate():
                 "top_features": feature_importances_care[:12]
             },
             "score_regressor": {
-                "model_type": "Random Forest Regressor",
+                "model_type": "Ridge Linear Regressor (L2 Regularized)",
                 "r2_score": float(score_r2),
                 "mae": float(score_mae),
                 "rmse": float(score_rmse)

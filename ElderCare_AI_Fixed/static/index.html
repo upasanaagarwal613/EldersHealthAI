@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Caveat:wght@600;700&family=Alex+Brush&display=swap"
     rel="stylesheet">
 
   <!-- FontAwesome Icons -->
@@ -41,23 +41,245 @@
     <div class="auth-glow-blob blob-1"></div>
     <div class="auth-glow-blob blob-2"></div>
 
+    <!-- Floating Colorful Pastel Balloons (Reference 1) -->
+    <div class="auth-balloons-layer" aria-hidden="true">
+      <div class="floating-balloon balloon-amber">
+        <div class="balloon-body"></div>
+        <div class="balloon-knot"></div>
+        <svg class="balloon-string" viewBox="0 0 20 80"><path d="M10 0 Q6 20 14 40 T10 80" stroke="rgba(245, 158, 11, 0.45)" stroke-width="1.5" fill="none"/></svg>
+      </div>
+      <div class="floating-balloon balloon-rose">
+        <div class="balloon-body"></div>
+        <div class="balloon-knot"></div>
+        <svg class="balloon-string" viewBox="0 0 20 80"><path d="M10 0 Q14 20 6 40 T10 80" stroke="rgba(244, 63, 94, 0.45)" stroke-width="1.5" fill="none"/></svg>
+      </div>
+      <div class="floating-balloon balloon-mint">
+        <div class="balloon-body"></div>
+        <div class="balloon-knot"></div>
+        <svg class="balloon-string" viewBox="0 0 20 80"><path d="M10 0 Q8 25 12 50 T10 80" stroke="rgba(16, 185, 129, 0.45)" stroke-width="1.5" fill="none"/></svg>
+      </div>
+      <div class="floating-balloon balloon-lavender">
+        <div class="balloon-body"></div>
+        <div class="balloon-knot"></div>
+        <svg class="balloon-string" viewBox="0 0 20 80"><path d="M10 0 Q13 22 7 45 T10 80" stroke="rgba(168, 85, 247, 0.45)" stroke-width="1.5" fill="none"/></svg>
+      </div>
+      <div class="floating-balloon balloon-slate">
+        <div class="balloon-body"></div>
+        <div class="balloon-knot"></div>
+        <svg class="balloon-string" viewBox="0 0 20 80"><path d="M10 0 Q7 20 13 40 T10 80" stroke="rgba(30, 41, 59, 0.35)" stroke-width="1.5" fill="none"/></svg>
+      </div>
+      <div class="floating-balloon balloon-peach">
+        <div class="balloon-body"></div>
+        <div class="balloon-knot"></div>
+        <svg class="balloon-string" viewBox="0 0 20 80"><path d="M10 0 Q12 25 8 50 T10 80" stroke="rgba(251, 146, 60, 0.45)" stroke-width="1.5" fill="none"/></svg>
+      </div>
+    </div>
+
     <div class="auth-container glass-panel">
       <div class="auth-shell">
         <aside class="auth-hero-panel">
-          <div>
-            <div class="auth-logo-badge">
-              <i class="fa-solid fa-heart-pulse"></i>
-            </div>
-            <h3>Care intelligence for elders, families, and clinicians.</h3>
-            <p>Assess daily living, predict health risk, and turn results into a clear care plan — in one calm
-              workspace.</p>
-            <ul class="auth-highlights">
-              <li><i class="fa-solid fa-check"></i> Katz ADL scoring with live BMI and polypharmacy alerts</li>
-              <li><i class="fa-solid fa-check"></i> Explainable ML risk tiers and a printable care sheet</li>
-              <li><i class="fa-solid fa-check"></i> Separate portals for elders, caregivers, and admins</li>
-            </ul>
+          <!-- Top Tagline & Badge (Reference 1) -->
+          <div class="hero-top-strip">
+            <span class="auth-pill-badge">
+              <i class="fa-solid fa-heart-pulse"></i> Holistic Geriatric Care
+            </span>
+            <h1 class="auth-hero-title">Elderly Care Services</h1>
+            <p class="auth-hero-tagline">“We'll care for your loved ones while you are away”</p>
           </div>
-          <p class="demo-accounts-hint">Demo logins are pre-filled. Use 1-click access to explore each role.</p>
+
+          <!-- Central Scene with SVG & Floating Health Dimension Badges (Reference 1 & 3) -->
+          <div class="auth-scene-wrapper">
+            <div class="auth-scene-art">
+              <svg class="auth-hero-svg" viewBox="0 0 520 330" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="wallGlow" x1="0" y1="0" x2="520" y2="330" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fff8e7" stop-opacity="0.85"/>
+                  <stop offset="60%" stop-color="#fef3c7" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="#ecfdf5" stop-opacity="0.2"/>
+                </linearGradient>
+                <linearGradient id="heartSignGrad" x1="0" y1="0" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fbbf24"/>
+                  <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+                <linearGradient id="chairGrad" x1="0" y1="0" x2="160" y2="180" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#92400e"/>
+                  <stop offset="100%" stop-color="#451a03"/>
+                </linearGradient>
+                <linearGradient id="cushionGrad" x1="0" y1="0" x2="140" y2="140" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0284c7"/>
+                  <stop offset="100%" stop-color="#0369a1"/>
+                </linearGradient>
+                <linearGradient id="elderJacket" x1="0" y1="0" x2="80" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1e3a8a"/>
+                  <stop offset="100%" stop-color="#172554"/>
+                </linearGradient>
+                <linearGradient id="elderPants" x1="0" y1="0" x2="60" y2="90" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </linearGradient>
+                <linearGradient id="caregiverShirt" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#f472b6"/>
+                  <stop offset="100%" stop-color="#db2777"/>
+                </linearGradient>
+                <linearGradient id="caregiverPants" x1="0" y1="0" x2="60" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#818cf8"/>
+                  <stop offset="100%" stop-color="#6366f1"/>
+                </linearGradient>
+                <filter id="softShadow" x="-10%" y="-10%" width="130%" height="130%">
+                  <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.14"/>
+                </filter>
+                <filter id="heartGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#f59e0b" flood-opacity="0.4"/>
+                </filter>
+              </defs>
+
+              <!-- Ambient backdrop curve -->
+              <ellipse cx="260" cy="305" rx="240" ry="22" fill="#cbd5e1" fill-opacity="0.35"/>
+              <path d="M40 10 C180 75 340 35 480 115 L480 330 L40 330 Z" fill="url(#wallGlow)"/>
+
+              <!-- City Skyline Silhouette Background (Inspired by Ref 1) -->
+              <path d="M120 180 L140 180 L140 160 L160 160 L160 180 L200 180 L200 150 L220 150 L220 180 L320 180 L320 165 L340 165 L340 180 L380 180 L380 155 L400 155 L400 180" stroke="#cbd5e1" stroke-width="2" stroke-opacity="0.4" fill="none"/>
+
+              <!-- ================= ELDER ON ARMCHAIR (LEFT) ================= -->
+              <!-- Chair back & legs -->
+              <path d="M85 275 L75 310 M145 275 L155 310 M55 205 Q45 265 90 280 Q160 280 170 220" stroke="url(#chairGrad)" stroke-width="11" stroke-linecap="round" fill="none"/>
+              <path d="M64 215 Q56 260 100 270 L160 265 Q175 225 165 200 Q115 195 64 215 Z" fill="url(#cushionGrad)" filter="url(#softShadow)"/>
+
+              <!-- Legs & shoes -->
+              <path d="M108 245 L142 275 L142 305" stroke="url(#elderPants)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <path d="M88 245 L118 275 L118 305" stroke="url(#elderPants)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <rect x="132" y="302" width="28" height="11" rx="5.5" fill="#1e293b"/>
+              <rect x="108" y="302" width="28" height="11" rx="5.5" fill="#1e293b"/>
+
+              <!-- Torso -->
+              <path d="M68 165 Q115 155 138 190 L120 250 Q85 255 66 230 Z" fill="url(#elderJacket)" filter="url(#softShadow)"/>
+              <path d="M92 170 L92 235" stroke="#f8fafc" stroke-width="3" stroke-dasharray="3 3"/>
+
+              <!-- Walking Cane -->
+              <path d="M162 185 Q174 175 184 185 L184 195 L180 310" stroke="#b45309" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <path d="M163 185 Q174 173 184 185" stroke="#fbbf24" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+
+              <!-- Arm resting on cane -->
+              <path d="M110 190 Q140 185 172 195" stroke="url(#elderJacket)" stroke-width="14" stroke-linecap="round" fill="none"/>
+              <circle cx="174" cy="195" r="7.5" fill="#fed7aa"/>
+
+              <!-- Head & Blue Cap -->
+              <circle cx="108" cy="138" r="17" fill="#fed7aa"/>
+              <path d="M94 138 Q96 148 106 150" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+              <path d="M92 134 C90 118 126 114 128 130 C128 134 116 138 92 134 Z" fill="#3b82f6"/>
+              <path d="M121 131 L136 133" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="116" cy="136" r="4.5" stroke="#475569" stroke-width="1.6" fill="rgba(255,255,255,0.7)"/>
+              <path d="M112 142 Q118 147 122 143" stroke="#b45309" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+              <!-- ================= CAREGIVER (RIGHT) ================= -->
+              <g class="caregiver-figure">
+                <!-- Legs -->
+                <path d="M298 235 Q305 265 324 300" stroke="url(#caregiverPants)" stroke-width="17" stroke-linecap="round" fill="none"/>
+                <rect x="319" y="297" width="25" height="11" rx="5.5" fill="#0f172a"/>
+                <path d="M278 235 Q274 270 280 305" stroke="url(#caregiverPants)" stroke-width="17" stroke-linecap="round" fill="none"/>
+                <rect x="271" y="301" width="25" height="11" rx="5.5" fill="#0f172a"/>
+
+                <!-- Pelvis -->
+                <ellipse cx="288" cy="230" rx="20" ry="15" fill="url(#caregiverPants)"/>
+
+                <!-- Torso -->
+                <path d="M272 155 Q318 150 308 220 L268 220 Z" fill="url(#caregiverShirt)" filter="url(#softShadow)"/>
+
+                <!-- Head & Ponytail -->
+                <circle cx="292" cy="128" r="15" fill="#fed7aa"/>
+                <path d="M277 126 C277 112 307 112 307 126 C307 134 292 131 277 126 Z" fill="#78350f"/>
+                <path d="M304 124 C317 128 324 141 320 151" stroke="#78350f" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+                <path d="M285 131 Q288 135 291 131" stroke="#92400e" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+                <!-- Arms extended with Heart Sign -->
+                <path d="M276 170 Q245 165 224 150" stroke="url(#caregiverShirt)" stroke-width="13" stroke-linecap="round" fill="none"/>
+                <circle cx="222" cy="149" r="6.5" fill="#fed7aa"/>
+                <path d="M288 175 Q250 185 226 165" stroke="url(#caregiverShirt)" stroke-width="11" stroke-linecap="round" fill="none"/>
+
+                <!-- Heart Sign Stick & Board -->
+                <rect x="220" y="100" width="5" height="105" rx="2.5" fill="#a16207"/>
+                <g class="heart-sign-board" filter="url(#heartGlow)">
+                  <rect x="180" y="60" width="84" height="84" rx="20" fill="url(#heartSignGrad)"/>
+                  <path d="M222 116 C222 116 199 103 199 87 C199 78 206 72 214 72 C219 72 222 75 222 75 C222 75 225 72 230 72 C238 72 245 78 245 87 C245 103 222 116 222 116 Z" fill="#ffffff"/>
+                </g>
+              </g>
+
+              <!-- Rising Animated Floating Hearts -->
+              <g class="floating-hearts-group">
+                <path class="anim-float-heart fh-1" d="M238 52 C238 52 232 45 232 40 C232 36 235 33 238 33 C240 33 242 35 242 35 C242 35 244 33 246 33 C249 33 252 36 252 40 C252 45 238 52 238 52 Z" fill="#f43f5e"/>
+                <path class="anim-float-heart fh-2" d="M204 44 C204 44 199 39 199 35 C199 32 201 30 204 30 C205 30 206 31 206 31 C206 31 207 30 209 30 C212 30 214 32 214 35 C214 39 204 44 204 44 Z" fill="#fbbf24"/>
+              </g>
+            </svg>
+            </div>
+
+            <!-- Floating Satellite Health Dimension Badges (Reference 3) -->
+            <div class="orbit-badge badge-orbit-checkup" title="Regular Doctor Checkups">
+              <div class="orbit-icon-circle icon-teal"><i class="fa-solid fa-user-doctor"></i></div>
+              <span>Regular Checkups</span>
+            </div>
+            <div class="orbit-badge badge-orbit-vitals" title="Heart Rate & Blood Pressure Monitoring">
+              <div class="orbit-icon-circle icon-rose"><i class="fa-solid fa-heart-pulse"></i></div>
+              <span>Heart: 72 bpm</span>
+            </div>
+            <div class="orbit-badge badge-orbit-nutrition" title="Balanced Senior Nutrition">
+              <div class="orbit-icon-circle icon-amber"><i class="fa-solid fa-apple-whole"></i></div>
+              <span>Healthy Nutrition</span>
+            </div>
+            <div class="orbit-badge badge-orbit-active" title="Daily Mobility & Active Hobbies">
+              <div class="orbit-icon-circle icon-emerald"><i class="fa-solid fa-person-walking"></i></div>
+              <span>Active Living</span>
+            </div>
+          </div>
+
+          <!-- 3-Pillar Service Showcase Cards & Carousel (Reference 2) -->
+          <div class="auth-services-showcase">
+            <div class="hero-services-carousel" id="hero-services-carousel">
+              <div class="svc-card active" data-slide="0">
+                <div class="svc-icon-badge svc-blue">
+                  <i class="fa-solid fa-clipboard-user"></i>
+                </div>
+                <div class="svc-info">
+                  <h4>Health care plan</h4>
+                  <p>Personalized Katz ADL routines, care sheets & clinical protocols.</p>
+                </div>
+              </div>
+              <div class="svc-card" data-slide="1">
+                <div class="svc-icon-badge svc-rose">
+                  <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <div class="svc-info">
+                  <h4>Heart Rate Monitoring</h4>
+                  <p>Real-time ML risk predictions, telemetry graphs & safety alerts.</p>
+                </div>
+              </div>
+              <div class="svc-card" data-slide="2">
+                <div class="svc-icon-badge svc-emerald">
+                  <i class="fa-solid fa-person-walking-arrow-right"></i>
+                </div>
+                <div class="svc-info">
+                  <h4>Healthy Hobbies for Seniors</h4>
+                  <p>Active mobility, cognitive games & dedicated family connection.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Carousel Pagination Dots (Reference 2) -->
+            <div class="svc-carousel-nav">
+              <div class="svc-dots" id="svc-dots-wrap">
+                <button type="button" class="svc-dot active" data-index="0" aria-label="Health care plan"></button>
+                <button type="button" class="svc-dot" data-index="1" aria-label="Heart Rate Monitoring"></button>
+                <button type="button" class="svc-dot" data-index="2" aria-label="Healthy Hobbies"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explore Button (Reference 1) -->
+          <div class="hero-explore-row">
+            <button type="button" class="btn-hero-explore" id="btn-hero-explore" title="Cycle through care pillars">
+              <span>Explore</span> <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </button>
+            <span class="hero-secure-tag"><i class="fa-solid fa-shield-halved"></i> Clinical AI & Secure Geriatric Platform</span>
+          </div>
         </aside>
 
         <div class="auth-form-panel">
@@ -211,12 +433,15 @@
             <div id="reg-extra-user" class="reg-role-extra">
               <div class="auth-grid-3col">
                 <div class="auth-input-group">
-                  <label for="reg-age">Age</label>
-                  <input type="number" id="reg-age" class="auth-input" value="74" min="50" max="110">
+                  <label for="reg-age">Age (Senior Citizen 60+)</label>
+                  <input type="number" id="reg-age" class="auth-input" value="74" min="60" max="120">
+                  <div class="field-error-msg hidden" id="err-reg-age">
+                    <i class="fa-solid fa-circle-exclamation"></i> Minimum age is 60 for seniors.
+                  </div>
                 </div>
                 <div class="auth-input-group">
                   <label for="reg-gender">Gender</label>
-                  <select id="reg-gender" class="auth-input">
+                  <select id="reg-gender" class="auth-input" onchange="window.updateWelcomeHeroImage &amp;&amp; window.updateWelcomeHeroImage(this.value);">
                     <option value="M">Male</option>
                     <option value="F">Female</option>
                   </select>
@@ -414,6 +639,109 @@
     <!-- ======================================================================= -->
     <section class="tab-pane active" id="assessment-tab">
 
+      <!-- ======================================================================= -->
+      <!-- WARM ONBOARDING & PERSONALIZED WELCOME HERO BANNER                      -->
+      <!-- ======================================================================= -->
+      <div class="user-welcome-card glass-panel" id="user-welcome-card">
+        <div class="welcome-card-inner">
+          <div class="welcome-content">
+            <div class="welcome-top-row">
+              <div class="welcome-badge-strip">
+                <span class="welcome-pill" id="welcome-pill-category"><i class="fa-solid fa-heart-pulse text-rose"></i> Dedicated Elder Care Sanctuary</span>
+                <span class="welcome-pill-sub" id="welcome-pill-motto"><i class="fa-solid fa-shield-halved text-emerald"></i> Safe, Dignified & Loving</span>
+              </div>
+              <div class="welcome-lang-switcher" id="welcome-lang-switcher">
+                <span class="welcome-lang-label"><i class="fa-solid fa-globe"></i> Language:</span>
+                <button type="button" class="btn-welcome-lang active" data-lang="en-US" id="btn-welcome-lang-en" onclick="window.switchGlobalLanguage &amp;&amp; window.switchGlobalLanguage('en-US');" title="View Introduction in English">🇬🇧 English</button>
+                <button type="button" class="btn-welcome-lang" data-lang="hi-IN" id="btn-welcome-lang-hi" onclick="window.switchGlobalLanguage &amp;&amp; window.switchGlobalLanguage('hi-IN');" title="परिचय हिन्दी में देखें">🇮🇳 हिन्दी</button>
+              </div>
+            </div>
+
+            <h2 class="welcome-greeting-title">
+              <span class="greeting-namaste" id="welcome-greeting-prefix">Welcome,</span>
+              <span class="greeting-user-name" id="welcome-user-name">Elder Resident</span><span id="welcome-greeting-suffix">!</span> <span class="namaste-icon">🙏</span>
+            </h2>
+
+            <p class="welcome-lead-desc" id="welcome-lead-desc">
+              Welcome to <strong>ElderCare AI</strong>. An intelligent clinical platform dedicated to senior citizens' health, independence, and peace of mind. Whether you are managing your personal health or caring for an elderly loved one, our AI clinical assistant is here to support you at every stage.
+            </p>
+
+            <!-- What you can do feature grid -->
+            <div class="welcome-features-grid">
+              <div class="welcome-feature-card">
+                <div class="feature-icon-bubble bg-teal-soft">
+                  <i class="fa-solid fa-microphone-lines text-teal"></i>
+                </div>
+                <div class="feature-text">
+                  <strong id="welcome-feat-title-1">1. Voice & Form Assessment</strong>
+                  <p id="welcome-feat-desc-1">Effortlessly describe your health using spoken voice (Hindi or English) or by completing our simple questionnaire.</p>
+                </div>
+              </div>
+
+              <div class="welcome-feature-card">
+                <div class="feature-icon-bubble bg-indigo-soft">
+                  <i class="fa-solid fa-brain text-indigo"></i>
+                </div>
+                <div class="feature-text">
+                  <strong id="welcome-feat-title-2">2. Real-Time AI Health Score & Risk Report</strong>
+                  <p id="welcome-feat-desc-2">Receive instant Katz ADL independence scoring, chronic risk stratification, and continuous vitality index across 16 vital parameters.</p>
+                </div>
+              </div>
+
+              <div class="welcome-feature-card">
+                <div class="feature-icon-bubble bg-emerald-soft">
+                  <i class="fa-solid fa-calendar-check text-emerald"></i>
+                </div>
+                <div class="feature-text">
+                  <strong id="welcome-feat-title-3">3. 7-Day Personalized Recovery Routine</strong>
+                  <p id="welcome-feat-desc-3">Tailored daily exercises, scheduled medication reminders, and caregiver checkpoints designed to preserve vitality.</p>
+                </div>
+              </div>
+
+              <div class="welcome-feature-card">
+                <div class="feature-icon-bubble bg-rose-soft">
+                  <i class="fa-solid fa-truck-medical text-rose"></i>
+                </div>
+                <div class="feature-text">
+                  <strong id="welcome-feat-title-4">4. 24/7 One-Click Emergency SOS Dispatch</strong>
+                  <p id="welcome-feat-desc-4">One-touch emergency dispatch sending live GPS coordinates and clinical alerts to family and nearby emergency services.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="welcome-actions-row">
+              <button type="button" class="btn btn-primary-action btn-welcome-start" id="btn-welcome-start-assessment">
+                <i class="fa-solid fa-heart-pulse"></i>
+                <span id="btn-welcome-start-text">Start Health Assessment</span>
+                <i class="fa-solid fa-arrow-down"></i>
+              </button>
+              <button type="button" class="btn btn-outline-action btn-welcome-listen" id="btn-welcome-listen-audio" onclick="window.playWelcomeAudioGuide &amp;&amp; window.playWelcomeAudioGuide();" title="Listen Spoken Introduction Guide">
+                <i class="fa-solid fa-volume-high"></i>
+                <span id="btn-welcome-listen-text">Listen Introduction (Audio)</span>
+              </button>
+              <button type="button" class="btn-welcome-dismiss" id="btn-welcome-dismiss" title="Hide Welcome Banner">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Heartwarming Indian Elder Healthcare Photo -->
+          <div class="welcome-visual-column">
+            <div class="welcome-image-frame">
+              <img src="/images/elder_welcome_hero.jpg" alt="Compassionate Elder Care" class="welcome-hero-img" id="welcome-hero-img" loading="eager">
+              <div class="welcome-image-caption">
+                <div class="caption-icon"><i class="fa-solid fa-shield-heart text-emerald"></i></div>
+                <div class="caption-text">
+                  <strong id="welcome-caption-title">Respectful &amp; Compassionate Care</strong>
+                  <span id="welcome-caption-sub">Personalized for Senior Citizens</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Preset Cases Quick Bar -->
       <div class="presets-bar glass-panel">
         <div class="presets-title">
@@ -460,8 +788,8 @@
                       <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700;">AI Voice Assistant & Auto-Fill</h3>
                       <span class="voice-lang-pill"><i class="fa-solid fa-language"></i> हिन्दी & English</span>
                     </div>
-                    <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: var(--text-secondary);">
-                      Bol kar ya audio file upload karke form bharwayein. Assistant missing information bhi batayegi.
+                    <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: var(--text-secondary);" id="voice-assistant-subtitle">
+                      Speak into your microphone or upload an audio file to auto-fill the assessment form. The assistant will also detect missing information.
                     </p>
                   </div>
                 </div>
@@ -470,10 +798,10 @@
                 <div class="voice-lang-switcher">
                   <span class="lang-switch-label">Language:</span>
                   <div class="voice-lang-options">
-                    <button type="button" class="lang-opt-btn active" data-lang="hi-IN" id="btn-lang-hindi">
+                    <button type="button" class="lang-opt-btn" data-lang="hi-IN" id="btn-lang-hindi" onclick="window.switchGlobalLanguage &amp;&amp; window.switchGlobalLanguage('hi-IN');" title="हिन्दी में बोलें">
                       <span>🇮🇳 हिन्दी</span>
                     </button>
-                    <button type="button" class="lang-opt-btn" data-lang="en-US" id="btn-lang-english">
+                    <button type="button" class="lang-opt-btn active" data-lang="en-US" id="btn-lang-english" onclick="window.switchGlobalLanguage &amp;&amp; window.switchGlobalLanguage('en-US');" title="Speak in English">
                       <span>🇬🇧 English</span>
                     </button>
                     <button type="button" class="btn-test-voice" id="btn-test-assistant-voice" title="Test Voice Output (Check Speakers)">
@@ -516,7 +844,7 @@
                   </button>
                 </div>
                 <textarea id="voice-transcript-text" class="voice-transcript-box" rows="2"
-                  placeholder="Aapki health details yahan transcript hongi. Example: Meri umar 74 saal hai, mujhe sugar hai..."></textarea>
+                  placeholder="Your spoken or uploaded health details will appear here. Example: I am 74 years old, I have diabetes, and I need help bathing..."></textarea>
                 <div class="transcript-actions">
                   <button type="button" class="btn-sm btn-primary-action" id="btn-parse-transcript-text">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Extract & Auto-Populate Form
@@ -530,7 +858,7 @@
                   </span>
                   <div style="display: flex; flex-wrap: wrap; gap: 8px;">
                     <button type="button" class="btn-voice-preset-chip preset-15-complete" style="border-color: rgba(16,185,129,0.6); background: rgba(16,185,129,0.16); color: #10b981; font-weight: 700;" data-phrase="Main ek 75 saal ka purush hu, wazan 68 kilo hai, lambai 168 centimeter hai, koi bimari nahi hai, koi dard nahi hai, zero dawai leta hu, mood theek hai, sunai theek deta hai, khana khud kha leta hu, toilet khud jata hu, nahana khud kar leta hu, kapde khud pehan leta hu, bistar se khud uth jata hu, aur bina sahare chal leta hu.">
-                      <i class="fa-solid fa-circle-check text-emerald"></i> 15 of 15 Complete Assessment (One-Click All Validations)
+                      <i class="fa-solid fa-circle-check text-emerald"></i> 16 of 16 Complete Assessment (One-Click All Validations)
                     </button>
                     <button type="button" class="btn-voice-preset-chip" data-phrase="Meri umar 74 saal hai, mujhe sugar aur bp hai, mai khud naha sakta khud kha sakta hu">
                       <i class="fa-solid fa-comment-dots"></i> 74y, Sugar + BP, Indep Eating & Bathing
@@ -570,7 +898,7 @@
                 <div class="voice-checklist-header">
                   <span class="voice-checklist-title">
                     <i class="fa-solid fa-clipboard-check text-teal"></i> Clinical Parameter Audit:
-                    <span class="checklist-count-badge in-progress" id="checklist-count-badge">0 of 15 Ready</span>
+                    <span class="checklist-count-badge in-progress" id="checklist-count-badge">0 of 16 Ready</span>
                   </span>
                   <button type="button" class="btn-ask-next-inquiry" id="btn-ask-next-inquiry" title="Assistant will speak the next missing health question">
                     <i class="fa-solid fa-microphone-lines"></i> <span id="lbl-ask-next">Ask Next Question</span>
@@ -610,6 +938,10 @@
                     <span class="badge-tag-label"><i class="fa-solid fa-bolt"></i> Pain</span>
                     <span class="badge-tag-status">? Needs Info</span>
                   </div>
+                  <div class="voice-check-badge status-missing" data-field="pain_level" id="badge-chk-pain_level">
+                    <span class="badge-tag-label"><i class="fa-solid fa-gauge-high"></i> Pain Severity (16th)</span>
+                    <span class="badge-tag-status">? Needs Info</span>
+                  </div>
                   <div class="voice-check-badge status-missing" data-field="medications" id="badge-chk-medications">
                     <span class="badge-tag-label"><i class="fa-solid fa-pills"></i> Medications</span>
                     <span class="badge-tag-status">? Needs Info</span>
@@ -643,41 +975,50 @@
               <div class="card-body grid-2col">
                 <div class="form-group">
                   <div class="label-row">
-                    <label for="input-age">Age (Years)</label>
+                    <label for="input-age">Age (Years) <span class="required-star text-rose font-bold">* Min 60</span></label>
                     <span class="value-badge" id="val-age">Not provided</span>
                   </div>
-                  <input type="number" id="input-age" min="40" max="120" class="auth-input assessment-number-input" placeholder="Enter value">
-                  <div class="slider-ticks"><span>65</span><span>75</span><span>85</span><span>95+</span></div>
+                  <input type="number" id="input-age" min="60" max="120" class="auth-input assessment-number-input" placeholder="Min 60 yrs">
+                  <div class="field-error-msg hidden" id="err-age">
+                    <i class="fa-solid fa-circle-exclamation"></i> Age cannot be below 60. Minimum age is 60 for seniors.
+                  </div>
+                  <div class="slider-ticks"><span>60</span><span>75</span><span>90</span><span>105+</span></div>
                 </div>
 
                 <div class="form-group">
                   <label class="block-label">Biological Gender</label>
                   <div class="segmented-control">
-                    <input type="radio" name="gender" id="gender-f" value="F">
+                    <input type="radio" name="gender" id="gender-f" value="F" onchange="window.updateWelcomeHeroImage &amp;&amp; window.updateWelcomeHeroImage('F');">
                     <label for="gender-f"><i class="fa-solid fa-venus"></i> Female</label>
-                    <input type="radio" name="gender" id="gender-m" value="M">
+                    <input type="radio" name="gender" id="gender-m" value="M" onchange="window.updateWelcomeHeroImage &amp;&amp; window.updateWelcomeHeroImage('M');">
                     <label for="gender-m"><i class="fa-solid fa-mars"></i> Male</label>
                   </div>
                 </div>
 
                 <div class="form-group">
                   <div class="label-row">
-                    <label for="input-weight">Weight (kg)</label>
+                    <label for="input-weight">Weight (kg) <span class="required-star text-rose font-bold">* Min 35 kg</span></label>
                     <span class="value-badge" id="val-weight">Not provided</span>
                   </div>
-                  <input type="number" id="input-weight" min="35" max="120"
-                    class="auth-input assessment-number-input" placeholder="Enter value">
-                  <div class="slider-ticks"><span>35 kg</span><span>60 kg</span><span>90 kg</span><span>120 kg</span>
+                  <input type="number" id="input-weight" min="35" max="160"
+                    class="auth-input assessment-number-input" placeholder="Min 35 kg">
+                  <div class="field-error-msg hidden" id="err-weight">
+                    <i class="fa-solid fa-circle-exclamation"></i> Weight cannot be below 35 kg (Geriatric clinical minimum).
+                  </div>
+                  <div class="slider-ticks"><span>35 kg</span><span>60 kg</span><span>90 kg</span><span>120+ kg</span>
                   </div>
                 </div>
 
                 <div class="form-group">
                   <div class="label-row">
-                    <label for="input-height">Height (cm)</label>
+                    <label for="input-height">Height (cm) <span class="required-star text-rose font-bold">* Min 120 cm</span></label>
                     <span class="value-badge" id="val-height">Not provided</span>
                   </div>
-                  <input type="number" id="input-height" min="135" max="195" class="auth-input assessment-number-input" placeholder="Enter value">
-                  <div class="slider-ticks"><span>135 cm</span><span>155 cm</span><span>175 cm</span><span>195 cm</span>
+                  <input type="number" id="input-height" min="120" max="215" class="auth-input assessment-number-input" placeholder="Min 120 cm">
+                  <div class="field-error-msg hidden" id="err-height">
+                    <i class="fa-solid fa-circle-exclamation"></i> Height cannot be below 120 cm (Geriatric clinical minimum).
+                  </div>
+                  <div class="slider-ticks"><span>120 cm</span><span>150 cm</span><span>175 cm</span><span>200+ cm</span>
                   </div>
                 </div>
               </div>
@@ -873,33 +1214,39 @@
                 <div class="grid-2col" id="pain-details-wrap">
                   <div class="form-group">
                     <div class="label-row">
-                      <label for="input-pain-level">Pain Severity Level (0-10)</label>
+                      <label for="input-pain-level">Pain Severity Level (1-10) <span class="required-star text-rose font-bold">* 16th Mandatory Input</span></label>
                       <span class="value-badge badge-rose" id="val-pain-level">Not provided</span>
                     </div>
-                    <input type="number" id="input-pain-level" min="0" max="10"
-                      class="auth-input assessment-number-input" placeholder="Enter value">
-                    <div class="slider-ticks"><span>0 (None)</span><span>3 (Mild)</span><span>6 (Mod)</span><span>10
-                        (Severe)</span></div>
+                    <input type="number" id="input-pain-level" min="1" max="10"
+                      class="auth-input assessment-number-input" placeholder="Enter severity 1-10 (Mandatory)">
+                    <div class="field-error-msg hidden" id="err-pain-level">
+                      <i class="fa-solid fa-circle-exclamation"></i> Pain reported: Please enter severity score between 1 and 10.
+                    </div>
+                    <div class="slider-ticks"><span>1 (Mild)</span><span>4 (Moderate)</span><span>7 (Severe)</span><span>10 (Worst)</span></div>
                   </div>
 
                   <div class="form-group">
                     <label class="block-label">Primary Pain Localization</label>
                     <div class="chips-container" id="pain-loc-chips">
-                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-knee" value="Knee"><span>Knee</span></label>
-                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-back"
-                          value="Back"><span>Back</span></label>
-                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-shoulder"
-                          value="Shoulder"><span>Shoulder</span></label>
-                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-leg"
-                          value="Leg"><span>Leg</span></label>
-                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-other"
-                          value="Other"><span>Other</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-head" value="Head"><span><i class="fa-solid fa-brain"></i> Head</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-neck" value="Neck"><span><i class="fa-solid fa-head-side-virus"></i> Neck</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-shoulder" value="Shoulder"><span><i class="fa-solid fa-person"></i> Shoulder</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-chest" value="Chest"><span><i class="fa-solid fa-lungs"></i> Chest</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-back" value="Back"><span><i class="fa-solid fa-child"></i> Back</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-stomach" value="Stomach"><span><i class="fa-solid fa-heart-pulse"></i> Stomach</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-hands" value="Hands"><span><i class="fa-solid fa-hand"></i> Hands / Arms</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-knee" value="Knee"><span><i class="fa-solid fa-bone"></i> Knee</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-leg" value="Leg"><span><i class="fa-solid fa-person-walking"></i> Legs</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-feet" value="Feet"><span><i class="fa-solid fa-shoe-prints"></i> Feet / Ankles</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-joints" value="Joints"><span><i class="fa-solid fa-arrows-to-dot"></i> Joints</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-fullbody" value="Full Body"><span><i class="fa-solid fa-person-burst"></i> Full Body</span></label>
+                      <label class="chip"><input type="radio" name="pain_loc" id="pain-loc-other" value="Other"><span><i class="fa-solid fa-ellipsis"></i> Other</span></label>
                     </div>
                     <div id="pain-other-custom-wrap" class="pain-other-custom-wrap hidden">
                       <label for="input-pain-other" class="custom-pain-label"><i class="fa-solid fa-pen-to-square"></i>
                         Specify Painful Body Part / Area:</label>
                       <input type="text" id="input-pain-other" class="custom-pain-input"
-                        placeholder="e.g. Neck, Hip, Wrist, Lower Back, Foot..." autocomplete="off">
+                        placeholder="e.g. Elbow (कोहनी), Eye, Ear, Throat, Jaw, Tooth, Hip..." autocomplete="off">
                     </div>
                   </div>
                 </div>
@@ -1015,7 +1362,7 @@
               <button type="button" class="btn-primary-action btn-pulse-ready" id="btn-predict">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span id="btn-predict-text">Run Final Assessment & Auto-Save AI Evaluation</span>
-                <span class="btn-validation-pill locked" id="btn-validation-pill">0 of 15</span>
+                <span class="btn-validation-pill locked" id="btn-validation-pill">0 of 16</span>
               </button>
             </div>
           </form>
@@ -1043,29 +1390,96 @@
             </div>
           </div>
 
-          <!-- 1. PREDICTION HERO CARD -->
+          <!-- 1. PREDICTION HERO CARD: RISK PREDICTOR -->
           <div class="result-hero-card glass-panel" id="card-risk-tier">
-            <div class="hero-top-row">
-              <div class="hero-badge-wrap">
-                <span class="badge badge-risk" id="res-risk-badge">Moderate Risk</span>
-                <h2 id="res-risk-category">Moderate Health Risk</h2>
+            <!-- 1A. Risk Predictor Card Header -->
+            <div class="risk-predictor-header">
+              <div class="risk-predictor-title-box">
+                <div class="risk-predictor-icon-circle">
+                  <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <div>
+                  <div class="risk-predictor-badge-pill" id="lbl-risk-predictor-badge">AI CLINICAL ENGINE</div>
+                  <h2 class="risk-predictor-title" id="lbl-risk-predictor-title">Risk Predictor</h2>
+                  <p class="risk-predictor-caption" id="lbl-risk-predictor-caption">Comprehensive Health Risk &amp; Vitals Tier Classification</p>
+                </div>
               </div>
+              <div class="risk-assessed-status-box">
+                <span class="risk-status-label" id="lbl-risk-status-label">Assessed Risk Tier</span>
+                <span class="badge badge-risk badge-mod" id="res-risk-badge">Moderate Risk</span>
+              </div>
+            </div>
+
+            <!-- 1B. Assessment Level Row & Health Index Dial -->
+            <div class="hero-top-row risk-assessed-summary-row">
+              <div class="hero-badge-wrap assessed-tier-detail-box">
+                <div class="assessed-tier-eyebrow">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <span id="lbl-assessed-category-lead">Clinical Assessment Result:</span>
+                </div>
+                <h2 id="res-risk-category" class="assessed-risk-h2">Moderate Health Risk</h2>
+                <p class="hero-desc" id="res-risk-desc">
+                  Functional ADL assistance required with structured clinical monitoring to prevent hospitalizations.
+                </p>
+              </div>
+
+              <!-- Health Index Score Dial (0-25 Green | 26-65 Yellow | 66-100 Red) -->
               <div class="hero-score-ring">
                 <div class="score-dial">
                   <svg viewBox="0 0 100 100" class="dial-svg">
                     <circle class="dial-bg" cx="50" cy="50" r="42"></circle>
-                    <circle class="dial-progress" id="score-dial-progress" cx="50" cy="50" r="42"></circle>
+                    <circle class="dial-progress" id="score-dial-progress" cx="50" cy="50" r="42" style="stroke: #f59e0b;"></circle>
                   </svg>
                   <div class="dial-content">
-                    <span class="dial-num" id="res-health-score">64.8</span>
+                    <span class="dial-num" id="res-health-score" style="color: #f59e0b;">64.8</span>
                     <span class="dial-sub">Health Index</span>
+                  </div>
+                </div>
+                <div class="health-index-zone-tag" id="health-index-zone-tag">
+                  <span class="zone-tag-dot" id="health-index-zone-dot" style="background-color: #f59e0b;"></span>
+                  <span id="health-index-zone-label">Yellow Zone (26% – 65%)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1C. 3-ZONE COLOR RANGE RISK SPECTRUM BAR -->
+            <!-- 0%-25% Green | 26%-65% Yellow | 66%-100% Red -->
+            <div class="risk-spectrum-container">
+              <div class="spectrum-header">
+                <span class="spectrum-title" id="lbl-spectrum-title">
+                  <i class="fa-solid fa-gauge-high"></i> Clinical Risk Spectrum: Color Scale
+                </span>
+                <span class="spectrum-user-pos" id="spectrum-user-pos-tag">
+                  Current Assessment: <strong id="spectrum-user-score-val">64.8%</strong> (<span id="spectrum-user-zone-name" style="color: #f59e0b; font-weight: 700;">Yellow Zone</span>)
+                </span>
+              </div>
+
+              <div class="spectrum-bar-wrapper">
+                <!-- Pointer Pin marking exact position -->
+                <div class="spectrum-pin" id="spectrum-marker-pin" style="left: 64.8%;">
+                  <div class="pin-bubble" id="pin-bubble-text" style="border-color: #f59e0b;">64.8%</div>
+                  <div class="pin-arrow"></div>
+                </div>
+
+                <div class="spectrum-bar-track">
+                  <!-- Segment 1: 0% - 25% Green -->
+                  <div class="spectrum-segment zone-green" id="spectrum-seg-low" style="width: 25%;" title="0% – 25%: Low Risk (Green)">
+                    <span class="seg-range">0% – 25%</span>
+                    <span class="seg-label" id="lbl-seg-low">Low Risk (Green)</span>
+                  </div>
+                  <!-- Segment 2: 26% - 65% Yellow -->
+                  <div class="spectrum-segment zone-yellow active" id="spectrum-seg-mod" style="width: 40%;" title="26% – 65%: Moderate Risk (Yellow)">
+                    <span class="seg-range">26% – 65%</span>
+                    <span class="seg-label" id="lbl-seg-mod">Moderate Risk (Yellow)</span>
+                  </div>
+                  <!-- Segment 3: 66% - 100% Red -->
+                  <div class="spectrum-segment zone-red" id="spectrum-seg-high" style="width: 35%;" title="66% – 100%: High Risk (Red)">
+                    <span class="seg-range">66% – 100%</span>
+                    <span class="seg-label" id="lbl-seg-high">High Risk (Red)</span>
                   </div>
                 </div>
               </div>
             </div>
-            <p class="hero-desc" id="res-risk-desc">
-              Functional ADL assistance required with structured clinical monitoring to prevent hospitalizations.
-            </p>
 
             <!-- Probability Distribution Bars -->
             <div class="prob-distribution">
@@ -1092,6 +1506,37 @@
                   </div>
                   <span class="p-pct" id="prob-pct-high">10%</span>
                 </div>
+              </div>
+            </div>
+
+            <!-- 1D. RISK EXPLANATION CARD (Clinical Meaning Only - Recommendations Removed) -->
+            <div class="risk-explanation-card" id="res-risk-explanation-card">
+              <div class="exp-header-row">
+                <div class="exp-icon-pill" id="exp-icon-pill">
+                  <i class="fa-solid fa-user-doctor"></i>
+                </div>
+                <div class="exp-header-text">
+                  <h3 class="exp-heading" id="exp-heading-text">Risk Classification &amp; What It Means For You</h3>
+                  <p class="exp-subheading" id="exp-subheading-text">Clinical interpretation of your assessed health tier</p>
+                </div>
+              </div>
+
+              <!-- Statement Box: You lie in Moderate Risk (Yellow Zone)... -->
+              <div class="exp-statement-box tier-yellow" id="exp-statement-box">
+                <i class="fa-solid fa-circle-info exp-statement-icon" id="exp-statement-icon"></i>
+                <div class="exp-statement-text" id="exp-you-lie-in-text">
+                  You lie in the <strong>Moderate Health Risk tier (Yellow Zone: 26% – 65%)</strong> based on your clinical assessment.
+                </div>
+              </div>
+
+              <!-- Meaning Breakdown Only -->
+              <div class="exp-single-column">
+                <h4 class="exp-col-header" id="exp-col-meaning-title">
+                  <i class="fa-solid fa-stethoscope"></i> What Does This Risk Mean?
+                </h4>
+                <p class="exp-col-description" id="exp-meaning-body">
+                  A Moderate Risk assessment indicates that you need structured daily assistance with certain Activities of Daily Living (ADLs) such as mobility support, medication management, or routine vitals tracking. While not an immediate acute emergency, ongoing oversight is required to avoid clinical decline.
+                </p>
               </div>
             </div>
           </div>
@@ -2424,7 +2869,7 @@
           <div class="admin-ml-subpanel">
             <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 10px;"><i class="fa-solid fa-microchip text-indigo"></i> Architecture & Validation</h4>
             <div style="font-size: 0.84rem; display: flex; flex-direction: column; gap: 8px;">
-              <div><strong>Core Model:</strong> Multi-Output Gradient Boosting &amp; Random Forest</div>
+              <div><strong>Core Model:</strong> Multinomial Logistic Regression &amp; Ridge Architecture</div>
               <div><strong>Validation Accuracy:</strong> <span class="text-emerald font-bold">94.2%</span> (5-Fold CV)</div>
               <div><strong>Weighted F1-Score:</strong> <span class="text-teal font-bold">0.931</span> | ROC-AUC: <span class="font-bold">0.962</span></div>
               <div><strong>Inference Latency:</strong> <span class="text-indigo font-bold">8.4 ms</span> (Edge REST API)</div>
@@ -2595,7 +3040,7 @@
             <span class="model-type-badge">Classification</span>
             <h3>Health Risk Stratifier</h3>
           </div>
-          <p class="model-algorithm">Random Forest Classifier (150 Estimators)</p>
+          <p class="model-algorithm">Multinomial Logistic Regression Classifier (L-BFGS)</p>
           <div class="metrics-row">
             <div class="metric-item">
               <span class="m-val text-emerald" id="m1-acc">67.5%</span>
@@ -2620,7 +3065,7 @@
             <span class="model-type-badge">Classification</span>
             <h3>Care Requirement Navigator</h3>
           </div>
-          <p class="model-algorithm">Gradient Boosting Classifier (120 Estimators)</p>
+          <p class="model-algorithm">Multinomial Logistic Regression Classifier (L-BFGS)</p>
           <div class="metrics-row">
             <div class="metric-item">
               <span class="m-val text-emerald" id="m2-acc">83.8%</span>
@@ -2645,7 +3090,7 @@
             <span class="model-type-badge">Regression</span>
             <h3>Health Status Regressor</h3>
           </div>
-          <p class="model-algorithm">Random Forest Regressor (150 Estimators)</p>
+          <p class="model-algorithm">Ridge Linear Regressor (L2 Regularized)</p>
           <div class="metrics-row">
             <div class="metric-item">
               <span class="m-val text-emerald" id="m3-r2">0.472</span>

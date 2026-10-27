@@ -42,11 +42,11 @@
   },
   "model_performance": {
     "risk_classifier": {
-      "model_type": "Random Forest Classifier",
-      "accuracy": 0.875,
-      "f1_score": 0.8726713950606356,
-      "cv_accuracy_mean": 0.8625,
-      "cv_accuracy_std": 0.030618621784789725,
+      "model_type": "Multinomial Logistic Regression Classifier",
+      "accuracy": 0.94375,
+      "f1_score": 0.9451389216250107,
+      "cv_accuracy_mean": 0.9574999999999999,
+      "cv_accuracy_std": 0.016488632447841135,
       "classes": [
         "High",
         "Low",
@@ -54,111 +54,111 @@
       ],
       "confusion_matrix": [
         [
-          12,
+          16,
           0,
-          6
+          2
         ],
         [
           0,
-          34,
-          8
+          40,
+          2
         ],
         [
-          3,
-          3,
-          94
+          5,
+          0,
+          95
         ]
       ],
       "classification_report": {
         "High": {
-          "precision": 0.8,
-          "recall": 0.6666666666666666,
-          "f1-score": 0.7272727272727273,
+          "precision": 0.7619047619047619,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.8205128205128205,
           "support": 18.0
         },
         "Low": {
-          "precision": 0.918918918918919,
-          "recall": 0.8095238095238095,
-          "f1-score": 0.8607594936708861,
+          "precision": 1.0,
+          "recall": 0.9523809523809523,
+          "f1-score": 0.975609756097561,
           "support": 42.0
         },
         "Moderate": {
-          "precision": 0.8703703703703703,
-          "recall": 0.94,
-          "f1-score": 0.9038461538461539,
+          "precision": 0.9595959595959596,
+          "recall": 0.95,
+          "f1-score": 0.9547738693467337,
           "support": 100.0
         },
-        "accuracy": 0.875,
+        "accuracy": 0.94375,
         "macro avg": {
-          "precision": 0.8630964297630964,
-          "recall": 0.8053968253968254,
-          "f1-score": 0.8306261249299224,
+          "precision": 0.9071669071669071,
+          "recall": 0.9304232804232804,
+          "f1-score": 0.916965481985705,
           "support": 160.0
         },
         "weighted avg": {
-          "precision": 0.8751976976976976,
-          "recall": 0.875,
-          "f1-score": 0.8726713950606356,
+          "precision": 0.9479617604617605,
+          "recall": 0.94375,
+          "f1-score": 0.9451389216250107,
           "support": 160.0
         }
       },
       "top_features": [
         {
-          "feature": "adl_score",
-          "importance": 0.09702934870804975
-        },
-        {
           "feature": "age",
-          "importance": 0.08552270040196122
+          "importance": 0.10546191257988201
         },
         {
-          "feature": "num_dependent_activities",
-          "importance": 0.0844443630496018
-        },
-        {
-          "feature": "num_comorbidities",
-          "importance": 0.07840076956149819
-        },
-        {
-          "feature": "depression_score",
-          "importance": 0.06335247642309494
-        },
-        {
-          "feature": "pain_level",
-          "importance": 0.06081569793661013
-        },
-        {
-          "feature": "moving",
-          "importance": 0.0531066467199199
-        },
-        {
-          "feature": "BMI",
-          "importance": 0.05048617802747084
-        },
-        {
-          "feature": "height_cm",
-          "importance": 0.04599287888933705
-        },
-        {
-          "feature": "weight_kg",
-          "importance": 0.04452137673397606
-        },
-        {
-          "feature": "heart_disease",
-          "importance": 0.039639299723695856
+          "feature": "hearing_impairment",
+          "importance": 0.07619723918385883
         },
         {
           "feature": "toileting",
-          "importance": 0.03736230152605858
+          "importance": 0.07265580446901211
+        },
+        {
+          "feature": "depression_score",
+          "importance": 0.06745205064910247
+        },
+        {
+          "feature": "pain_level",
+          "importance": 0.06443503805404897
+        },
+        {
+          "feature": "adl_score",
+          "importance": 0.057169024960931916
+        },
+        {
+          "feature": "num_dependent_activities",
+          "importance": 0.0571685068016019
+        },
+        {
+          "feature": "num_comorbidities",
+          "importance": 0.048948824042176806
+        },
+        {
+          "feature": "heart_disease",
+          "importance": 0.046325039148244436
+        },
+        {
+          "feature": "moving",
+          "importance": 0.04497051390644006
+        },
+        {
+          "feature": "hypertension",
+          "importance": 0.04451270958660983
+        },
+        {
+          "feature": "medication_count",
+          "importance": 0.039684724789798766
         }
       ]
     },
     "care_classifier": {
-      "model_type": "Gradient Boosting Classifier",
-      "accuracy": 0.925,
-      "f1_score": 0.9251931704885343,
-      "cv_accuracy_mean": 0.92125,
-      "cv_accuracy_std": 0.016583123951776985,
+      "model_type": "Multinomial Logistic Regression Classifier",
+      "accuracy": 0.94375,
+      "f1_score": 0.9438995215311005,
+      "cv_accuracy_mean": 0.9637499999999999,
+      "cv_accuracy_std": 0.009999999999999964,
       "classes": [
         "Assistance with daily activities and regular monitoring",
         "Basic preventive care and routine monitoring",
@@ -166,9 +166,9 @@
       ],
       "confusion_matrix": [
         [
-          99,
-          5,
-          1
+          100,
+          2,
+          3
         ],
         [
           2,
@@ -176,100 +176,100 @@
           0
         ],
         [
-          4,
+          2,
           0,
-          23
+          25
         ]
       ],
       "classification_report": {
         "Assistance with daily activities and regular monitoring": {
-          "precision": 0.9428571428571428,
-          "recall": 0.9428571428571428,
-          "f1-score": 0.9428571428571428,
+          "precision": 0.9615384615384616,
+          "recall": 0.9523809523809523,
+          "f1-score": 0.9569377990430622,
           "support": 105.0
         },
         "Basic preventive care and routine monitoring": {
-          "precision": 0.8387096774193549,
+          "precision": 0.9285714285714286,
           "recall": 0.9285714285714286,
-          "f1-score": 0.8813559322033898,
+          "f1-score": 0.9285714285714286,
           "support": 28.0
         },
         "High-level assistance and frequent monitoring": {
-          "precision": 0.9583333333333334,
-          "recall": 0.8518518518518519,
-          "f1-score": 0.9019607843137255,
+          "precision": 0.8928571428571429,
+          "recall": 0.9259259259259259,
+          "f1-score": 0.9090909090909091,
           "support": 27.0
         },
-        "accuracy": 0.925,
+        "accuracy": 0.94375,
         "macro avg": {
-          "precision": 0.9133000512032771,
-          "recall": 0.9077601410934744,
-          "f1-score": 0.9087246197914194,
+          "precision": 0.9276556776556776,
+          "recall": 0.935626102292769,
+          "f1-score": 0.9315333789018,
           "support": 160.0
         },
         "weighted avg": {
-          "precision": 0.9272429435483872,
-          "recall": 0.925,
-          "f1-score": 0.9251931704885343,
+          "precision": 0.9441792582417582,
+          "recall": 0.94375,
+          "f1-score": 0.9438995215311005,
           "support": 160.0
         }
       },
       "top_features": [
         {
-          "feature": "adl_score",
-          "importance": 0.2512577169740166
-        },
-        {
-          "feature": "num_dependent_activities",
-          "importance": 0.14758145017796304
+          "feature": "moving",
+          "importance": 0.12365700917333469
         },
         {
           "feature": "dressing",
-          "importance": 0.13388297498778895
-        },
-        {
-          "feature": "moving",
-          "importance": 0.11929069461374528
-        },
-        {
-          "feature": "num_comorbidities",
-          "importance": 0.08413045119179424
+          "importance": 0.0968549301708488
         },
         {
           "feature": "age",
-          "importance": 0.05976416913879628
-        },
-        {
-          "feature": "depression_score",
-          "importance": 0.051553222043777075
+          "importance": 0.09387487926719415
         },
         {
           "feature": "hearing_impairment",
-          "importance": 0.02713707966324167
+          "importance": 0.07102422957934577
         },
         {
-          "feature": "heart_disease",
-          "importance": 0.02573587998002798
+          "feature": "adl_score",
+          "importance": 0.06686172963924042
         },
         {
-          "feature": "stroke",
-          "importance": 0.02160843859180464
+          "feature": "num_dependent_activities",
+          "importance": 0.06685918295326684
+        },
+        {
+          "feature": "depression_score",
+          "importance": 0.05814026637901918
+        },
+        {
+          "feature": "toileting",
+          "importance": 0.04876709361591156
+        },
+        {
+          "feature": "arthritis",
+          "importance": 0.042857169093494726
         },
         {
           "feature": "pain_level",
-          "importance": 0.021188548781365134
+          "importance": 0.04259382707950476
         },
         {
-          "feature": "BMI",
-          "importance": 0.014221596096407295
+          "feature": "heart_disease",
+          "importance": 0.04103686925777871
+        },
+        {
+          "feature": "stroke",
+          "importance": 0.04051263943037455
         }
       ]
     },
     "score_regressor": {
-      "model_type": "Random Forest Regressor",
-      "r2_score": 0.9161349213685314,
-      "mae": 2.425270612423726,
-      "rmse": 3.1291147340251606
+      "model_type": "Ridge Linear Regressor (L2 Regularized)",
+      "r2_score": 0.9958270690186004,
+      "mae": 0.5619643920549457,
+      "rmse": 0.6979937102738865
     }
   }
 }

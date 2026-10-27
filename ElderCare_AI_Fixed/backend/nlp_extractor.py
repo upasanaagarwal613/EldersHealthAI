@@ -33,7 +33,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         if m:
             try:
                 v = int(m.group(1))
-                if 40 <= v <= 120:
+                if 60 <= v <= 120:
                     extracted['age'] = v
                     break
             except (ValueError, TypeError):
@@ -41,7 +41,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
 
     if 'age' not in extracted:
         HINDI_NUMBER_WORDS = {
-            'चालीस': 40, 'पैंतालीस': 45, 'पचास': 50, 'पचपन': 55, 'साठ': 60, 'पैंसठ': 65,
+            'साठ': 60, 'पैंसठ': 65,
             'सत्तर': 70, 'बहत्तर': 72, 'चौहत्तर': 74, 'पचहत्तर': 75, 'अस्सी': 80, 'पचासी': 85,
             'नब्बे': 90, 'पंचानवे': 95, 'सौ': 100,
             'saath': 60, 'painsath': 65, 'sattar': 70, 'bahattar': 72, 'chauhattar': 74,
@@ -49,7 +49,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         }
         for word, num in HINDI_NUMBER_WORDS.items():
             if re.search(rf'(?:umar|उम्र|आयु|age)?\s*{word}\s*(?:saal|साल|varsh|वर्ष|years?)?', low):
-                if any(cue in low for cue in ['umar', 'उम्र', 'आयु', 'age', 'saal', 'साल', 'वर्ष', 'varsh', 'years']) or num >= 50:
+                if any(cue in low for cue in ['umar', 'उम्र', 'आयु', 'age', 'saal', 'साल', 'वर्ष', 'varsh', 'years']) or num >= 60:
                     extracted['age'] = num
                     break
 
@@ -59,14 +59,14 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     elif any(w in low for w in ["purush", "पुरुष", "aadmi", "आदमी", "male", "dada", "दादा", "nana", "नाना", "ladka", "लड़का", "pitaji", "पिताजी", "uncle", "gentleman"]) or re.search(r'\b(?:he|him|his|man|male)\b', low):
         extracted['gender'] = 'M'
 
-    # 3. Weight & Height (Devanagari + Roman)
+    # 3. Weight & Height (Devanagari + Roman with standard lower limits: Weight >= 35kg, Height >= 120cm)
     wt_match = re.search(r'(\d{2,3}(?:\.\d+)?)\s*(?:kg|kilo|kilogram|weight|किलो|किग्रा|किलोग्राम|वजन)', low)
     if not wt_match:
         wt_match = re.search(r'(?:wazan|weight|वजन)\s*(?:is|hai|h|=|:)?\s*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kilo|kilogram|किलो)?', low)
     if wt_match:
         try:
             w_val = float(wt_match.group(1))
-            if 30 <= w_val <= 180:
+            if 35 <= w_val <= 180:
                 extracted['weight_kg'] = round(w_val, 1)
         except ValueError:
             pass
@@ -77,7 +77,7 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     if ht_match:
         try:
             h_val = float(ht_match.group(1))
-            if 100 <= h_val <= 220:
+            if 120 <= h_val <= 220:
                 extracted['height_cm'] = round(h_val, 1)
         except ValueError:
             pass
@@ -361,24 +361,112 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         extracted['pain_location'] = 'None'
 
     if pain_detected:
-        # Location
-        if any(w in low for w in ["ghutna", "ghutne", "ghutno", "ghutnon", "knee", "knees", "घुटने", "घुटना", "घुटनों"]):
-            extracted['pain_location'] = 'Knee'
-        elif any(w in low for w in ["kamar", "peeth", "back", "reed", "lumbar", "कमर", "पीठ"]):
-            extracted['pain_location'] = 'Back'
-        elif any(w in low for w in ["kandha", "kandhe", "shoulder", "कंधा", "कंधे"]):
-            extracted['pain_location'] = 'Shoulder'
-        elif any(w in low for w in ["taang", "tange", "tango", "tangon", "pair", "pairo", "pairon", "leg", "legs", "calf", "ankle", "foot", "feet", "पैर", "पैरों", "टांग", "टांगों"]):
-            extracted['pain_location'] = 'Leg'
-        elif any(w in low for w in ["gardan", "neck", "head", "sir", "joint", "wrist", "hip", "गर्दन", "सिर"]):
-            extracted['pain_location'] = 'Other'
-        else:
-            extracted['pain_location'] = 'Other'
+        # Helper for word-boundary safe matching (prevents false matches like 'bahu' in 'bahut')
+        def has_pain_kw(keywords):
+            for kw in keywords:
+                if len(kw) <= 5:
+                    if re.search(rf'\b{re.escape(kw)}\b', low):
+                        return True
+                else:
+                    if kw in low:
+                        return True
+            return False
 
-        # Pain Level: "level 6", "dard 7", "4 out of 10", "scale 5"
-        pl_match = re.search(r'(?:level|scale|rate|rating|severity|darja|लेवल)\s*[:=]?\s*(\d{1,2}(?:\.\d+)?)', low)
+        # 1. Standard Locations (matching primary standard chips: Knee, Back, Shoulder, Leg)
+        if has_pain_kw(["ghutna", "ghutne", "ghutno", "ghutnon", "knee", "knees", "घुटने", "घुटना", "घुटनों"]):
+            extracted['pain_location'] = 'Knee'
+        elif has_pain_kw(["kamar", "peeth", "back", "reed", "lumbar", "spine", "कमर", "पीठ", "रीढ़"]):
+            extracted['pain_location'] = 'Back'
+        elif has_pain_kw(["kandha", "kandhe", "shoulder", "shoulders", "कंधा", "कंधे"]):
+            extracted['pain_location'] = 'Shoulder'
+        elif has_pain_kw(["taang", "tange", "tango", "tangon", "leg", "legs", "thigh", "calf", "टांग", "टांगों"]):
+            extracted['pain_location'] = 'Leg'
+        else:
+            # 2. Expanded / Unlisted Pain Locations: Set pain_location and pain_location_other for auto-selection
+            unlisted_pain_mapping = [
+                (["full body", "poore sharir", "pure sharir", "poora badan", "pura badan", "body ache", "badan dard", "all over", "poore badan", "badan me dard", "हर अंग में दर्द"], "Full Body"),
+                (["gardan", "neck", "cervical", "गर्दन"], "Neck"),
+                (["sir me", "sir mein", "sir mai", "sar me", "sar mein", "sar mai", "sir dard", "sar dard", "headache", "head pain", "head me", "head mein", "migraine", "matha", "सिर", "सिरदर्द"], "Head"),
+                (["chest", "seena", "seene", "chhati", "chest pain", "छाती", "सीना", "सीने"], "Chest"),
+                (["pet", "stomach", "abdomen", "belly", "tummy", "pet dard", "pet me", "पेट", "उदर"], "Stomach"),
+                (["haath", "hath", "hand", "hands", "arm", "arms", "bahu", "bazu", "हाथ", "बांह"], "Hands"),
+                (["foot", "feet", "pair", "pairo", "pairon", "foot pain", "feet pain", "panja", "panje", "पैर", "पैरों", "पंजा", "पंजों"], "Feet"),
+                (["joint", "joints", "jodon", "jodo", "gathiya", "sandhi", "जोड़", "जोड़ों"], "Joints"),
+                (["kohni", "elbow", "elbows", "कोहनी"], "Elbow"),
+                (["hip", "hips", "kulha", "kulhe", "कूल्हा", "कूल्हे"], "Hip"),
+                (["wrist", "kalai", "कलाई"], "Wrist"),
+                (["gala", "gale", "throat", "गला", "गले"], "Throat"),
+                (["ungli", "ungliyan", "finger", "fingers", "angutha", "thumb", "उंगली", "उंगलियां"], "Finger"),
+                (["heel", "edi", "aedi", "addi", "एड़ी"], "Heel"),
+                (["ankle", "takhna", "takhne", "टखना", "टखने"], "Ankle"),
+                (["kaan", "ear", "ears", "कान"], "Ear"),
+                (["aankh", "eye", "eyes", "aankhon", "आंख", "आँख", "आँखों"], "Eye"),
+                (["daant", "tooth", "teeth", "toothache", "दांत"], "Tooth"),
+                (["jabda", "jaw", "जबड़ा"], "Jaw"),
+                (["pasli", "ribs", "rib", "rib cage", "पसली", "पसलियों"], "Ribs"),
+                (["collarbone", "clavicle", "hansli", "हंसली"], "Collarbone"),
+                (["shin", "pindli", "पिंडली"], "Shin"),
+                (["pelvis", "pelvic"], "Pelvis"),
+                (["groin"], "Groin"),
+                (["forearm"], "Forearm"),
+                (["scapula", "shoulder blade"], "Shoulder Blade"),
+                (["naak", "nose", "नाक"], "Nose"),
+                (["forehead", "माथा"], "Forehead"),
+                (["cheek", "gaal", "गाल"], "Cheek"),
+                (["chin", "thodi", "ठोड़ी"], "Chin"),
+                (["lip", "honth", "होंठ"], "Lip"),
+                (["tongue", "jeebh", "जीभ"], "Tongue"),
+                (["muscle", "muscles", "manspeshi", "मांसपेशी"], "Muscles")
+            ]
+            detected_other_loc = None
+            for keywords, label in unlisted_pain_mapping:
+                matched = False
+                for kw in keywords:
+                    if len(kw) <= 5:
+                        if re.search(rf'\b{re.escape(kw)}\b', low):
+                            matched = True
+                            break
+                    else:
+                        if kw in low:
+                            matched = True
+                            break
+                if matched:
+                    detected_other_loc = label or kw.title()
+                    break
+
+            if not detected_other_loc:
+                # Robust dynamic regex patterns for arbitrary unlisted painful areas
+                dynamic_patterns = [
+                    r'(?:mere|meri|mera|mujhe|my)?\s*([a-z\u0900-\u097F]{3,25})\s+(?:me|mai|mein|par|pe|ke andar)\s+(?:(?:bohot|bahut|tez|halka|thoda|kafi|zyada|bura|severe|mild|extreme|sa|ekdam|achanak|lagatar|bhi)\s+)*(?:dard|pain|takleef|peeda|dukh|dukhna)',
+                    r'(?:(?:severe|mild|acute|chronic|sharp|throbbing|dull|slight|constant)\s+)?(?:pain|ache|takleef|dard|peeda)\s+(?:in|at|around|inside|near)\s+(?:the\s+|my\s+)?(?:left\s+|right\s+|lower\s+|upper\s+)?([a-z\u0900-\u097F]{3,25})',
+                    r'\b([a-z\u0900-\u097F]{3,25})\s+(?:pain|ache)\b',
+                    r'(?:dard|takleef|pain)\s+(?:hai|h)?\s*(?:mere|meri|mera|my)?\s*([a-z\u0900-\u097F]{3,25})\s+(?:me|mai|mein)'
+                ]
+                stopwords_pain = {
+                    "bohot", "bahut", "tez", "halka", "thoda", "roz", "kabhi", "hamesha", "aaj", "kal", "severe", "mild", "acute", "chronic",
+                    "mujhe", "mera", "meri", "mere", "have", "level", "scale", "umar", "saal", "bed", "khana", "naha", "chal", "uth",
+                    "dawa", "goli", "kuch", "kahi", "kisi", "koi", "bilkul", "theek", "zyada", "badha", "rehta", "hota", "hoti", "hote",
+                    "around", "inside", "constant", "throbbing", "sharp", "dull", "slight", "upper", "lower", "right", "left", "aur"
+                }
+                for dp in dynamic_patterns:
+                    dm = re.search(dp, low)
+                    if dm:
+                        cand = dm.group(1).strip()
+                        if cand and cand.lower() not in stopwords_pain and len(cand) >= 3:
+                            detected_other_loc = cand.title()
+                            break
+
+            if detected_other_loc:
+                extracted['pain_location'] = detected_other_loc
+                extracted['pain_location_other'] = detected_other_loc
+            else:
+                extracted['pain_location'] = 'Other'
+                extracted['pain_location_other'] = ''
+
+        # Pain Severity Level (Mandatory when pain is present): "level 6", "dard 7", "4 out of 10", "scale 5", "severity 8", "number 6", "score 7"
+        pl_match = re.search(r'(?:level|scale|rate|rating|severity|darja|score|number|no|लेवल|तीव्रता|नंबर)\s*[:=]?\s*(\d{1,2}(?:\.\d+)?)', low)
         if not pl_match:
-            pl_match = re.search(r'(\d{1,2}(?:\.\d+)?)\s*(?:/10|out of 10|\s*level|\s*darja)', low)
+            pl_match = re.search(r'(\d{1,2}(?:\.\d+)?)\s*(?:/10|out of 10|\s*level|\s*darja|\s*severity|\s*score|\s*number)', low)
         if not pl_match:
             pl_match = re.search(r'(?:dard|pain|दर्द)\s+(?:hai\s+|है\s+)?(?:around\s+|lagbhag\s+)?(\d{1,2}(?:\.\d+)?)', low)
         if pl_match:
@@ -390,10 +478,13 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
                 pass
 
         if 'pain_level' not in extracted:
-            if any(w in low for w in ["bohot zyada", "bura haal", "severe", "extreme", "unbearable", "tez dard", "बहुत दर्द", "तेज दर्द", "असहनीय दर्द"]):
-                extracted['pain_level'] = 7.5
+            # Map spoken verbal intensity to standard numeric VAS scores
+            if any(w in low for w in ["bohot zyada", "bura haal", "severe", "extreme", "unbearable", "tez dard", "बहुत दर्द", "तेज दर्द", "असहनीय दर्द", "bahut tez", "bahut zyada"]):
+                extracted['pain_level'] = 8.0
             elif any(w in low for w in ["thoda", "halka", "mild", "slight", "थोड़ा", "हल्का"]):
-                extracted['pain_level'] = 2.5
+                extracted['pain_level'] = 3.0
+            elif any(w in low for w in ["madhyam", "moderate", "theek theek", "medium", "मध्यम"]):
+                extracted['pain_level'] = 5.0
             else:
                 extracted['pain_level'] = 5.0
 
@@ -647,10 +738,10 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     checklist = {
         "age": {
             "title": "Age (Umar)",
-            "status": "provided" if ("age" in extracted or is_ps_valid("age")) else "missing",
+            "status": "provided" if (("age" in extracted and extracted["age"] >= 60) or (is_ps_valid("age") and int(ps.get("age", 0)) >= 60)) else "missing",
             "value": extracted.get("age", ps.get("age")),
-            "question_hi": "Aapki umar kitne saal hai?",
-            "question_en": "What is your age in years?"
+            "question_hi": "Aapki umar kitne saal hai (ElderCare ke liye 60 saal ya usse adhik)?",
+            "question_en": "What is your age in years (must be 60 or above for senior care)?"
         },
         "gender": {
             "title": "Gender (Ling)",
@@ -661,17 +752,17 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         },
         "weight": {
             "title": "Weight (kg)",
-            "status": "provided" if ("weight_kg" in extracted or is_ps_valid("weight_kg")) else "missing",
+            "status": "provided" if (("weight_kg" in extracted and extracted["weight_kg"] >= 35) or (is_ps_valid("weight_kg") and float(ps.get("weight_kg", 0)) >= 35)) else "missing",
             "value": extracted.get("weight_kg", ps.get("weight_kg")),
-            "question_hi": "Aapka wazan kilogram mein kitna hai?",
-            "question_en": "What is your weight in kilograms?"
+            "question_hi": "Aapka wazan kilogram mein kitna hai (kam se kam 35 kg)?",
+            "question_en": "What is your weight in kilograms (standard minimum 35 kg)?"
         },
         "height": {
             "title": "Height (cm)",
-            "status": "provided" if ("height_cm" in extracted or is_ps_valid("height_cm")) else "missing",
+            "status": "provided" if (("height_cm" in extracted and extracted["height_cm"] >= 120) or (is_ps_valid("height_cm") and float(ps.get("height_cm", 0)) >= 120)) else "missing",
             "value": extracted.get("height_cm", ps.get("height_cm")),
-            "question_hi": "Aapki lambai centimeter mein kitni hai?",
-            "question_en": "What is your height in centimetres?"
+            "question_hi": "Aapki lambai centimeter mein kitni hai (kam se kam 120 cm)?",
+            "question_en": "What is your height in centimetres (standard minimum 120 cm)?"
         },
         "mood": {
             "title": "Mood Score (Udaasi / Depression)",
@@ -738,10 +829,10 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         },
         "pain": {
             "title": "Pain Status (Dard)",
-            "status": "provided" if (("pain_present" in extracted and (extracted["pain_present"] == 0 or ("pain_location" in extracted and "pain_level" in extracted))) or (is_ps_valid("pain_present") and (int(ps.get("pain_present", 0)) == 0 or (is_ps_valid("pain_location") and is_ps_valid("pain_level"))))) else "missing",
-            "value": f"{extracted.get('pain_location', ps.get('pain_location', ''))} (Level {extracted.get('pain_level', ps.get('pain_level', ''))})" if (extracted.get("pain_present") == 1 or ps.get("pain_present") == 1) else ("None" if (extracted.get("pain_present") == 0 or ps.get("pain_present") == 0) else None),
-            "question_hi": "Kya shareer me kisi hisse me dard hai jaise ghutne ya kamar me? Aur dard ka level 1 se 10 me kitna hai?",
-            "question_en": "Do you have pain anywhere in your body (e.g. knee, back) and what is the severity level from 1 to 10?"
+            "status": "provided" if (("pain_present" in extracted and (extracted["pain_present"] == 0 or ("pain_location" in extracted and "pain_level" in extracted and float(extracted.get("pain_level", 0)) >= 1))) or (is_ps_valid("pain_present") and (int(ps.get("pain_present", 0)) == 0 or (is_ps_valid("pain_location") and is_ps_valid("pain_level") and float(ps.get("pain_level", 0)) >= 1)))) else "missing",
+            "value": f"{extracted.get('pain_location_other') or extracted.get('pain_location', ps.get('pain_location', ''))} (Severity {extracted.get('pain_level', ps.get('pain_level', ''))}/10)" if (extracted.get("pain_present") == 1 or ps.get("pain_present") == 1) else ("None" if (extracted.get("pain_present") == 0 or ps.get("pain_present") == 0) else None),
+            "question_hi": "Kya shareer me dard hai? Agar dard hai toh kis jagah hai aur 1 se 10 scale par dard kitna severe hai (severity number batayein)?",
+            "question_en": "Do you have body pain? If so, where is the pain and what is the mandatory severity number from 1 to 10?"
         },
         "medications": {
             "title": "Daily Medications (Dawaiyan)",
