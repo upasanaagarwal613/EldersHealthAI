@@ -637,6 +637,85 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================================================
   window.__elderSpeechBag = window.__elderSpeechBag || [];
   let activeSpeechAudio = null;
+  let activeSpeechSource = null;
+
+  function isVoicePlaying() {
+    const isAudioTagPlaying = !!(activeSpeechAudio && !activeSpeechAudio.paused);
+    const isSynthSpeaking = !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
+    return isAudioTagPlaying || isSynthSpeaking;
+  }
+
+  function resetAllVoiceButtonsUI() {
+    activeSpeechSource = null;
+
+    // 1. Reset Welcome guide audio button
+    const welcomeBtn = document.getElementById("btn-welcome-listen-audio");
+    if (welcomeBtn) {
+      welcomeBtn.classList.remove("playing-guide");
+      const isHi = (currentAppLanguage === "hi-IN" || currentAppLanguage === "hi");
+      const data = (typeof INTRO_I18N !== "undefined" && INTRO_I18N) ? INTRO_I18N[isHi ? "hi-IN" : "en-US"] : null;
+      const btnText = data ? data.listenBtnText : (isHi ? "सुनें" : "Listen");
+      welcomeBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span id="btn-welcome-listen-text">' + btnText + '</span>';
+    }
+
+    // 2. Reset Explain Form buttons
+    const btnExplainHi = document.getElementById("btn-explain-form-hi");
+    if (btnExplainHi) {
+      btnExplainHi.classList.remove("playing-explanation");
+      btnExplainHi.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>🇮🇳 फॉर्म समझें (हिन्दी)</span>';
+    }
+    const btnExplainEn = document.getElementById("btn-explain-form-en");
+    if (btnExplainEn) {
+      btnExplainEn.classList.remove("playing-explanation");
+      btnExplainEn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>🇬🇧 Explain Form (English)</span>';
+    }
+
+    // 3. Reset Stop Voice buttons
+    const btnStopInline = document.getElementById("btn-voice-stop-inline");
+    if (btnStopInline) btnStopInline.classList.remove("is-active");
+    const btnStopAll = document.getElementById("btn-voice-stop-all");
+    if (btnStopAll) btnStopAll.classList.remove("is-active");
+
+    // 4. Hide Header Stop Pill
+    const headerPill = document.getElementById("header-voice-stop-pill");
+    if (headerPill) headerPill.classList.add("hidden");
+  }
+
+  function updateVoicePlayingUI(source) {
+    activeSpeechSource = source;
+
+    // Show Header Stop Pill
+    const headerPill = document.getElementById("header-voice-stop-pill");
+    if (headerPill) headerPill.classList.remove("hidden");
+
+    // Highlight Stop Voice buttons
+    const btnStopInline = document.getElementById("btn-voice-stop-inline");
+    if (btnStopInline) btnStopInline.classList.add("is-active");
+    const btnStopAll = document.getElementById("btn-voice-stop-all");
+    if (btnStopAll) btnStopAll.classList.add("is-active");
+
+    if (source === "explain-hi") {
+      const btn = document.getElementById("btn-explain-form-hi");
+      if (btn) {
+        btn.classList.add("playing-explanation");
+        btn.innerHTML = '<i class="fa-solid fa-volume-high fa-beat"></i> <span>बज रहा है... (रोकें)</span>';
+      }
+    } else if (source === "explain-en") {
+      const btn = document.getElementById("btn-explain-form-en");
+      if (btn) {
+        btn.classList.add("playing-explanation");
+        btn.innerHTML = '<i class="fa-solid fa-volume-high fa-beat"></i> <span>Playing... (Click to stop)</span>';
+      }
+    } else if (source === "welcome") {
+      const btn = document.getElementById("btn-welcome-listen-audio");
+      if (btn) {
+        btn.classList.add("playing-guide");
+        const isHi = (currentAppLanguage === "hi-IN" || currentAppLanguage === "hi");
+        btn.innerHTML = '<i class="fa-solid fa-volume-high fa-beat text-emerald"></i> <span id="btn-welcome-listen-text">' + 
+          (isHi ? "ऑडियो बज रहा है... (रोकने के लिए क्लिक करें)" : "Playing Audio... (Click to stop)") + '</span>';
+      }
+    }
+  }
 
   function stopAllSpeechAudio() {
     if (activeSpeechAudio) {
@@ -651,6 +730,51 @@ document.addEventListener("DOMContentLoaded", () => {
         window.speechSynthesis.cancel();
       } catch (e) {}
     }
+    resetAllVoiceButtonsUI();
+  }
+
+  function stopAllSpeechAudioWithNotice(showUserToast = true) {
+    const wasPlaying = isVoicePlaying();
+    stopAllSpeechAudio();
+    if (showUserToast) {
+      const isHi = (currentAppLanguage === "hi-IN" || currentAppLanguage === "hi");
+      showToast(isHi ? "ऑडियो आवाज़ बंद कर दी गई है।" : "Voice audio stopped.", "info");
+    }
+  }
+
+  const FORM_EXPLANATION_SCRIPTS = {
+    "hi": "नमस्ते! ElderCare AI में आपका स्वागत है। यह क्लिनिकल असेसमेंट फॉर्म बुजुर्गों के स्वास्थ्य जोखिम और दैनिक ज़रूरतों को समझने के लिए बनाया गया है।\nइस फॉर्म को आप माइक से बोलकर या टाइप करके आसानी से भर सकते हैं।\nसबसे पहले बुनियादी जानकारी है: उम्र, लिंग, वज़न और लंबाई। ध्यान रखें कि उम्र 60 वर्ष या अधिक होनी चाहिए।\nइसके बाद 6 दैनिक गतिविधियाँ हैं: खाना खाना, नहाना, कपड़े पहनना, शौचालय जाना, उठना-बैठना, और बिना सहारे चलना। प्रत्येक के लिए बताएं कि आप इसे खुद कर पाते हैं या सहायता चाहिए।\nअगला भाग बीमारियों का है: जैसे शुगर, हाई बीपी, दिल की बीमारी, गठिया, या दमा। यदि कोई बीमारी नहीं है तो No Chronic Disease चुनें।\nइसके बाद दर्द की जानकारी है: दर्द कहाँ है और 1 से 10 के पैमाने पर दर्द की तीव्रता क्या है।\nसाथ ही, अपनी रोज़ाना की दवाओं की संख्या, मूड और सुनने की क्षमता बताएं।\nफॉर्म भरने के बाद Run Final Assessment पर क्लिक करें। हमारा AI तुरंत आपके स्वास्थ्य का जोखिम स्तर, 7 दिनों का केयर प्लान, पोषण चार्ट और डॉक्टर परामर्श तैयार कर देगा।\nआप इस आवाज़ को किसी भी समय Stop Voice बटन दबाकर बंद कर सकते हैं।",
+    "en": "Welcome to ElderCare AI! This clinical assessment form is designed to evaluate senior health risk and daily care needs.\nYou can fill this form easily by speaking into the microphone or by typing.\nFirst is basic demographics: age, gender, weight, and height. Please note that age must be 60 or above for senior care.\nSecond is the Katz Daily Activities: eating, bathing, dressing, toileting, transferring from bed or chair, and walking. Indicate whether you are independent or need assistance.\nThird is Chronic Conditions: check if you have diabetes, hypertension, heart disease, arthritis, asthma, or other conditions. If none, simply select No Chronic Disease.\nFourth is Pain Assessment: indicate if you have pain, its location, and the severity level from 1 to 10.\nFinally, provide your daily prescription medicine count, mood score, and hearing ability.\nOnce completed, click Run Final Assessment. Our AI will instantly calculate your health risk level and generate a personalized 7-day care plan, nutrition guide, safe exercises, and physician advice.\nYou can stop this audio anytime by clicking the Stop Voice button."
+  };
+
+  function playFormExplanationAudio(requestedLang) {
+    const isHi = (requestedLang === "hi-IN" || requestedLang === "hi" || requestedLang === "hindi");
+    const langKey = isHi ? "hi" : "en";
+    const voiceSource = isHi ? "explain-hi" : "explain-en";
+
+    // Toggle stop if already playing this explanation
+    if (isVoicePlaying() && activeSpeechSource === voiceSource) {
+      stopAllSpeechAudioWithNotice(true);
+      return;
+    }
+
+    // Stop whatever else might be playing
+    stopAllSpeechAudio();
+    const scriptText = FORM_EXPLANATION_SCRIPTS[langKey];
+    updateVoicePlayingUI(voiceSource);
+
+    playElderSpeech(scriptText, isHi ? "hi-IN" : "en", {
+      toneType: "assistant",
+      playChime: true,
+      onend: () => {
+        resetAllVoiceButtonsUI();
+      },
+      onerror: () => {
+        resetAllVoiceButtonsUI();
+      }
+    });
+
+    showToast(isHi ? "फॉर्म ऑडियो गाइड शुरू हुआ... (रोकने के लिए Stop Voice दबाएं)" : "Playing form audio explanation... (Click Stop Voice anytime)", "info");
   }
 
   function playAudioTone(type = "assistant") {
@@ -755,6 +879,7 @@ document.addEventListener("DOMContentLoaded", () => {
       utt.onend = (e) => {
         const idx = window.__elderSpeechBag.indexOf(utt);
         if (idx > -1) window.__elderSpeechBag.splice(idx, 1);
+        resetAllVoiceButtonsUI();
         if (options.onend) options.onend(e);
       };
 
@@ -762,6 +887,7 @@ document.addEventListener("DOMContentLoaded", () => {
         console.warn("SpeechSynthesis utterance error:", e);
         const idx = window.__elderSpeechBag.indexOf(utt);
         if (idx > -1) window.__elderSpeechBag.splice(idx, 1);
+        resetAllVoiceButtonsUI();
         if (options.onerror) options.onerror(e);
       };
 
@@ -809,11 +935,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     audio.onended = (e) => {
       activeSpeechAudio = null;
+      resetAllVoiceButtonsUI();
       if (options.onend) options.onend(e);
     };
 
     audio.onerror = (e) => {
       activeSpeechAudio = null;
+      resetAllVoiceButtonsUI();
       triggerWebSpeechFallback();
     };
 
@@ -1139,28 +1267,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const listenBtn = document.getElementById("btn-welcome-listen-audio");
 
     // Toggle stop if already playing
-    if (activeSpeechAudio) {
-      stopAllSpeechAudio();
-      if (listenBtn) {
-        listenBtn.classList.remove("playing-guide");
-        listenBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span id="btn-welcome-listen-text">' + data.listenBtnText + '</span>';
-      }
-      showToast(isHi ? "परिचय ऑडियो रोक दिया गया है" : "Audio guide stopped", "info");
+    if (isVoicePlaying() && activeSpeechSource === "welcome") {
+      stopAllSpeechAudioWithNotice(true);
       return;
     }
 
-    if (listenBtn) {
-      listenBtn.classList.add("playing-guide");
-      listenBtn.innerHTML = '<i class="fa-solid fa-volume-high fa-beat text-emerald"></i> <span id="btn-welcome-listen-text">' + 
-        (isHi ? "ऑडियो बज रहा है... (रोकने के लिए क्लिक करें)" : "Playing Audio... (Click to stop)") + '</span>';
-    }
+    // Stop whatever else was playing
+    stopAllSpeechAudio();
+    updateVoicePlayingUI("welcome");
 
     const onAudioFinish = () => {
-      const btn = document.getElementById("btn-welcome-listen-audio");
-      if (btn) {
-        btn.classList.remove("playing-guide");
-        btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span id="btn-welcome-listen-text">' + data.listenBtnText + '</span>';
-      }
+      resetAllVoiceButtonsUI();
     };
 
     playElderSpeech(welcomeSpeech, isHi ? "hi-IN" : "en", {
@@ -1179,6 +1296,12 @@ document.addEventListener("DOMContentLoaded", () => {
   window.switchGlobalLanguage = switchGlobalLanguage;
   window.applyLanguageToWelcomeCard = applyLanguageToWelcomeCard;
   window.playWelcomeAudioGuide = playWelcomeAudioGuide;
+  window.isVoicePlaying = isVoicePlaying;
+  window.stopAllSpeechAudio = stopAllSpeechAudio;
+  window.stopAllSpeechAudioWithNotice = stopAllSpeechAudioWithNotice;
+  window.playFormExplanationAudio = playFormExplanationAudio;
+  window.resetAllVoiceButtonsUI = resetAllVoiceButtonsUI;
+  window.updateVoicePlayingUI = updateVoicePlayingUI;
   window.updateRiskPredictorCardLanguage = updateRiskPredictorCardLanguage;
   window.updateProfileVitalsSnapshot = updateProfileVitalsSnapshot;
   window.renderRiskPredictorDetails = renderRiskPredictorDetails;
@@ -8066,14 +8189,55 @@ document.addEventListener("DOMContentLoaded", () => {
     function speakAssistantVoice(text, lang) {
       if (!text) return;
       const targetLang = lang || selectedLang;
+      updateVoicePlayingUI("assistant");
       playElderSpeech(text, targetLang, {
         toneType: "assistant",
         playChime: true,
         onend: () => {
+          resetAllVoiceButtonsUI();
           if (statusText && !isRecording) {
             statusText.innerText = "Assistant voice finished. Ready for next query.";
           }
+        },
+        onerror: () => {
+          resetAllVoiceButtonsUI();
         }
+      });
+    }
+
+    // Form Audio Explanation (Hindi & English) & Stop Voice Handlers
+    const btnExplainHi = document.getElementById("btn-explain-form-hi");
+    if (btnExplainHi) {
+      btnExplainHi.addEventListener("click", () => {
+        playFormExplanationAudio("hi");
+      });
+    }
+
+    const btnExplainEn = document.getElementById("btn-explain-form-en");
+    if (btnExplainEn) {
+      btnExplainEn.addEventListener("click", () => {
+        playFormExplanationAudio("en");
+      });
+    }
+
+    const btnStopInline = document.getElementById("btn-voice-stop-inline");
+    if (btnStopInline) {
+      btnStopInline.addEventListener("click", () => {
+        stopAllSpeechAudioWithNotice(true);
+      });
+    }
+
+    const btnStopAll = document.getElementById("btn-voice-stop-all");
+    if (btnStopAll) {
+      btnStopAll.addEventListener("click", () => {
+        stopAllSpeechAudioWithNotice(true);
+      });
+    }
+
+    const headerVoicePill = document.getElementById("header-voice-stop-pill");
+    if (headerVoicePill) {
+      headerVoicePill.addEventListener("click", () => {
+        stopAllSpeechAudioWithNotice(true);
       });
     }
 

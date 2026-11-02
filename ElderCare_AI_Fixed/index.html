@@ -605,6 +605,12 @@
           <span id="autosave-text">Auto-Saved</span>
         </div>
 
+        <!-- Audio Playing Floating Stop Button / Indicator -->
+        <button class="control-btn voice-active-stop-btn hidden" id="header-voice-stop-pill" onclick="window.stopAllSpeechAudioWithNotice && window.stopAllSpeechAudioWithNotice(true);" title="Audio voice is currently playing. Click to stop immediately / आवाज़ बंद करें">
+          <i class="fa-solid fa-volume-high fa-beat text-emerald"></i>
+          <span class="voice-stop-pill-text">Voice Playing • <strong>Stop <i class="fa-solid fa-circle-stop"></i></strong></span>
+        </button>
+
         <!-- 24/7 Emergency SOS Button -->
         <button class="control-btn emergency-sos-header-btn" id="btn-header-emergency-sos" title="24/7 Emergency SOS - Alert Family & Nearby Hospitals">
           <span class="sos-live-beacon" aria-hidden="true">
@@ -853,6 +859,12 @@
                   <input type="file" id="voice-file-upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" style="display:none;">
                 </label>
 
+                <!-- Dedicated Stop Voice Button -->
+                <button type="button" class="btn-voice-stop-inline" id="btn-voice-stop-inline" onclick="window.stopAllSpeechAudioWithNotice && window.stopAllSpeechAudioWithNotice(true);" title="Stop any playing audio / कोई भी आवाज़ बंद करें">
+                  <i class="fa-solid fa-circle-stop"></i>
+                  <span id="lbl-voice-stop-inline">Stop Voice / आवाज़ बंद करें</span>
+                </button>
+
                 <!-- Animated Equalizer Wave -->
                 <div class="sound-wave hidden" id="voice-sound-wave">
                   <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
@@ -861,6 +873,32 @@
                 <div class="voice-status-badge" id="voice-status-badge">
                   <i class="fa-solid fa-circle-dot text-emerald"></i>
                   <span id="voice-status-text">Voice Assistant Ready</span>
+                </div>
+              </div>
+
+              <!-- Form Explanation Bar (Hindi & English Voice Guidance) -->
+              <div class="voice-form-guide-bar" id="voice-form-guide-bar">
+                <div class="guide-bar-info">
+                  <div class="guide-bar-icon">
+                    <i class="fa-solid fa-circle-question text-teal"></i>
+                  </div>
+                  <div>
+                    <strong id="lbl-guide-bar-title">Need help with the form? / फॉर्म कैसे भरें?</strong>
+                    <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--text-secondary);" id="lbl-guide-bar-desc">
+                      Listen to clear audio guidance explaining each section, health questions, and care plan generation.
+                    </p>
+                  </div>
+                </div>
+                <div class="guide-bar-actions">
+                  <button type="button" class="btn-voice-explain" id="btn-explain-form-hi" title="फॉर्म को हिन्दी ऑडियो में समझें">
+                    <i class="fa-solid fa-volume-high"></i> <span>🇮🇳 फॉर्म समझें (हिन्दी)</span>
+                  </button>
+                  <button type="button" class="btn-voice-explain" id="btn-explain-form-en" title="Listen to form explanation in English">
+                    <i class="fa-solid fa-volume-high"></i> <span>🇬🇧 Explain Form (English)</span>
+                  </button>
+                  <button type="button" class="btn-voice-stop" id="btn-voice-stop-all" onclick="window.stopAllSpeechAudioWithNotice && window.stopAllSpeechAudioWithNotice(true);" title="Stop any playing voice / आवाज़ बंद करें">
+                    <i class="fa-solid fa-circle-stop"></i> <span>Stop Voice / आवाज़ रोकें</span>
+                  </button>
                 </div>
               </div>
 

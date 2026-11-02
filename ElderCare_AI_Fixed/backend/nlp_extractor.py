@@ -345,6 +345,53 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
     elif walk_assist_detected:
         extracted['walking'] = 1
 
+    # Compound & Multi-Activity ADL Extraction (Captures multiple ADLs in compound sentences)
+    # E.g.: "needs assistance in bathing and transferring", "nahane aur uthne baithne me madad chahiye", "need help with walking and eating"
+    adl_compound_keywords = {
+        'bathing': [r'\bbath(?:ing|e)?\b', r'\bnaha(?:na|ne|ta|ti)?\b', r'नहा(?:ना|ने|ता|ती)?'],
+        'moving': [r'\btransfer(?:ring)?\b', r'\bgetting up\b', r'\buth(?:ne|na)?(?:\s*baith(?:ne|na)?)?\b', r'\butne(?:\s*baithne)?\b', r'उठ(?:ने|ना|ते)?', r'बैठ(?:ने|ना)?'],
+        'walking': [r'\bwalk(?:ing)?\b', r'\bchal(?:na|ne|ta|ti)?\b', r'चल(?:ना|ने|ता|ती)?'],
+        'dressing': [r'\bdress(?:ing)?\b', r'\bkapde(?:\s*pehanne)?\b', r'\bpehanne\b', r'कपड़े', r'पहनने'],
+        'eating': [r'\beat(?:ing)?\b', r'\bfeed(?:ing)?\b', r'\bkha(?:na|ne|ta|ti)?\b', r'खा(?:ना|ने)?'],
+        'toileting': [r'\btoilet(?:ing)?\b', r'\bbathroom\b', r'\bshauchalaya\b', r'\blatrine\b', r'शौचालय', r'टॉयलेट']
+    }
+
+    # Compound Forward Assistance: (needs help / assistance / support in/with X and Y)
+    fwd_assist_match = re.search(r'(?:need(?:s)?|requir(?:es?)|want(?:s)?)\s+(?:help|assistance|support)\s+(?:with|in|for)\s+([^.,;?!]+)', low)
+    if fwd_assist_match:
+        fwd_clause = re.split(r'\b(?:lekin|parantu|magar|kintu|but|however|while|though)\b', fwd_assist_match.group(1))[0]
+        for domain_name, pats in adl_compound_keywords.items():
+            if any(re.search(p, fwd_clause) for p in pats):
+                extracted[domain_name] = 1
+
+    # Compound Backward Assistance: (X aur Y me madad / sahara / dikkat / help)
+    bwd_assist_match = re.search(r'([^.,;?!]+?)(?:me|mein|mai|में|पर)\s+(?:madad|sahara|dikkat|takleef|help|assistance|मदद|सहारा|तकलीफ|दिक्कत)', low)
+    if bwd_assist_match:
+        bwd_clause = re.split(r'\b(?:lekin|parantu|magar|kintu|but|however|while|though)\b', bwd_assist_match.group(1))[-1]
+        if any(w in bwd_clause for w in ['aur', 'and', ',', 'और']):
+            for domain_name, pats in adl_compound_keywords.items():
+                if any(re.search(p, bwd_clause) for p in pats):
+                    extracted[domain_name] = 1
+
+    # Compound Forward Independence: (independent in X and Y / able to manage X and Y)
+    fwd_indep_match = re.search(r'(?:independent\s+in|can\s+do|able\s+to\s+do|manage)\s+([^.,;?!]+?)(?:myself|alone|without help|$)', low)
+    if fwd_indep_match:
+        fwd_indep_clause = fwd_indep_match.group(1)
+        for domain_name, pats in adl_compound_keywords.items():
+            if any(re.search(p, fwd_indep_clause) for p in pats):
+                if domain_name not in extracted:
+                    extracted[domain_name] = 2
+
+    # Compound Backward Independence: (X aur Y khud / apne aap / bina sahare)
+    bwd_indep_match = re.search(r'([^.,;?!]+?)(?:khud|apne\s+aap|bina\s+sahare|independently|खुद|अपने\s+आप|बिना\s+सहारे)', low)
+    if bwd_indep_match:
+        bwd_indep_clause = bwd_indep_match.group(1)
+        if any(w in bwd_indep_clause for w in ['aur', 'and', ',', 'और']):
+            for domain_name, pats in adl_compound_keywords.items():
+                if any(re.search(p, bwd_indep_clause) for p in pats):
+                    if domain_name not in extracted:
+                        extracted[domain_name] = 2
+
     # 5. Pain Profile (Devanagari + Roman)
     pain_detected = False
     if any(w in low for w in ["dard", "pain", "peeda", "ache", "chot", "takleef", "दर्द", "पीड़ा", "तकलीफ", "चोट"]):
@@ -705,12 +752,15 @@ def extract_clinical_entities_from_text(text: str, lang_hint: str = "auto", prio
         "zero": 0, "ek": 1, "do": 2, "teen": 3, "chaar": 4, "panch": 5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
         "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5, "पांच": 5, "छह": 6, "सात": 7, "आठ": 8, "शून्य": 0
     }
-    if any(w in low for w in ["koi dawai nahi", "no medicine", "no medicines", "zero medicines", "zero dawai", "0 medicine", "0 dawai", "dawai nahi leta", "dawai nahi", "no meds", "कोई दवाई नहीं", "कोई दवा नहीं", "दवा नहीं लेता", "दवाई नहीं लेता", "दवाई नहीं"]):
+    if any(w in low for w in ["koi dawai nahi", "no medicine", "no medicines", "zero medicines", "zero dawai", "0 medicine", "0 dawai", "dawai nahi leta", "dawai nahi", "no meds", "no pills", "कोई दवाई नहीं", "कोई दवा नहीं", "दवा नहीं लेता", "दवाई नहीं लेता", "दवाई नहीं"]):
         extracted['medication_count'] = 0
     else:
-        med_match = re.search(r'(\d+|zero|ek|do|teen|chaar|panch|one|two|three|four|five|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ)\s*(?:dawai|dawa|dawaiyan|medicine|medicines|tablet|tablets|meds|goli|goliyan|दवाई|दवा|दवाइयां|दवाइयाँ|गोली|गोलियां|गोलियाँ|टैबलेट)', low)
+        med_tokens = r'(?:dawai|dawa|dawaiyan|medicine|medicines|tablet|tablets|meds|goli|goliyan|pill|pills|capsule|capsules|दवाई|दवा|दवाइयां|दवाइयाँ|गोली|गोलियां|गोलियाँ|टैबलेट)'
+        med_match = re.search(rf'(\d+|zero|ek|do|teen|chaar|panch|one|two|three|four|five|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ)\s*(?:daily\s+)?{med_tokens}', low)
         if not med_match:
-            med_match = re.search(r'(?:dawai|dawa|medicine|medicines|tablet|tablets|दवाई|दवा|गोली)\s*(?:hai|hain|leta hu|leti hu|h|है|लेता हूँ|लेती हूँ)?\s*(\d+|zero|ek|do|teen|chaar|panch|एक|दो|तीन|चार|पाँच|पांच)', low)
+            med_match = re.search(rf'(?:takes?|taking|take|leta hu|leti hu|khata hu|khati hu|लेता हूँ|लेती हूँ)\s*(\d+|zero|ek|do|teen|chaar|panch|one|two|three|four|five|एक|दो|तीन|चार|पाँच|पांच)\s*(?:daily\s+)?{med_tokens}', low)
+        if not med_match:
+            med_match = re.search(rf'{med_tokens}\s*(?:hai|hain|leta hu|leti hu|h|है|लेता हूँ|लेती हूँ)?\s*(\d+|zero|ek|do|teen|chaar|panch|one|two|three|four|five|एक|दो|तीन|चार|पाँच|पांच)', low)
         if med_match:
             raw_v = med_match.group(1)
             if raw_v in word_to_num:
