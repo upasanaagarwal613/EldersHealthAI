@@ -119,14 +119,25 @@ document.addEventListener("DOMContentLoaded", () => {
     updateAssessmentReadiness();
   }
 
+  function getAssessmentDraftKey(userId) {
+    let uid = userId;
+    if (!uid && state.currentUser) {
+      uid = state.currentUser.linked_elder_id || state.currentUser.id;
+    }
+    return uid ? `elderhealth_assessment_draft_u${uid}` : "elderhealth_assessment_draft_guest";
+  }
+
   function saveAssessmentDraft() {
     try {
+      const key = getAssessmentDraftKey();
       const hasProvided = (state._providedFields && state._providedFields.length > 0) || !!assessmentTranscript || diseaseStatusProvided;
       if (!hasProvided) {
-        localStorage.removeItem(ASSESSMENT_DRAFT_KEY);
+        localStorage.removeItem(key);
+        try { localStorage.removeItem("elderhealth_assessment_draft_v2"); } catch (e) {}
         return;
       }
       const draft = {
+        userId: state.currentUser ? (state.currentUser.linked_elder_id || state.currentUser.id) : null,
         state: { ...state, lastPrediction: null, currentRecommendations: [] },
         transcript: assessmentTranscript,
         diseaseStatusProvided,
@@ -134,19 +145,20 @@ document.addEventListener("DOMContentLoaded", () => {
         inquiries: currentInquiries,
         savedAt: new Date().toISOString()
       };
-      localStorage.setItem(ASSESSMENT_DRAFT_KEY, JSON.stringify(draft));
+      localStorage.setItem(key, JSON.stringify(draft));
     } catch (e) { console.warn("Could not save assessment draft", e); }
   }
 
-  function restoreAssessmentDraft() {
+  function restoreAssessmentDraft(userId) {
     try {
-      const raw = localStorage.getItem(ASSESSMENT_DRAFT_KEY);
-      if (!raw) return;
+      const key = getAssessmentDraftKey(userId);
+      const raw = localStorage.getItem(key);
+      if (!raw) return false;
       const draft = JSON.parse(raw);
-      if (!draft || !draft.state) return;
+      if (!draft || !draft.state) return false;
       const saved = draft.state;
       Object.keys(saved).forEach(k => {
-        if (k in state && k !== "lastPrediction" && k !== "currentRecommendations") {
+        if (k in state && k !== "lastPrediction" && k !== "currentRecommendations" && k !== "currentUser") {
           state[k] = saved[k];
         }
       });
@@ -167,7 +179,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       updateCalculatedUI();
       updateAssessmentReadiness();
-    } catch (e) { console.warn("Could not restore assessment draft", e); }
+      return true;
+    } catch (e) {
+      console.warn("Could not restore assessment draft", e);
+      return false;
+    }
   }
 
   function updateChecklistFromCurrentState() {
@@ -1254,7 +1270,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initAuthentication();
   initFormListeners();
   initVoiceAssistantModule();
-  restoreAssessmentDraft();
+  // restoreAssessmentDraft is called strictly after user authentication in setupUserSession
   updateAssessmentReadiness();
   initPresets();
   initWelcomeHeroCard();
@@ -2226,6 +2242,9 @@ document.addEventListener("DOMContentLoaded", () => {
     window.cachedUserAssessments = [];
     localStorage.removeItem("elderhealth_user");
 
+    // Reset assessment intake form completely so next user starts fresh
+    resetAssessmentForm(false, false);
+
     // Reset results column to zero-state
     const zeroStateEl = document.getElementById("results-zero-state");
     const activeContainerEl = document.getElementById("results-active-container");
@@ -2267,6 +2286,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (banner) banner.classList.add("hidden");
   }
 
+  window.setupUserSession = setupUserSession;
   function setupUserSession(user) {
     // Hide Auth Overlay
     document.getElementById("auth-modal-overlay").classList.add("hidden");
@@ -2366,6 +2386,9 @@ document.addEventListener("DOMContentLoaded", () => {
       zeroName.innerText = user.full_name;
     }
 
+    // Always reset the intake form first to clear any stale values from other accounts
+    resetAssessmentForm(false, false);
+
     // Fetch assessments strictly for this user
     let userAssessments = [];
     try {
@@ -2380,8 +2403,15 @@ document.addEventListener("DOMContentLoaded", () => {
       console.warn("Could not fetch user assessments for view state", err);
     }
 
+    const userAge = parseInt(user?.age) || 74;
+    const userGender = (user?.gender === "F" || user?.gender === "Female") ? "F" : "M";
+
     if (!userAssessments || userAssessments.length === 0) {
-      // BRAND NEW USER / ZERO ASSESSMENTS RECORDED
+      // =========================================================================
+      // CASE 1: BRAND NEW USER (0 Assessments in Database)
+      // Only pre-fill this user's profile age and gender by default.
+      // All other fields (weight, height, pain, diseases, meds, ADLs) stay completely empty.
+      // =========================================================================
       state.lastPrediction = null;
       state.lastCompletedAssessment = null;
 
@@ -2395,8 +2425,44 @@ document.addEventListener("DOMContentLoaded", () => {
       if (window.renderAssessmentTrajectoryChart) {
         window.renderAssessmentTrajectoryChart([]);
       }
+
+      // Check if this specific user has an unfinished draft they started themselves
+      const hasDraft = restoreAssessmentDraft(targetUserId);
+      if (!hasDraft) {
+        // Pre-fill ONLY this user's profile Age and Gender
+        state.age = userAge;
+        state.gender = userGender;
+        state._providedFields = ["age", "gender"];
+
+        const ageInput = document.getElementById("input-age");
+        const valAge = document.getElementById("val-age");
+        if (ageInput) {
+          ageInput.value = userAge;
+          markControlProvided(ageInput);
+        }
+        if (valAge) {
+          valAge.textContent = userAge;
+          valAge.classList.add("badge-provided");
+        }
+
+        const genderF = document.getElementById("gender-f");
+        const genderM = document.getElementById("gender-m");
+        if (userGender === "F") {
+          if (genderF) { genderF.checked = true; markControlProvided(genderF); }
+          if (genderM) genderM.checked = false;
+        } else {
+          if (genderM) { genderM.checked = true; markControlProvided(genderM); }
+          if (genderF) genderF.checked = false;
+        }
+
+        updateCalculatedUI();
+        updateAssessmentReadiness();
+      }
     } else {
-      // RETURNING USER / HAS ASSESSMENTS
+      // =========================================================================
+      // CASE 2: RETURNING USER (Has Previous Completed Assessment Records)
+      // Shows their results and restores their own previous assessment info.
+      // =========================================================================
       if (zeroStateEl) zeroStateEl.classList.add("hidden");
       if (activeContainerEl) activeContainerEl.classList.remove("hidden");
       if (cycleZeroEl) cycleZeroEl.classList.add("hidden");
@@ -2414,6 +2480,28 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
         renderRadarChart(pred?.explainability?.risk_radar_dimensions);
       }, 150);
+
+      // Restore user-specific in-progress draft if available; otherwise load their latest saved assessment details!
+      const hasDraft = restoreAssessmentDraft(targetUserId);
+      if (!hasDraft) {
+        const savedData = latest.assessment_data || latest.input_data;
+        if (savedData && typeof savedData === "object") {
+          // Pre-populate returning user's own saved details so they don't have to re-enter everything from scratch
+          loadPreset(savedData, { runPrediction: false, markProvided: true });
+        } else {
+          state.age = userAge;
+          state.gender = userGender;
+          state._providedFields = ["age", "gender"];
+          const ageInput = document.getElementById("input-age");
+          if (ageInput) ageInput.value = userAge;
+          const valAge = document.getElementById("val-age");
+          if (valAge) valAge.textContent = userAge;
+          if (userGender === "F") document.getElementById("gender-f").checked = true;
+          else document.getElementById("gender-m").checked = true;
+          updateCalculatedUI();
+          updateAssessmentReadiness();
+        }
+      }
     }
   }
 
@@ -4755,8 +4843,9 @@ document.addEventListener("DOMContentLoaded", () => {
           console.warn("Could not write assessment to local storage", e);
         }
 
-        // Once the assessment runs and is saved to history, clear the draft
-        localStorage.removeItem(ASSESSMENT_DRAFT_KEY);
+        // Once the assessment runs and is saved to history, clear the draft for this user
+        localStorage.removeItem(getAssessmentDraftKey(currentUserId));
+        try { localStorage.removeItem("elderhealth_assessment_draft_v2"); } catch (e) {}
 
         // Refresh the user history table right away!
         loadUserAssessmentsHistory(currentUserId);
