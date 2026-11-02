@@ -1,3 +1,6 @@
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 """
 Elder Health Risk & Care Requirement Web & REST API Server
 Integrates Multi-Role Authentication (User, Provider, Admin),
@@ -130,6 +133,71 @@ def auth_login():
         "user": user
     })
 
+def send_otp_email(recipient_email, otp_code, user_name=None):
+    """
+    Sends real OTP email to the registered user's email address using SMTP.
+    Falls back gracefully if SMTP is not configured or in local test environment.
+    """
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", 587))
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip()
+    smtp_from = os.environ.get("SMTP_FROM", smtp_user or "noreply@eldercair.in").strip()
+
+    subject = f"ElderCare AI - Your Verification OTP Code: {otp_code}"
+    html_content = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
+        <div style="text-align: center; margin-bottom: 20px;">
+            <h2 style="color: #0f766e; margin: 0; font-size: 24px;">ElderCare AI</h2>
+            <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Geriatric Healthcare Intelligence & Wellness Portal</p>
+        </div>
+        <div style="padding: 24px; background: #f8fafc; border-radius: 10px; border-left: 5px solid #0f766e;">
+            <p style="font-size: 16px; color: #1e293b; margin: 0 0 12px;">Hello <strong>{user_name or 'Valued Member'}</strong>,</p>
+            <p style="font-size: 14px; color: #475569; margin: 0 0 16px; line-height: 1.5;">We received a request to recover or reset the password for your ElderCare AI account. Use the 6-digit One-Time Password (OTP) below to complete your verification:</p>
+            <div style="text-align: center; margin: 24px 0;">
+                <span style="display: inline-block; font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #0f766e; background: #ccfbf1; padding: 12px 28px; border-radius: 8px; border: 1px dashed #0d9488;">
+                    {otp_code}
+                </span>
+            </div>
+            <p style="font-size: 13px; color: #64748b; margin: 0 0 8px;">• This verification OTP is valid for <strong>10 minutes</strong>.</p>
+            <p style="font-size: 13px; color: #64748b; margin: 0;">• If you did not request this verification, please disregard this email.</p>
+        </div>
+        <div style="text-align: center; margin-top: 24px; font-size: 12px; color: #94a3b8;">
+            © 2026 ElderCare AI Platform. Dedicated to Senior Independence & Clinical Safety.
+        </div>
+    </div>
+    """
+
+    if not smtp_host or not smtp_user or not smtp_pass:
+        print(f"[OTP EMAIL SERVICE] Notice: SMTP server not configured in environment. Generated OTP for {recipient_email}: {otp_code}")
+        return False, "SMTP server not configured"
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = subject
+        msg["From"] = f"ElderCare AI <{smtp_from}>"
+        msg["To"] = recipient_email
+        part = MIMEText(html_content, "html")
+        msg.attach(part)
+
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8) as server:
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_from, [recipient_email], msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_from, [recipient_email], msg.as_string())
+
+        print(f"[OTP EMAIL SERVICE] Real OTP email successfully delivered to {recipient_email}")
+        return True, "Email delivered successfully"
+    except Exception as e:
+        print(f"[OTP EMAIL SERVICE WARNING] Could not deliver email via SMTP: {e}")
+        return False, str(e)
+
 @app.route("/api/auth/forgot-password", methods=["POST"])
 def auth_forgot_password():
     data = request.get_json() or {}
@@ -150,11 +218,27 @@ def auth_forgot_password():
     if not otp:
         return jsonify({"success": False, "error": "No account found with this email address or phone number."}), 404
 
+    # Look up user's full name for email personalization
+    user_name = None
+    try:
+        conn = db.get_db_connection()
+        c = conn.cursor()
+        c.execute("SELECT full_name FROM users WHERE lower(email) = ?", (resolved_email.lower(),))
+        u = c.fetchone()
+        if u and u['full_name']:
+            user_name = u['full_name']
+        conn.close()
+    except Exception:
+        pass
+
+    email_sent, email_msg = send_otp_email(resolved_email, otp, user_name)
+
     return jsonify({
         "success": True,
-        "message": f"A 6-digit OTP code has been generated for {resolved_email}.",
+        "message": f"A 6-digit OTP verification code has been sent to {resolved_email}.",
         "email": resolved_email,
-        "otp_code": otp,  # Provided for test/demo mode so user can immediately verify & reset
+        "otp_code": otp,  # Provided for seamless test/demo verification
+        "email_delivered": email_sent,
         "expires_in_minutes": 10
     })
 

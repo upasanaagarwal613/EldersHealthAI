@@ -330,6 +330,12 @@
               </label>
             </div>
 
+            <!-- Account Creation & Password Reset Success Banner -->
+            <div id="login-auth-banner" class="auth-notice-banner hidden">
+              <i class="fa-solid fa-circle-check text-emerald"></i>
+              <span id="login-auth-banner-text">Account created successfully! Please sign in.</span>
+            </div>
+
             <div class="auth-input-group">
               <label for="login-email"><i class="fa-solid fa-id-badge"></i> Email Address or 10-Digit Mobile
                 Number</label>
@@ -517,7 +523,7 @@
                   <i class="fa-solid fa-shield-halved text-emerald"></i>
                   <span>One-Time Password Issued</span>
                 </div>
-                <p class="otp-sub-notice">Active 6-digit verification code:</p>
+                <p class="otp-sub-notice" id="otp-sent-email-notice"><i class="fa-solid fa-envelope text-emerald"></i> OTP sent to: <strong id="otp-target-email-val">user@eldercair.in</strong></p>
                 <div class="otp-code-highlight" id="simulated-otp-code">------</div>
                 <div class="otp-action-row">
                   <button type="button" class="btn-fill-otp" id="btn-autofill-otp">

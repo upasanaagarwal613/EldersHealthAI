@@ -1981,10 +1981,46 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      state.currentUser = json.user;
-      localStorage.setItem("elderhealth_user", JSON.stringify(json.user));
-      showToast(`Welcome, ${json.user.full_name}! Account created successfully.`, "success");
-      setupUserSession(json.user);
+      // 1. Show prominent success notification
+      showToast(`🎉 Account created successfully for ${json.user.full_name}! Please sign in.`, "success");
+
+      // 2. Pre-fill login email with the newly registered email
+      const loginEmailInput = document.getElementById("login-email");
+      const loginPwdInput = document.getElementById("login-password");
+      if (loginEmailInput) {
+        loginEmailInput.value = payload.email;
+      }
+      if (loginPwdInput) {
+        loginPwdInput.value = "";
+      }
+
+      // Sync role in login form
+      const roleToSelect = payload.role === "admin" ? "admin" : "user";
+      const loginRoleRadio = document.querySelector(`input[name="login-role"][value="${roleToSelect}"]`);
+      if (loginRoleRadio) loginRoleRadio.checked = true;
+
+      // 3. Display success banner on Sign In form
+      const banner = document.getElementById("login-auth-banner");
+      const bannerText = document.getElementById("login-auth-banner-text");
+      if (banner && bannerText) {
+        bannerText.innerHTML = `<strong>Account created successfully!</strong> Please enter your password to sign in as <em>${escapeHtml(json.user.full_name)}</em>.`;
+        banner.classList.remove("hidden");
+      }
+
+      // 4. Reset registration form fields
+      const regForm = document.getElementById("auth-register-form");
+      if (regForm) regForm.reset();
+
+      // 5. Automatically deviate/switch to Sign In tab
+      const tabLoginBtn = document.getElementById("tab-login-btn");
+      if (tabLoginBtn) {
+        tabLoginBtn.click();
+      }
+
+      // 6. Focus password input for instant user convenience
+      setTimeout(() => {
+        if (loginPwdInput) loginPwdInput.focus();
+      }, 350);
     } catch (err) {
       showToast("Error registering account. Please check your connection.", "error");
     } finally {
@@ -2014,15 +2050,24 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Display simulated OTP
-      document.getElementById("simulated-otp-code").innerText = json.otp_code;
+      // Display sent notice and target email in step 2
+      const targetEmailEl = document.getElementById("otp-target-email-val");
+      if (targetEmailEl) targetEmailEl.innerText = json.email || identifier;
+
+      // Display OTP code
+      const simEl = document.getElementById("simulated-otp-code");
+      if (simEl) simEl.innerText = json.otp_code;
       if (json.email) {
         document.getElementById("forgot-email-input").value = json.email;
       }
       document.getElementById("forgot-step-1").classList.add("hidden");
       document.getElementById("forgot-step-2").classList.remove("hidden");
       startOtpCountdown((json.expires_in_minutes || 10) * 60);
-      showToast("6-Digit OTP code generated! Check simulation box.", "info");
+      
+      const sentMsg = json.email_delivered 
+        ? `Verification OTP sent to ${json.email}! Please check your email inbox.`
+        : `Verification OTP issued for ${json.email}. Check OTP verification box.`;
+      showToast(sentMsg, "success");
     } catch (err) {
       showToast("Failed to request OTP code.", "error");
     }

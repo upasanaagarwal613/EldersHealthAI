@@ -13930,3 +13930,35 @@ body.theme-light .strength-check-item.valid {
   padding: 11px 18px;
   font-size: 0.95rem;
 }
+
+/* Auth Notice & Success Banners */
+.auth-notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #10b981;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-top: 10px;
+  margin-bottom: 12px;
+  animation: fadeIn 0.3s ease;
+}
+.auth-notice-banner.hidden {
+  display: none !important;
+}
+.otp-email-sent-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 118, 110, 0.1);
+  border: 1px solid rgba(15, 118, 110, 0.3);
+  color: #0f766e;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  margin-bottom: 12px;
+}
