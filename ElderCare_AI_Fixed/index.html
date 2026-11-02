@@ -368,8 +368,15 @@
             </button>
           </form>
 
-          <!-- 2. CREATE ACCOUNT FORM -->
+                    <!-- 2. CREATE ACCOUNT FORM -->
           <form id="auth-register-form" class="auth-flow-form" onsubmit="return false;">
+            <!-- 1-Click Quick Fill Demo Account Helper -->
+            <div class="reg-quickfill-strip">
+              <button type="button" class="btn-reg-quickfill" id="btn-quick-fill-senior" title="Auto-fill unique senior citizen details for 1-click test">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> <span>1-Click Auto Fill Senior Account</span>
+              </button>
+            </div>
+
             <div class="form-role-pills">
               <label class="role-selector-pill">
                 <input type="radio" name="reg-role" value="user" checked>
@@ -390,14 +397,24 @@
                 <label for="reg-email"><i class="fa-solid fa-envelope"></i> Email Address</label>
                 <input type="email" id="reg-email" class="auth-input" placeholder="e.g. ramesh@eldercair.in" required>
                 <div class="auth-input-helper">
-                  <span>Must use @gmail.com, @yahoo.com, or @eldercair.in</span>
+                  <span>Allowed:</span>
+                  <span class="auth-domain-tags">
+                    <button type="button" class="domain-tag-btn" data-domain="@gmail.com">@gmail.com</button>
+                    <button type="button" class="domain-tag-btn" data-domain="@yahoo.com">@yahoo.com</button>
+                    <button type="button" class="domain-tag-btn" data-domain="@eldercair.in">@eldercair.in</button>
+                  </span>
                 </div>
               </div>
             </div>
 
             <div class="auth-grid-2col">
               <div class="auth-input-group">
-                <label for="reg-password"><i class="fa-solid fa-lock"></i> Password</label>
+                <div class="label-row-auth">
+                  <label for="reg-password"><i class="fa-solid fa-lock"></i> Password</label>
+                  <button type="button" class="btn-suggest-pwd-link" id="btn-suggest-password" title="Fill strong secure password">
+                    <i class="fa-solid fa-key"></i> Suggest Strong Password
+                  </button>
+                </div>
                 <div class="password-input-wrap">
                   <input type="password" id="reg-password" class="auth-input" placeholder="e.g. Elder@2026" required autocomplete="new-password">
                   <button type="button" class="pwd-toggle-btn" data-target="reg-password"><i
@@ -424,7 +441,7 @@
                 <label for="reg-phone"><i class="fa-solid fa-phone"></i> Phone Number</label>
                 <input type="tel" id="reg-phone" class="auth-input" placeholder="e.g. 9876543210 (10 digits)">
                 <div class="auth-input-helper">
-                  <span>Valid 10-digit mobile number</span>
+                  <i class="fa-solid fa-circle-info"></i> 10-digit mobile number (e.g. 9876543210)
                 </div>
               </div>
             </div>
@@ -434,14 +451,14 @@
               <div class="auth-grid-3col">
                 <div class="auth-input-group">
                   <label for="reg-age">Age (Senior Citizen 60+)</label>
-                  <input type="number" id="reg-age" class="auth-input" value="74" min="60" max="120">
+                  <input type="number" id="reg-age" class="auth-input" value="74" min="18" max="120">
                   <div class="field-error-msg hidden" id="err-reg-age">
-                    <i class="fa-solid fa-circle-exclamation"></i> Minimum age is 60 for seniors.
+                    <i class="fa-solid fa-circle-exclamation"></i> Age must be between 18 and 120.
                   </div>
                 </div>
                 <div class="auth-input-group">
                   <label for="reg-gender">Gender</label>
-                  <select id="reg-gender" class="auth-input" onchange="window.updateWelcomeHeroImage &amp;&amp; window.updateWelcomeHeroImage(this.value);">
+                  <select id="reg-gender" class="auth-input" onchange="window.updateWelcomeHeroImage && window.updateWelcomeHeroImage(this.value);">
                     <option value="M">Male</option>
                     <option value="F">Female</option>
                   </select>

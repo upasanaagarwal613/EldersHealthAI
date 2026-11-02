@@ -1325,6 +1325,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (loginForm) loginForm.classList.add("active");
         if (registerForm) registerForm.classList.remove("active");
         if (forgotForm) forgotForm.classList.remove("active");
+        const demoStrip = document.querySelector(".demo-strip");
+        if (demoStrip) demoStrip.classList.remove("hidden");
+        const authSubtext = document.querySelector(".auth-brand .auth-subtext");
+        if (authSubtext) authSubtext.innerText = "Sign in to your clinical portal";
       });
     }
 
@@ -1335,7 +1339,16 @@ document.addEventListener("DOMContentLoaded", () => {
         if (registerForm) registerForm.classList.add("active");
         if (loginForm) loginForm.classList.remove("active");
         if (forgotForm) forgotForm.classList.remove("active");
+        const demoStrip = document.querySelector(".demo-strip");
+        if (demoStrip) demoStrip.classList.add("hidden");
+        const authSubtext = document.querySelector(".auth-brand .auth-subtext");
+        if (authSubtext) authSubtext.innerText = "Create your new resident or family health account";
       });
+    }
+
+    // Auto-switch to Create Account tab if hash is #register
+    if (window.location.hash === "#register" && tabRegisterBtn) {
+      setTimeout(() => tabRegisterBtn.click(), 80);
     }
 
     // Toggle Forgot Password
@@ -1579,6 +1592,77 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnSubmitRegister = document.getElementById("btn-submit-register");
     if (btnSubmitRegister) btnSubmitRegister.addEventListener("click", submitRegister);
 
+    // 1-Click Auto Fill Senior Account Button (#btn-quick-fill-senior)
+    const btnQuickSenior = document.getElementById("btn-quick-fill-senior");
+    if (btnQuickSenior) {
+      btnQuickSenior.addEventListener("click", () => {
+        const seniorNames = [
+          "Prof. Ramakant Sharma", "Dr. Sushila Verma", "Shri Anand Kulkarni",
+          "Kavita R. Deshmukh", "Col. Vijay Nambiar", "Devendra P. Saxena"
+        ];
+        const selectedName = seniorNames[Math.floor(Math.random() * seniorNames.length)];
+        const cleanName = selectedName.split(" ").pop().toLowerCase().replace(/[^a-z]/g, "");
+        const randId = Math.floor(1000 + Math.random() * 9000);
+        const randPhone = "98" + Math.floor(10000000 + Math.random() * 90000000);
+
+        const nameInput = document.getElementById("reg-fullname");
+        const emailInput = document.getElementById("reg-email");
+        const pwdInput = document.getElementById("reg-password");
+        const phoneInput = document.getElementById("reg-phone");
+        const ageInput = document.getElementById("reg-age");
+        const addrInput = document.getElementById("reg-address");
+
+        if (nameInput) nameInput.value = selectedName;
+        if (emailInput) emailInput.value = `${cleanName}.${randId}@gmail.com`;
+        if (pwdInput) {
+          pwdInput.value = "Elder@2026";
+          pwdInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (phoneInput) phoneInput.value = randPhone;
+        if (ageInput) ageInput.value = "74";
+        if (addrInput) addrInput.value = "Sector 14, Urban Estate, DLF Phase 2, Gurgaon";
+
+        const userRoleRadio = document.querySelector('input[name="reg-role"][value="user"]');
+        if (userRoleRadio) userRoleRadio.checked = true;
+
+        showToast("Auto-filled unique senior details! Ready to launch.", "info");
+      });
+    }
+
+    // 1-Click Fill Strong Password (#btn-suggest-password)
+    const btnSuggestPwd = document.getElementById("btn-suggest-password");
+    if (btnSuggestPwd) {
+      btnSuggestPwd.addEventListener("click", () => {
+        const pwdInput = document.getElementById("reg-password");
+        if (pwdInput) {
+          pwdInput.value = "Elder@2026";
+          pwdInput.dispatchEvent(new Event("input", { bubbles: true }));
+          showToast("Strong password filled: Elder@2026", "success");
+        }
+      });
+    }
+
+    // Clickable Domain Tag Buttons
+    document.querySelectorAll(".domain-tag-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const domain = btn.getAttribute("data-domain");
+        const emailInput = document.getElementById("reg-email");
+        if (emailInput) {
+          let curr = emailInput.value.trim();
+          if (!curr) {
+            curr = "senior" + Math.floor(1000 + Math.random() * 9000);
+          }
+          if (curr.includes("@")) {
+            curr = curr.split("@")[0] + domain;
+          } else {
+            curr = curr + domain;
+          }
+          emailInput.value = curr;
+          emailInput.focus();
+        }
+      });
+    });
+
     // Enter key submission for login and register forms
     const loginFormEl = document.getElementById("auth-login-form");
     if (loginFormEl) {
@@ -1612,9 +1696,9 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
         const val = parseInt(raw, 10);
-        if (isNaN(val) || val < 60) {
+        if (isNaN(val) || val < 18) {
           if (errRegAge) {
-            errRegAge.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Minimum age is 60 for seniors.`;
+            errRegAge.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> Please enter a valid age (18+).`;
             errRegAge.classList.remove("hidden");
           }
           regAgeInput.classList.add("field-invalid");
@@ -1803,47 +1887,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function submitRegister() {
     const role = document.querySelector('input[name="reg-role"]:checked')?.value || "user";
-    const full_name = document.getElementById("reg-fullname").value.trim();
-    const email = document.getElementById("reg-email").value.trim();
-    const password = document.getElementById("reg-password").value.trim();
-    const phone = document.getElementById("reg-phone").value.trim();
+    const full_name = (document.getElementById("reg-fullname")?.value || "").trim();
+    const email = (document.getElementById("reg-email")?.value || "").trim();
+    const password = (document.getElementById("reg-password")?.value || "").trim();
+    const phone = (document.getElementById("reg-phone")?.value || "").trim();
 
     if (!full_name) {
       showToast("Please enter your full name.", "error");
-      document.getElementById("reg-fullname").focus();
+      document.getElementById("reg-fullname")?.focus();
       return;
     }
 
     if (!email) {
       showToast("Please enter your email address.", "error");
-      document.getElementById("reg-email").focus();
+      document.getElementById("reg-email")?.focus();
       return;
     }
 
     const emailCheck = window.validateEmailDomain(email);
     if (!emailCheck.valid) {
       showToast(emailCheck.error, "error");
-      document.getElementById("reg-email").focus();
+      document.getElementById("reg-email")?.focus();
       return;
     }
 
     if (!phone) {
       showToast("Please enter a 10-digit mobile number.", "error");
-      document.getElementById("reg-phone").focus();
+      document.getElementById("reg-phone")?.focus();
       return;
     }
 
     const phoneCheck = window.validatePhoneNumber(phone, true);
     if (!phoneCheck.valid) {
       showToast(phoneCheck.error, "error");
-      document.getElementById("reg-phone").focus();
+      document.getElementById("reg-phone")?.focus();
       return;
     }
 
     const pwdCheck = window.validatePasswordStrength(password);
     if (!pwdCheck.valid) {
       showToast(pwdCheck.error, "error");
-      document.getElementById("reg-password").focus();
+      document.getElementById("reg-password")?.focus();
       return;
     }
 
@@ -1857,9 +1941,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (role === "user") {
       const ageInput = document.getElementById("reg-age");
-      const ageVal = ageInput ? parseInt(ageInput.value) : 74;
-      if (isNaN(ageVal) || ageVal < 60 || ageVal > 120) {
-        showToast("ElderCare AI is dedicated to senior citizens. Age must be 60 or above (60-120).", "error");
+      const ageVal = ageInput && ageInput.value.trim() ? parseInt(ageInput.value, 10) : 74;
+      if (isNaN(ageVal) || ageVal < 18 || ageVal > 120) {
+        showToast("Please enter a valid age between 18 and 120 years.", "error");
         if (ageInput) ageInput.focus();
         return;
       }
@@ -1878,6 +1962,13 @@ document.addEventListener("DOMContentLoaded", () => {
       payload.hourly_rate = parseFloat(document.getElementById("reg-rate")?.value || "550") || 550.0;
     }
 
+    const btnSubmit = document.getElementById("btn-submit-register");
+    const origHtml = btnSubmit ? btnSubmit.innerHTML : "";
+    if (btnSubmit) {
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating & Launching...`;
+    }
+
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
@@ -1892,10 +1983,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
       state.currentUser = json.user;
       localStorage.setItem("elderhealth_user", JSON.stringify(json.user));
-      showToast("Account created successfully!", "success");
+      showToast(`Welcome, ${json.user.full_name}! Account created successfully.`, "success");
       setupUserSession(json.user);
     } catch (err) {
-      showToast("Error registering account.", "error");
+      showToast("Error registering account. Please check your connection.", "error");
+    } finally {
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = origHtml;
+      }
     }
   }
 

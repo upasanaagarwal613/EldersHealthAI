@@ -59,8 +59,8 @@ def auth_register():
     except (ValueError, TypeError):
         age_val = 74
 
-    if role == "user" and (age_val < 60 or age_val > 120):
-        return jsonify({"success": False, "error": "ElderCare AI is dedicated to senior citizens. Age must be between 60 and 120 years."}), 400
+    if role == "user" and (age_val < 18 or age_val > 120):
+        return jsonify({"success": False, "error": "Age must be between 18 and 120 years."}), 400
 
     try:
         exp_val = int(data.get("experience_years", 5) or 5)

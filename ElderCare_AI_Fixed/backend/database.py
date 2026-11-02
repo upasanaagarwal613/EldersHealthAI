@@ -829,31 +829,6 @@ def register_user(email, password, full_name, role="user", phone="", age=72, gen
                 float(hourly_rate or 550.0),
                 json.dumps(["ADL Assistance", "Vital Signs Monitoring", "Fall Prevention", "Medication Management"])
             ))
-        elif db_role == 'user' and not is_fam:
-            # Seed initial baseline assessment for new elder user
-            sample_input = {
-                'age': age_int, 'gender': gender or 'F', 'weight_kg': 65.0, 'height_cm': 165.0,
-                'eating': 2, 'bathing': 2, 'dressing': 2, 'toileting': 2, 'moving': 2, 'walking': 2,
-                'cognition_score': 82.0, 'hearing_impairment': 0, 'depression_score': 2.0,
-                'pain_present': 0, 'pain_level': 0.0, 'pain_location': 'None',
-                'diabetes': 0, 'hypertension': 0, 'heart_disease': 0, 'arthritis': 0,
-                'stroke': 0, 'respiratory_disease': 0, 'kidney_disease': 0, 'other_chronic_condition': 0,
-                'medication_count': 1
-            }
-            sample_pred = {
-                'health_risk_category': 'Low',
-                'health_status_score': 88.5,
-                'care_requirement': 'Basic preventive care and routine monitoring'
-            }
-            cursor.execute("""
-                INSERT INTO health_assessments (user_id, assessment_data, prediction_results, risk_category, care_tier, health_score, adl_score, adl_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                user_id, json.dumps(sample_input), json.dumps(sample_pred),
-                'Low', 'Basic preventive care and routine monitoring',
-                88.5, 100.0, 'Independent'
-            ))
-
         conn.commit()
         return get_user_by_id(user_id), None
     except sqlite3.IntegrityError as e:

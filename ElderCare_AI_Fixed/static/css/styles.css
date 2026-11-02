@@ -4923,6 +4923,7 @@ body.theme-light .auth-overlay {
   z-index: 10;
   width: 100%;
   max-width: 1060px;
+  max-height: 92vh;
   border-radius: 28px;
   overflow: hidden;
   box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.35), 0 0 50px rgba(16, 185, 129, 0.12);
@@ -4931,6 +4932,8 @@ body.theme-light .auth-overlay {
   transition: all 0.3s ease;
   padding: 0;
   margin: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 body.theme-light .auth-container {
@@ -5315,10 +5318,110 @@ body:not(.theme-light) .hero-secure-tag {
 }
 
 .auth-form-panel {
-  padding: 34px 32px 30px;
+  padding: 28px 32px 28px;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  overflow-y: auto;
+  max-height: 92vh;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 185, 129, 0.4) transparent;
+}
+
+.auth-form-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.auth-form-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.auth-form-panel::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.3);
+  border-radius: 9999px;
+}
+
+.auth-form-panel::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.6);
+}
+
+/* Quick Fill Senior Demo Button */
+.reg-quickfill-strip {
+  margin-bottom: 14px;
+}
+
+.btn-reg-quickfill {
+  width: 100%;
+  padding: 9px 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(16, 185, 129, 0.14) 100%);
+  border: 1.5px dashed #f59e0b;
+  border-radius: 12px;
+  color: #d97706;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.theme-light .btn-reg-quickfill {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #f59e0b;
+}
+
+.btn-reg-quickfill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+  border-style: solid;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(16, 185, 129, 0.22) 100%);
+}
+
+.btn-suggest-pwd-link {
+  background: none;
+  border: none;
+  color: #10b981;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  transition: color 0.15s ease;
+}
+
+.btn-suggest-pwd-link:hover {
+  text-decoration: underline;
+  color: #059669;
+}
+
+.domain-tag-btn {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #10b981;
+  border-radius: 9999px;
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+body.theme-light .domain-tag-btn {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.domain-tag-btn:hover {
+  background: #10b981;
+  color: #ffffff;
+  border-color: #10b981;
+  transform: scale(1.05);
 }
 
 @media (max-width: 960px) {
@@ -13762,4 +13865,67 @@ body:not(.theme-light) .zero-state-flow-card {
 
 .cycle-active-container.hidden {
   display: none !important;
+}
+
+
+/* Light Theme Password Strength Container & Check Items */
+body.theme-light .password-strength-container {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+body.theme-light .strength-meter-bar {
+  background: #e2e8f0;
+}
+
+body.theme-light .strength-badge-none {
+  color: #475569;
+}
+
+body.theme-light .strength-check-item.invalid {
+  color: #64748b;
+}
+
+body.theme-light .strength-check-item.valid {
+  color: #047857;
+  font-weight: 600;
+}
+
+.auth-form-panel .auth-brand {
+  margin-bottom: 10px;
+}
+
+.auth-form-panel .auth-brand h2 {
+  font-size: 1.45rem;
+  margin-bottom: 2px;
+}
+
+.auth-form-panel .auth-input-group {
+  margin-bottom: 10px;
+}
+
+.auth-form-panel .auth-input-group label {
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+
+.auth-form-panel .auth-input {
+  padding: 8px 12px;
+  font-size: 0.88rem;
+}
+
+.auth-form-panel .password-strength-container {
+  margin-top: 6px;
+  padding: 6px 10px;
+}
+
+.auth-form-panel .strength-checklist {
+  font-size: 0.7rem;
+  gap: 3px 8px;
+}
+
+.auth-form-panel .btn-auth-action {
+  margin-top: 14px;
+  padding: 11px 18px;
+  font-size: 0.95rem;
 }
