@@ -276,6 +276,12 @@ class ElderHealthEngine:
                 predicted_care = "Basic preventive care and routine monitoring"
             care_probabilities = {predicted_care: 1.0}
 
+        # Enforce Clinical Consistency between Risk Category and Care Requirement
+        if predicted_risk == "Low":
+            predicted_care = "Basic preventive care and routine monitoring"
+        elif predicted_risk == "High":
+            predicted_care = "High-level assistance and frequent monitoring"
+
         # Personalized Clinical Care Plan
         care_plan = self.generate_care_plan(
             risk_category=predicted_risk,
@@ -681,7 +687,7 @@ class ElderHealthEngine:
         Creates actionable geriatric care plan with 4 clinical tiers,
         surveillance schedules, and nursing action items.
         """
-        if risk_category == "High" or care_requirement == "High-level assistance and frequent monitoring":
+        if risk_category == "High":
             tier_code = "TIER-III"
             tier_badge = "Tier 3: Intensive Skilled Nursing"
             tier_color = "rose"
@@ -690,7 +696,7 @@ class ElderHealthEngine:
             fall_risk = "HIGH - Complete fall precaution protocol activated"
             caregiver_hours = "12 - 24 Hours/Day (High-Intensity Assistance)"
             caregiver_skill = "Skilled Registered Nurse (RN) / Certified Nursing Assistant (CNA)"
-        elif risk_category == "Moderate" or care_requirement == "Assistance with daily activities and regular monitoring":
+        elif risk_category == "Moderate":
             tier_code = "TIER-II"
             tier_badge = "Tier 2: Intermediate Assisted Support"
             tier_color = "amber"

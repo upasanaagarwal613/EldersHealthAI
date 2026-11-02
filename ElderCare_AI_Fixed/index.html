@@ -1543,20 +1543,20 @@
                 </div>
 
                 <div class="spectrum-bar-track">
-                  <!-- Segment 1: 0% - 25% Green -->
-                  <div class="spectrum-segment zone-green" id="spectrum-seg-low" style="width: 25%;" title="0% – 25%: Low Risk (Green)">
-                    <span class="seg-range">0% – 25%</span>
-                    <span class="seg-label" id="lbl-seg-low">Low Risk (Green)</span>
+                  <!-- Segment 1: 0% - 39% Red (High Risk) -->
+                  <div class="spectrum-segment zone-red" id="spectrum-seg-high" style="width: 35%;" title="0% – 39%: High Risk (Red)">
+                    <span class="seg-range">0% – 39%</span>
+                    <span class="seg-label" id="lbl-seg-high">High Risk (Red)</span>
                   </div>
-                  <!-- Segment 2: 26% - 65% Yellow -->
-                  <div class="spectrum-segment zone-yellow active" id="spectrum-seg-mod" style="width: 40%;" title="26% – 65%: Moderate Risk (Yellow)">
-                    <span class="seg-range">26% – 65%</span>
+                  <!-- Segment 2: 40% - 69% Yellow (Moderate Risk) -->
+                  <div class="spectrum-segment zone-yellow" id="spectrum-seg-mod" style="width: 35%;" title="40% – 69%: Moderate Risk (Yellow)">
+                    <span class="seg-range">40% – 69%</span>
                     <span class="seg-label" id="lbl-seg-mod">Moderate Risk (Yellow)</span>
                   </div>
-                  <!-- Segment 3: 66% - 100% Red -->
-                  <div class="spectrum-segment zone-red" id="spectrum-seg-high" style="width: 35%;" title="66% – 100%: High Risk (Red)">
-                    <span class="seg-range">66% – 100%</span>
-                    <span class="seg-label" id="lbl-seg-high">High Risk (Red)</span>
+                  <!-- Segment 3: 70% - 100% Green (Low Risk) -->
+                  <div class="spectrum-segment zone-green active" id="spectrum-seg-low" style="width: 30%;" title="70% – 100%: Low Risk (Green)">
+                    <span class="seg-range">70% – 100%</span>
+                    <span class="seg-label" id="lbl-seg-low">Low Risk (Green)</span>
                   </div>
                 </div>
               </div>
@@ -1606,7 +1606,7 @@
               <div class="exp-statement-box tier-yellow" id="exp-statement-box">
                 <i class="fa-solid fa-circle-info exp-statement-icon" id="exp-statement-icon"></i>
                 <div class="exp-statement-text" id="exp-you-lie-in-text">
-                  You lie in the <strong>Moderate Health Risk tier (Yellow Zone: 26% – 65%)</strong> based on your clinical assessment.
+                  You lie in the <strong>Moderate Health Risk tier (Yellow Zone: 40% – 69%)</strong> based on your clinical assessment.
                 </div>
               </div>
 
@@ -1717,7 +1717,7 @@
               <div class="care-tier-hero-row">
                 <div class="care-icon-box"><i class="fa-solid fa-hand-holding-heart"></i></div>
                 <div class="care-tier-title-wrap">
-                  <div class="care-tier-code-tag" id="res-tier-code">LEVEL II CLASSIFICATION</div>
+                  <div class="care-tier-code-tag" id="res-tier-code">TIER-II CLASSIFICATION</div>
                   <h4 id="res-care-tier">Assistance with daily activities and regular monitoring</h4>
                   <p class="care-tier-rationale-text" id="res-clinical-rationale">
                     Assigned based on ADL functional dependency in transferring and walking, active localized pain, and chronic conditions requiring scheduled daily support and fall precaution protocol.
@@ -1727,11 +1727,11 @@
 
               <!-- 3-Tier Progression Continuum -->
               <div class="tier-spectrum-bar">
-                <div class="spectrum-segment" id="spec-tier-1">
+                <div class="spectrum-segment active" id="spec-tier-1">
                   <span class="spec-marker">Tier I</span>
                   <span class="spec-label">Independent Wellness</span>
                 </div>
-                <div class="spectrum-segment active" id="spec-tier-2">
+                <div class="spectrum-segment" id="spec-tier-2">
                   <span class="spec-marker">Tier II</span>
                   <span class="spec-label">Assisted Daily Living</span>
                 </div>

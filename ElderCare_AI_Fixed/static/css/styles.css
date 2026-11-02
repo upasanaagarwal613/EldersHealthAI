@@ -13509,8 +13509,8 @@ body.theme-light .welcome-feature-card {
 }
 
 /* Spectrum Bar Segments (0-25% Green | 26-65% Yellow | 66-100% Red) */
-.spectrum-segment.zone-green {
-  background: linear-gradient(90deg, #059669, #10b981) !important;
+.spectrum-segment.zone-red {
+  background: linear-gradient(90deg, #dc2626, #ef4444) !important;
   border-right: 2px solid rgba(255, 255, 255, 0.35) !important;
 }
 
@@ -13519,8 +13519,9 @@ body.theme-light .welcome-feature-card {
   border-right: 2px solid rgba(255, 255, 255, 0.35) !important;
 }
 
-.spectrum-segment.zone-red {
-  background: linear-gradient(90deg, #dc2626, #ef4444) !important;
+.spectrum-segment.zone-green {
+  background: linear-gradient(90deg, #059669, #10b981) !important;
+  border-right: none !important;
 }
 
 /* Explanation Card: Statement Box Colors */

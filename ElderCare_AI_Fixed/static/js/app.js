@@ -4673,42 +4673,42 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Risk Predictor, 3-Zone Color Range Spectrum (Low=Green, Mod=Yellow, High=Red), and Explanation
+  // Risk Predictor, 3-Zone Color Range Spectrum (0%-39% High=Red, 40%-69% Mod=Yellow, 70%-100% Low=Green), and Explanation
   function renderRiskPredictorDetails(data, isHi) {
     if (!data || !data.predictions) return;
     const { predictions, care_plan } = data;
     const scoreVal = parseFloat(predictions.health_status_score != null ? predictions.health_status_score : 64.8);
     const riskCat = predictions.health_risk_category || "Moderate";
 
-    // New Color Scheme:
-    // 0% - 25% : Green (#10b981) -> Low Risk
-    // 26% - 65% : Yellow (#f59e0b) -> Moderate Risk
-    // 66% - 100% : Red (#ef4444) -> High Risk
+    // Standard clinical health resilience scale (0% - 100%, higher indicates optimal independence):
+    // 70% – 100% : Green (#10b981) -> Low Risk (Tier 1: Independent Wellness)
+    // 40% – 69%  : Yellow (#f59e0b) -> Moderate Risk (Tier 2: Assisted Daily Living)
+    // 0% – 39%   : Red (#ef4444) -> High Risk (Tier 3: Intensive Skilled Nursing)
     let zoneKey, zoneColor, zoneNameEn, zoneNameHi, zoneRange, zoneClass;
-    if (scoreVal <= 25) {
+    if (riskCat === "Low" || (!riskCat && scoreVal >= 70)) {
       zoneKey = "Low";
-      zoneColor = "#10b981"; // Green
+      zoneColor = "#10b981"; // Emerald Green
       zoneNameEn = "Low Risk (Green Zone)";
       zoneNameHi = "कम जोखिम (हरा ज़ोन)";
-      zoneRange = "0% – 25%";
+      zoneRange = "70% – 100%";
       zoneClass = "green";
-    } else if (scoreVal <= 65) {
-      zoneKey = "Moderate";
-      zoneColor = "#f59e0b"; // Yellow
-      zoneNameEn = "Moderate Risk (Yellow Zone)";
-      zoneNameHi = "मध्यम जोखिम (पीला ज़ोन)";
-      zoneRange = "26% – 65%";
-      zoneClass = "yellow";
-    } else {
+    } else if (riskCat === "High" || (!riskCat && scoreVal < 40)) {
       zoneKey = "High";
       zoneColor = "#ef4444"; // Red
       zoneNameEn = "High Risk (Red Zone)";
       zoneNameHi = "उच्च जोखिम (लाल ज़ोन)";
-      zoneRange = "66% – 100%";
+      zoneRange = "0% – 39%";
       zoneClass = "red";
+    } else {
+      zoneKey = "Moderate";
+      zoneColor = "#f59e0b"; // Yellow
+      zoneNameEn = "Moderate Risk (Yellow Zone)";
+      zoneNameHi = "मध्यम जोखिम (पीला ज़ोन)";
+      zoneRange = "40% – 69%";
+      zoneClass = "yellow";
     }
 
-    // 1. Health Index Dial & Score Number (Exact same colors)
+    // 1. Health Index Dial & Score Number (Exact matching color)
     const scoreNum = document.getElementById("res-health-score");
     const dialCircle = document.getElementById("score-dial-progress");
     if (scoreNum && dialCircle) {
@@ -4735,14 +4735,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const catEl = document.getElementById("res-risk-category");
     if (badge) {
       badge.innerText = isHi 
-        ? (riskCat === "High" ? "उच्च जोखिम (High Risk)" : (riskCat === "Moderate" ? "मध्यम जोखिम (Moderate Risk)" : "कम जोखिम (Low Risk)"))
-        : `${riskCat} Risk Tier`;
-      badge.className = `badge ${riskCat === "High" ? "badge-high" : (riskCat === "Moderate" ? "badge-mod" : "badge-low")}`;
+        ? (zoneKey === "High" ? "उच्च जोखिम (High Risk)" : (zoneKey === "Moderate" ? "मध्यम जोखिम (Moderate Risk)" : "कम जोखिम (Low Risk)"))
+        : `${zoneKey} Risk Tier`;
+      badge.className = `badge ${zoneKey === "High" ? "badge-high" : (zoneKey === "Moderate" ? "badge-mod" : "badge-low")}`;
     }
     if (catEl) {
       catEl.innerText = isHi
-        ? (riskCat === "High" ? "उच्च स्वास्थ्य जोखिम (High Health Risk)" : (riskCat === "Moderate" ? "मध्यम स्वास्थ्य जोखिम (Moderate Health Risk)" : "कम स्वास्थ्य जोखिम (Low Health Risk)"))
-        : `${riskCat} Health Risk`;
+        ? (zoneKey === "High" ? "उच्च स्वास्थ्य जोखिम (High Health Risk)" : (zoneKey === "Moderate" ? "मध्यम स्वास्थ्य जोखिम (Moderate Health Risk)" : "कम स्वास्थ्य जोखिम (Low Health Risk)"))
+        : `${zoneKey} Health Risk`;
     }
 
     // 3. Spectrum Pointer Pin position and user tag
@@ -4763,10 +4763,10 @@ document.addEventListener("DOMContentLoaded", () => {
       userZoneTag.style.color = zoneColor;
     }
 
-    // Spectrum Active Segments
-    const segLow = document.getElementById("spectrum-seg-low") || document.getElementById("spectrum-seg-blue");
-    const segMod = document.getElementById("spectrum-seg-mod") || document.getElementById("spectrum-seg-green");
-    const segHigh = document.getElementById("spectrum-seg-high") || document.getElementById("spectrum-seg-red");
+    // Spectrum Active Segments (Track: 0-39% Red High, 40-69% Yellow Mod, 70-100% Green Low)
+    const segLow = document.getElementById("spectrum-seg-low");
+    const segMod = document.getElementById("spectrum-seg-mod");
+    const segHigh = document.getElementById("spectrum-seg-high");
     if (segLow) segLow.classList.toggle("active", zoneKey === "Low");
     if (segMod) segMod.classList.toggle("active", zoneKey === "Moderate");
     if (segHigh) segHigh.classList.toggle("active", zoneKey === "High");
@@ -4791,16 +4791,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (meaningBody) {
       if (zoneKey === "Low") {
         meaningBody.innerText = isHi
-          ? "कम जोखिम (Low Risk: 0% – 25%) का अर्थ है कि आपकी शारीरिक आत्मनिर्भरता मजबूत है और आपके सभी महत्वपूर्ण स्वास्थ्य मानक (ब्लड प्रेशर, पल्स, शुगर) सामान्य सीमा में हैं। आपको दैनिक कार्यों में न्यूनतम बाहरी सहायता की आवश्यकता है। नियमित सैर, संतुलित आहार और समय पर स्वास्थ्य जांच से आप पूर्णतः स्वस्थ रह सकते हैं।"
-          : "A Low Risk classification (0% – 25%) indicates that your functional independence is strong and vital signs are within healthy target ranges. You require minimal external assistance for daily activities. Routine preventative checkups, light daily physical activity (e.g. 20-minute walk), and staying well-hydrated will maintain your optimal health.";
+          ? "कम जोखिम (Low Risk: 70% – 100%) का अर्थ है कि आपकी शारीरिक आत्मनिर्भरता मजबूत है और आपके सभी महत्वपूर्ण स्वास्थ्य मानक (ब्लड प्रेशर, पल्स, शुगर) सामान्य सीमा में हैं। आपको दैनिक कार्यों में न्यूनतम बाहरी सहायता की आवश्यकता है। नियमित सैर, संतुलित आहार और समय पर स्वास्थ्य जांच से आप पूर्णतः स्वस्थ रह सकते हैं।"
+          : "A Low Risk classification (70% – 100%) indicates that your functional independence is strong and vital signs are within healthy target ranges. You require minimal external assistance for daily activities. Routine preventative checkups, light daily physical activity (e.g. 20-minute walk), and staying well-hydrated will maintain your optimal health.";
       } else if (zoneKey === "Moderate") {
         meaningBody.innerText = isHi
-          ? "मध्यम जोखिम (Moderate Risk: 26% – 65%) का अर्थ है कि आपको दैनिक जीवन की कुछ गतिविधियों (जैसे चलने-फिरने, नियमित दवा समय पर लेने, या ब्लड प्रेशर/शुगर निगरानी) में सहायता की आवश्यकता है। हालांकि यह कोई आपातकालीन स्थिति नहीं है, लेकिन स्थिति को बिगड़ने और अस्पताल जाने से रोकने के लिए नियमित नर्सिंग समीक्षा व गिर-पड़ने से बचाव आवश्यक है।"
-          : "A Moderate Risk classification (26% – 65%) indicates that you need structured daily assistance with certain Activities of Daily Living (ADLs) such as mobility support, medication management, or scheduled vitals tracking. While not an acute emergency, structured weekly oversight and fall precautions are advised to prevent clinical escalation.";
+          ? "मध्यम जोखिम (Moderate Risk: 40% – 69%) का अर्थ है कि आपको दैनिक जीवन की कुछ गतिविधियों (जैसे चलने-फिरने, नियमित दवा समय पर लेने, या ब्लड प्रेशर/शुगर निगरानी) में सहायता की आवश्यकता है। हालांकि यह कोई आपातकालीन स्थिति नहीं है, लेकिन स्थिति को बिगड़ने और अस्पताल जाने से रोकने के लिए नियमित नर्सिंग समीक्षा व गिर-पड़ने से बचाव आवश्यक है।"
+          : "A Moderate Risk classification (40% – 69%) indicates that you need structured daily assistance with certain Activities of Daily Living (ADLs) such as mobility support, medication management, or scheduled vitals tracking. While not an acute emergency, structured weekly oversight and fall precautions are advised to prevent clinical escalation.";
       } else {
         meaningBody.innerText = isHi
-          ? "उच्च जोखिम (High Risk: 66% – 100%) का अर्थ है कि स्वास्थ्य में गंभीर संवेदनशीलता है, जिसके कारण दैनिक कार्यों में पूर्ण देखभालकर्ता सहायता (8-16+ घंटे) और डॉक्टर की निरंतर निगरानी अनिवार्य है। वाइटल्स में अचानक बदलाव या गिरने का जोखिम अधिक रहता है, अतः तत्काल चिकित्सकीय परामर्श और सुरक्षा व्यवस्था जरूरी है।"
-          : "A High Risk classification (66% – 100%) indicates significant clinical vulnerability requiring intensive surveillance and dedicated caregiver assistance (8–16+ hours/day). Frequent vitals monitoring (blood pressure, glucose, oxygenation), strict fall precautions, and rapid physician consultation are crucial to maintain safety.";
+          ? "उच्च जोखिम (High Risk: 0% – 39%) का अर्थ है कि स्वास्थ्य में गंभीर संवेदनशीलता है, जिसके कारण दैनिक कार्यों में पूर्ण देखभालकर्ता सहायता (8-16+ घंटे) और डॉक्टर की निरंतर निगरानी अनिवार्य है। वाइटल्स में अचानक बदलाव या गिरने का जोखिम अधिक रहता है, अतः तत्काल चिकित्सकीय परामर्श और सुरक्षा व्यवस्था जरूरी है।"
+          : "A High Risk classification (0% – 39%) indicates significant clinical vulnerability requiring intensive surveillance and dedicated caregiver assistance (8–16+ hours/day). Frequent vitals monitoring (blood pressure, glucose, oxygenation), strict fall precautions, and rapid physician consultation are crucial to maintain safety.";
       }
     }
   }
@@ -4879,18 +4879,33 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("prob-pct-high").innerText = `${highPct}%`;
 
     // Recommended Care Requirement Tier & Directives Card (Enhanced)
+    const effectiveRisk = predictions.health_risk_category || (care_plan && care_plan.tier_code === "TIER-I" ? "Low" : (care_plan && care_plan.tier_code === "TIER-III" ? "High" : "Moderate"));
+
     const tierTitleEl = document.getElementById("res-care-tier");
-    if (tierTitleEl) tierTitleEl.innerText = predictions.care_requirement || "Assistance with daily activities";
+    if (tierTitleEl) {
+      if (effectiveRisk === "Low") {
+        tierTitleEl.innerText = predictions.care_requirement || "Basic preventive care and routine monitoring";
+      } else if (effectiveRisk === "High") {
+        tierTitleEl.innerText = predictions.care_requirement || "High-level assistance and frequent monitoring";
+      } else {
+        tierTitleEl.innerText = predictions.care_requirement || "Assistance with daily activities and regular monitoring";
+      }
+    }
 
     const tierBadgeEl = document.getElementById("res-tier-badge");
     if (tierBadgeEl) {
-      tierBadgeEl.innerHTML = `<i class="fa-solid fa-shield-heart"></i> ${escapeHtml(care_plan.tier_badge || "Tier 2: Intermediate Assisted Support")}`;
-      tierBadgeEl.className = `care-tier-pill-badge tier-${care_plan.tier_color || 'amber'}`;
+      const badgeText = (effectiveRisk === "Low") ? (care_plan?.tier_badge || "Tier 1: Independent Wellness Maintenance")
+        : ((effectiveRisk === "High") ? (care_plan?.tier_badge || "Tier 3: Intensive Skilled Nursing")
+        : (care_plan?.tier_badge || "Tier 2: Intermediate Assisted Support"));
+      const badgeColor = (effectiveRisk === "Low") ? "emerald" : ((effectiveRisk === "High") ? "rose" : "amber");
+      tierBadgeEl.innerHTML = `<i class="fa-solid fa-shield-heart"></i> ${escapeHtml(badgeText)}`;
+      tierBadgeEl.className = `care-tier-pill-badge tier-${badgeColor}`;
     }
 
     const tierCodeEl = document.getElementById("res-tier-code");
     if (tierCodeEl) {
-      tierCodeEl.innerText = `${care_plan.tier_code || 'TIER-II'} CLASSIFICATION`;
+      const codeText = (effectiveRisk === "Low") ? "TIER-I" : ((effectiveRisk === "High") ? "TIER-III" : "TIER-II");
+      tierCodeEl.innerText = `${codeText} CLASSIFICATION`;
     }
 
     const rationaleEl = document.getElementById("res-clinical-rationale");
@@ -4903,7 +4918,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const seg = document.getElementById(id);
       if (seg) seg.classList.remove("active");
     });
-    const activeTierId = care_plan.tier_code === "TIER-I" ? "spec-tier-1" : (care_plan.tier_code === "TIER-III" ? "spec-tier-3" : "spec-tier-2");
+    const activeTierId = (effectiveRisk === "Low" || (care_plan && care_plan.tier_code === "TIER-I")) ? "spec-tier-1" : ((effectiveRisk === "High" || (care_plan && care_plan.tier_code === "TIER-III")) ? "spec-tier-3" : "spec-tier-2");
     const activeSeg = document.getElementById(activeTierId);
     if (activeSeg) activeSeg.classList.add("active");
 
