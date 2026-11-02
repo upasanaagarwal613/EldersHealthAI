@@ -2060,23 +2060,25 @@ body.theme-light::before {
 /* Toast */
 .toast-notification {
   position: fixed;
-  bottom: 24px;
+  top: 24px;
   right: 24px;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--emerald);
-  padding: 12px 20px;
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-lg);
-  font-size: 0.88rem;
+  background: var(--bg-secondary, #1e293b);
+  color: var(--text-primary, #ffffff);
+  border: 1px solid var(--emerald, #10b981);
+  padding: 14px 22px;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+  font-size: 0.92rem;
   font-weight: 600;
-  z-index: 1000;
+  z-index: 100000 !important;
   display: flex;
   align-items: center;
-  gap: 10px;
-  transform: translateY(100px);
+  gap: 12px;
+  transform: translateY(-50px);
   opacity: 0;
-  transition: var(--transition);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 440px;
+  pointer-events: auto;
 }
 
 .toast-notification.show {
@@ -13939,16 +13941,27 @@ body.theme-light .strength-check-item.valid {
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.4);
   color: #10b981;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 500;
   margin-top: 10px;
   margin-bottom: 12px;
   animation: fadeIn 0.3s ease;
+  line-height: 1.45;
 }
 .auth-notice-banner.hidden {
   display: none !important;
+}
+.auth-notice-banner.auth-notice-error {
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(239, 68, 68, 0.5) !important;
+  color: #ef4444 !important;
+}
+.auth-notice-banner.auth-notice-success {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(16, 185, 129, 0.5) !important;
+  color: #10b981 !important;
 }
 .otp-email-sent-badge {
   display: flex;

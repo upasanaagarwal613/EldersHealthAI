@@ -1833,18 +1833,84 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("auth-modal-overlay").classList.remove("hidden");
   }
 
+  function showRegisterError(msg) {
+    const banner = document.getElementById("reg-auth-banner");
+    const bannerText = document.getElementById("reg-auth-banner-text");
+    if (banner && bannerText) {
+      banner.className = "auth-notice-banner auth-notice-error";
+      const icon = banner.querySelector("i");
+      if (icon) icon.className = "fa-solid fa-circle-exclamation";
+      bannerText.innerHTML = msg;
+      banner.classList.remove("hidden");
+    }
+    showToast(msg.replace(/<[^>]*>/g, ""), "error");
+  }
+
+  function showRegisterSuccess(msg) {
+    const banner = document.getElementById("reg-auth-banner");
+    const bannerText = document.getElementById("reg-auth-banner-text");
+    if (banner && bannerText) {
+      banner.className = "auth-notice-banner auth-notice-success";
+      const icon = banner.querySelector("i");
+      if (icon) icon.className = "fa-solid fa-circle-check text-emerald";
+      bannerText.innerHTML = msg;
+      banner.classList.remove("hidden");
+    }
+    showToast(msg.replace(/<[^>]*>/g, ""), "success");
+  }
+
+  function hideRegisterBanner() {
+    const banner = document.getElementById("reg-auth-banner");
+    if (banner) banner.classList.add("hidden");
+  }
+
+  function showLoginError(msg) {
+    const banner = document.getElementById("login-auth-banner");
+    const bannerText = document.getElementById("login-auth-banner-text");
+    if (banner && bannerText) {
+      banner.className = "auth-notice-banner auth-notice-error";
+      const icon = banner.querySelector("i");
+      if (icon) icon.className = "fa-solid fa-circle-exclamation text-rose";
+      bannerText.innerHTML = escapeHtml(msg);
+      banner.classList.remove("hidden");
+    }
+    showToast(msg, "error");
+  }
+
+  function showLoginSuccess(msg) {
+    const banner = document.getElementById("login-auth-banner");
+    const bannerText = document.getElementById("login-auth-banner-text");
+    if (banner && bannerText) {
+      banner.className = "auth-notice-banner auth-notice-success";
+      const icon = banner.querySelector("i");
+      if (icon) icon.className = "fa-solid fa-circle-check text-emerald";
+      bannerText.innerHTML = msg;
+      banner.classList.remove("hidden");
+    }
+    showToast(msg.replace(/<[^>]*>/g, ""), "success");
+  }
+
+  window.switchTabToSignInWithEmail = function (email) {
+    const tabLoginBtn = document.getElementById("tab-login-btn");
+    const loginEmailInput = document.getElementById("login-email");
+    const loginPwdInput = document.getElementById("login-password");
+    if (tabLoginBtn) tabLoginBtn.click();
+    if (loginEmailInput && email) loginEmailInput.value = email;
+    if (loginPwdInput) loginPwdInput.focus();
+  };
+
   async function submitLogin() {
     const identifier = document.getElementById("login-email").value.trim();
     const password = document.getElementById("login-password").value.trim();
 
     if (!identifier) {
-      showToast("Please enter your registered email address or 10-digit mobile number.", "error");
+      showLoginError("Please enter your registered email address or 10-digit mobile number.");
       document.getElementById("login-email").focus();
       return;
     }
 
     if (!password) {
-      showToast("Please enter your password.", "error");
+      showLoginError("Please enter your password.");
       document.getElementById("login-password").focus();
       return;
     }
@@ -1853,15 +1919,22 @@ document.addEventListener("DOMContentLoaded", () => {
     if (identifier.includes("@")) {
       const emailCheck = window.validateEmailDomain(identifier);
       if (!emailCheck.valid) {
-        showToast(emailCheck.error, "error");
+        showLoginError(emailCheck.error);
         return;
       }
     } else {
       const phoneCheck = window.validatePhoneNumber(identifier, true);
       if (!phoneCheck.valid) {
-        showToast(phoneCheck.error, "error");
+        showLoginError(phoneCheck.error);
         return;
       }
+    }
+
+    const btnLogin = document.getElementById("btn-submit-login");
+    const origLoginHtml = btnLogin ? btnLogin.innerHTML : "";
+    if (btnLogin) {
+      btnLogin.disabled = true;
+      btnLogin.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Signing In...`;
     }
 
     try {
@@ -1872,20 +1945,28 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const json = await res.json();
       if (!json.success) {
-        showToast(json.error || "Invalid login credentials. Please verify your details.", "error");
+        showLoginError(json.error || "Invalid credentials. Please verify your email/phone and password.");
         return;
       }
 
+      showLoginSuccess(json.message || "Logged in successfully!");
       state.currentUser = json.user;
       localStorage.setItem("elderhealth_user", JSON.stringify(json.user));
-      showToast(json.message || "Logged in successfully!", "success");
-      setupUserSession(json.user);
+      setTimeout(() => {
+        setupUserSession(json.user);
+      }, 400);
     } catch (err) {
-      showToast("Server connection error during login.", "error");
+      showLoginError("Server connection error during login. Please check if server is running.");
+    } finally {
+      if (btnLogin) {
+        btnLogin.disabled = false;
+        btnLogin.innerHTML = origLoginHtml;
+      }
     }
   }
 
   async function submitRegister() {
+    hideRegisterBanner();
     const role = document.querySelector('input[name="reg-role"]:checked')?.value || "user";
     const full_name = (document.getElementById("reg-fullname")?.value || "").trim();
     const email = (document.getElementById("reg-email")?.value || "").trim();
@@ -1893,40 +1974,46 @@ document.addEventListener("DOMContentLoaded", () => {
     const phone = (document.getElementById("reg-phone")?.value || "").trim();
 
     if (!full_name) {
-      showToast("Please enter your full name.", "error");
+      showRegisterError("Please enter your full name.");
       document.getElementById("reg-fullname")?.focus();
       return;
     }
 
     if (!email) {
-      showToast("Please enter your email address.", "error");
+      showRegisterError("Please enter your email address.");
       document.getElementById("reg-email")?.focus();
       return;
     }
 
     const emailCheck = window.validateEmailDomain(email);
     if (!emailCheck.valid) {
-      showToast(emailCheck.error, "error");
+      showRegisterError(`${emailCheck.error} <br><small>Tip: Click @gmail.com, @yahoo.com or @eldercair.in below</small>`);
       document.getElementById("reg-email")?.focus();
       return;
     }
 
     if (!phone) {
-      showToast("Please enter a 10-digit mobile number.", "error");
+      showRegisterError("Please enter a 10-digit mobile number (e.g. 9876543210).");
       document.getElementById("reg-phone")?.focus();
       return;
     }
 
     const phoneCheck = window.validatePhoneNumber(phone, true);
     if (!phoneCheck.valid) {
-      showToast(phoneCheck.error, "error");
+      showRegisterError(phoneCheck.error);
       document.getElementById("reg-phone")?.focus();
+      return;
+    }
+
+    if (!password) {
+      showRegisterError("Please enter a password or click 'Suggest Strong Password' above.");
+      document.getElementById("reg-password")?.focus();
       return;
     }
 
     const pwdCheck = window.validatePasswordStrength(password);
     if (!pwdCheck.valid) {
-      showToast(pwdCheck.error, "error");
+      showRegisterError(`${pwdCheck.error} <br><small>Tip: Click 'Suggest Strong Password' above to fill a compliant password instantly.</small>`);
       document.getElementById("reg-password")?.focus();
       return;
     }
@@ -1943,7 +2030,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const ageInput = document.getElementById("reg-age");
       const ageVal = ageInput && ageInput.value.trim() ? parseInt(ageInput.value, 10) : 74;
       if (isNaN(ageVal) || ageVal < 18 || ageVal > 120) {
-        showToast("Please enter a valid age between 18 and 120 years.", "error");
+        showRegisterError("Please enter a valid age between 18 and 120 years.");
         if (ageInput) ageInput.focus();
         return;
       }
@@ -1954,7 +2041,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (role === "provider") {
       const qual = (document.getElementById("reg-qual")?.value || "").trim();
       if (!qual) {
-        showToast("Please enter your professional certification or degree.", "error");
+        showRegisterError("Please enter your professional certification or degree.");
         return;
       }
       payload.qualification = qual;
@@ -1977,52 +2064,35 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const json = await res.json();
       if (!json.success) {
-        showToast(json.error || "Registration failed.", "error");
+        let errHtml = escapeHtml(json.error || "Registration failed.");
+        if (errHtml.toLowerCase().includes("already exists") || errHtml.toLowerCase().includes("already registered")) {
+          errHtml += ` <button type="button" class="btn-link-inline" style="background:none;border:none;color:#38bdf8;text-decoration:underline;cursor:pointer;font-weight:700;margin-left:6px;" onclick="window.switchTabToSignInWithEmail && window.switchTabToSignInWithEmail('${escapeHtml(payload.email)}')">Sign In Now &rarr;</button>`;
+        }
+        showRegisterError(errHtml);
         return;
       }
 
-      // 1. Show prominent success notification
-      showToast(`🎉 Account created successfully for ${json.user.full_name}! Please sign in.`, "success");
+      // 1. Show prominent success banner right in the modal
+      showRegisterSuccess(`<strong>🎉 Account Created Successfully!</strong> Welcome, <em>${escapeHtml(json.user.full_name)}</em>! Launching your clinical portal...`);
 
-      // 2. Pre-fill login email with the newly registered email
+      // 2. Pre-fill login credentials in case user ever signs out
       const loginEmailInput = document.getElementById("login-email");
-      const loginPwdInput = document.getElementById("login-password");
-      if (loginEmailInput) {
-        loginEmailInput.value = payload.email;
-      }
-      if (loginPwdInput) {
-        loginPwdInput.value = "";
-      }
+      if (loginEmailInput) loginEmailInput.value = payload.email;
 
-      // Sync role in login form
-      const roleToSelect = payload.role === "admin" ? "admin" : "user";
-      const loginRoleRadio = document.querySelector(`input[name="login-role"][value="${roleToSelect}"]`);
-      if (loginRoleRadio) loginRoleRadio.checked = true;
+      // 3. Save to localStorage & establish user session
+      state.currentUser = json.user;
+      localStorage.setItem("elderhealth_user", JSON.stringify(json.user));
 
-      // 3. Display success banner on Sign In form
-      const banner = document.getElementById("login-auth-banner");
-      const bannerText = document.getElementById("login-auth-banner-text");
-      if (banner && bannerText) {
-        bannerText.innerHTML = `<strong>Account created successfully!</strong> Please enter your password to sign in as <em>${escapeHtml(json.user.full_name)}</em>.`;
-        banner.classList.remove("hidden");
-      }
-
-      // 4. Reset registration form fields
-      const regForm = document.getElementById("auth-register-form");
-      if (regForm) regForm.reset();
-
-      // 5. Automatically deviate/switch to Sign In tab
-      const tabLoginBtn = document.getElementById("tab-login-btn");
-      if (tabLoginBtn) {
-        tabLoginBtn.click();
-      }
-
-      // 6. Focus password input for instant user convenience
+      // 4. Automatically Launch and Open the User Portal after 750ms
       setTimeout(() => {
-        if (loginPwdInput) loginPwdInput.focus();
-      }, 350);
+        setupUserSession(json.user);
+        const overlay = document.getElementById("auth-modal-overlay");
+        if (overlay) overlay.classList.add("hidden");
+        showToast(`🎉 Welcome to ElderHealth AI, ${json.user.full_name}!`, "success");
+      }, 750);
+
     } catch (err) {
-      showToast("Error registering account. Please check your connection.", "error");
+      showRegisterError("Error registering account. Please check your network connection.");
     } finally {
       if (btnSubmit) {
         btnSubmit.disabled = false;
@@ -2030,6 +2100,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   }
+
 
   async function requestOtp() {
     const identifier = document.getElementById("forgot-email-input").value.trim();
