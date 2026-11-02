@@ -1390,6 +1390,70 @@
             </div>
           </div>
 
+                    <!-- ZERO STATE: Displayed for new users who have not completed an assessment yet -->
+          <div id="results-zero-state" class="results-zero-state glass-panel hidden">
+            <div class="zero-state-top-badge">
+              <i class="fa-solid fa-sparkles text-amber"></i>
+              <span>AI Geriatric Clinical Engine</span>
+            </div>
+
+            <div class="zero-state-hero-art">
+              <div class="zero-pulse-circle pulse-1"></div>
+              <div class="zero-pulse-circle pulse-2"></div>
+              <div class="zero-icon-center">
+                <i class="fa-solid fa-heart-pulse"></i>
+              </div>
+            </div>
+
+            <h3 class="zero-state-title">Awaiting Health Assessment</h3>
+            <p class="zero-state-subtitle">
+              Welcome, <strong id="zero-state-user-name">Elder Resident</strong>! No clinical assessments have been recorded on your account yet. Complete the evaluation on the left (or speak using AI Voice) to activate your personalized health intelligence.
+            </p>
+
+            <div class="zero-state-flow-card">
+              <div class="flow-card-header">
+                <i class="fa-solid fa-list-check text-emerald"></i>
+                <span>What happens after your first assessment:</span>
+              </div>
+              <div class="flow-steps-grid">
+                <div class="flow-step-item">
+                  <div class="flow-step-num step-teal">1</div>
+                  <div class="flow-step-info">
+                    <strong>Instant Risk Prediction</strong>
+                    <p>Logistic Regression model computes your health index (0–100) &amp; clinical risk zone (Green/Yellow/Red).</p>
+                  </div>
+                </div>
+                <div class="flow-step-item">
+                  <div class="flow-step-num step-indigo">2</div>
+                  <div class="flow-step-info">
+                    <strong>Katz ADL Independence</strong>
+                    <p>Scored breakdown across eating, dressing, bathing, and mobility capacity.</p>
+                  </div>
+                </div>
+                <div class="flow-step-item">
+                  <div class="flow-step-num step-rose">3</div>
+                  <div class="flow-step-info">
+                    <strong>Printable Clinical Care Sheet</strong>
+                    <p>Automated physician summary &amp; 7-day personalized vitality improvement routine.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="zero-state-actions-wrap">
+              <button type="button" class="btn btn-primary-action btn-zero-action" id="btn-zero-start-assessment">
+                <i class="fa-solid fa-play"></i>
+                <span>Start Health Assessment</span>
+                <i class="fa-solid fa-arrow-left"></i>
+              </button>
+              <button type="button" class="btn btn-outline-teal btn-sm" id="btn-zero-try-preset">
+                <i class="fa-solid fa-bolt text-amber"></i> Quick 1-Click Sample Preset
+              </button>
+            </div>
+          </div>
+
+          <!-- ACTIVE RESULTS CONTAINER: ML PREDICTIONS, RADAR, & CARE PROTOCOL OUTPUT -->
+          <div id="results-active-container" class="results-active-container">
           <!-- 1. PREDICTION HERO CARD: RISK PREDICTOR -->
           <div class="result-hero-card glass-panel" id="card-risk-tier">
             <!-- 1A. Risk Predictor Card Header -->
@@ -1920,6 +1984,7 @@
               <!-- Dynamically rendered activity cards -->
             </div>
           </div>
+          </div> <!-- end results-active-container -->
 
         </div>
       </div>
@@ -1946,6 +2011,22 @@
         </div>
       </div>
 
+      <!-- ZERO STATE FOR CYCLE TAB: When user has no assessments/cycle yet -->
+      <div id="cycle-zero-state" class="cycle-zero-state glass-panel hidden" style="text-align: center; padding: 48px 24px; margin-bottom: 24px;">
+        <div class="zero-pulse-icon icon-teal" style="width: 72px; height: 72px; border-radius: 50%; background: rgba(13, 148, 136, 0.15); display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; color: #0d9488; margin-bottom: 18px;">
+          <i class="fa-solid fa-arrows-spin"></i>
+        </div>
+        <h3 style="font-size: 1.45rem; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">No Care Cycle Generated Yet</h3>
+        <p style="max-width: 580px; margin: 0 auto 24px; font-size: 0.92rem; color: var(--text-secondary); line-height: 1.6;">
+          Your personalized <strong>7-Day Clinical Health Improvement Cycle</strong> is automatically created once you complete your initial geriatric assessment. It tailors daily restorative exercises, medication reminders, and caregiver checkpoints directly to your mobility and clinical risk zone.
+        </p>
+        <button type="button" class="btn btn-primary-action btn-sm" id="btn-cycle-zero-start-assessment" style="padding: 10px 24px; font-weight: 700; border-radius: 9999px;">
+          <i class="fa-solid fa-heart-pulse"></i> Take Your Initial Assessment
+        </button>
+      </div>
+
+      <!-- ACTIVE CYCLE CONTENT WRAPPER -->
+      <div id="cycle-active-container" class="cycle-active-container">
       <!-- Cycle History Switcher & Adaptive Regeneration Control Bar -->
       <div class="cycle-history-control-strip glass-panel">
         <div class="cycle-selector-group">
@@ -2278,6 +2359,7 @@
           </div>
         </div>
       </div>
+      </div> <!-- end cycle-active-container -->
     </section>
 
     <!-- ======================================================================= -->

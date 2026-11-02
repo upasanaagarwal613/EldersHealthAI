@@ -2009,7 +2009,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function handleLogout() {
     state.currentUser = null;
+    state.lastPrediction = null;
+    state.lastCompletedAssessment = null;
+    window.cachedUserAssessments = [];
     localStorage.removeItem("elderhealth_user");
+
+    // Reset results column to zero-state
+    const zeroStateEl = document.getElementById("results-zero-state");
+    const activeContainerEl = document.getElementById("results-active-container");
+    const cycleZeroEl = document.getElementById("cycle-zero-state");
+    const cycleActiveEl = document.getElementById("cycle-active-container");
+    if (zeroStateEl) zeroStateEl.classList.remove("hidden");
+    if (activeContainerEl) activeContainerEl.classList.add("hidden");
+    if (cycleZeroEl) cycleZeroEl.classList.remove("hidden");
+    if (cycleActiveEl) cycleActiveEl.classList.add("hidden");
+
     updateWelcomeHeroImage("M");
     applyLanguageToWelcomeCard(currentAppLanguage);
     document.getElementById("auth-modal-overlay").classList.remove("hidden");
@@ -2092,6 +2106,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadUserRecoveryTasks();
       loadRecoveryProgressChart(currentChartDays);
       updateAssessmentReadiness();
+      syncUserAssessmentViewState(targetUserId, user);
     } else if (role === "user") {
       roleBadge.innerText = "Elder User";
       roleBadge.className = "user-role-badge badge-role-user";
@@ -2104,9 +2119,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadUserRecoveryTasks();
       loadRecoveryProgressChart(currentChartDays);
       updateAssessmentReadiness();
-      setTimeout(() => {
-        renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
-      }, 100);
+      syncUserAssessmentViewState(user.id, user);
     } else if (role === "provider") {
       roleBadge.innerText = "Care Provider";
       roleBadge.className = "user-role-badge badge-role-provider";
@@ -2125,6 +2138,113 @@ document.addEventListener("DOMContentLoaded", () => {
       initAnalyticsDashboard();
     }
   }
+
+
+  // =========================================================================
+  // MULTI-USER ISOLATION & ZERO-STATE CONTROLLER (FOR NEW & RETURNING USERS)
+  // =========================================================================
+  async function syncUserAssessmentViewState(targetUserId, user) {
+    const zeroStateEl = document.getElementById("results-zero-state");
+    const activeContainerEl = document.getElementById("results-active-container");
+    const cycleZeroEl = document.getElementById("cycle-zero-state");
+    const cycleActiveEl = document.getElementById("cycle-active-container");
+    const zeroName = document.getElementById("zero-state-user-name");
+
+    if (zeroName && user && user.full_name) {
+      zeroName.innerText = user.full_name;
+    }
+
+    // Fetch assessments strictly for this user
+    let userAssessments = [];
+    try {
+      if (targetUserId) {
+        const res = await fetch(`/api/user/assessments?user_id=${targetUserId}`);
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          userAssessments = json.data;
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch user assessments for view state", err);
+    }
+
+    if (!userAssessments || userAssessments.length === 0) {
+      // BRAND NEW USER / ZERO ASSESSMENTS RECORDED
+      state.lastPrediction = null;
+      state.lastCompletedAssessment = null;
+
+      if (zeroStateEl) zeroStateEl.classList.remove("hidden");
+      if (activeContainerEl) activeContainerEl.classList.add("hidden");
+      if (cycleZeroEl) cycleZeroEl.classList.remove("hidden");
+      if (cycleActiveEl) cycleActiveEl.classList.add("hidden");
+
+      updateProfileVitalsSnapshot(null, null, null, user?.blood_group || "O+");
+
+      if (window.renderAssessmentTrajectoryChart) {
+        window.renderAssessmentTrajectoryChart([]);
+      }
+    } else {
+      // RETURNING USER / HAS ASSESSMENTS
+      if (zeroStateEl) zeroStateEl.classList.add("hidden");
+      if (activeContainerEl) activeContainerEl.classList.remove("hidden");
+      if (cycleZeroEl) cycleZeroEl.classList.add("hidden");
+      if (cycleActiveEl) cycleActiveEl.classList.remove("hidden");
+
+      const latest = userAssessments[0];
+      state.lastCompletedAssessment = latest;
+      const pred = latest.prediction_results || latest.result;
+      if (pred) {
+        state.lastPrediction = pred;
+        renderPredictionResults(pred);
+      }
+      updateProfileVitalsSnapshot(latest.adl_score, latest.health_score, latest.risk_category, user?.blood_group || "O+");
+      populatePrintSheet(latest);
+      setTimeout(() => {
+        renderRadarChart(pred?.explainability?.risk_radar_dimensions);
+      }, 150);
+    }
+  }
+
+  // Attach Zero State CTA Click Handlers
+  document.addEventListener("DOMContentLoaded", () => {
+    const btnZeroStart = document.getElementById("btn-zero-start-assessment");
+    if (btnZeroStart) {
+      btnZeroStart.addEventListener("click", () => {
+        const ageInput = document.getElementById("input-age");
+        if (ageInput) {
+          ageInput.focus();
+          ageInput.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    }
+
+    const btnCycleZeroStart = document.getElementById("btn-cycle-zero-start-assessment");
+    if (btnCycleZeroStart) {
+      btnCycleZeroStart.addEventListener("click", () => {
+        const assessmentTabBtn = document.querySelector('[data-tab="assessment-tab"]');
+        if (assessmentTabBtn) assessmentTabBtn.click();
+        setTimeout(() => {
+          const ageInput = document.getElementById("input-age");
+          if (ageInput) {
+            ageInput.focus();
+            ageInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        }, 200);
+      });
+    }
+
+    const btnZeroPreset = document.getElementById("btn-zero-try-preset");
+    if (btnZeroPreset) {
+      btnZeroPreset.addEventListener("click", () => {
+        const presetBtn = document.querySelector(".preset-btn[data-preset]");
+        if (presetBtn) {
+          presetBtn.click();
+          const ageInput = document.getElementById("input-age");
+          if (ageInput) ageInput.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    }
+  });
 
   function renderUserPortalTabs() {
     const nav = document.getElementById("main-nav-tabs");
@@ -2708,10 +2828,12 @@ document.addEventListener("DOMContentLoaded", () => {
       console.warn("Server assessments fetch failed, falling back to local history", e);
     }
 
-    const localHist = JSON.parse(localStorage.getItem("elderhealth_completed_assessments_v2") || "[]");
+    // User-scoped local storage fallback (strictly keyed by user id so users never see each other's data)
+    const userStorageKey = `elderhealth_completed_assessments_user_${targetUserId}`;
+    const localHist = JSON.parse(localStorage.getItem(userStorageKey) || "[]");
     const existingIds = new Set(allRecords.map(a => String(a.id)));
     for (const loc of localHist) {
-      if (loc && loc.id && !existingIds.has(String(loc.id))) {
+      if (loc && loc.id && !existingIds.has(String(loc.id)) && (!loc.user_id || Number(loc.user_id) === Number(targetUserId))) {
         allRecords.push(loc);
         existingIds.add(String(loc.id));
       }
@@ -3642,18 +3764,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const pred = latest_assessment ? latest_assessment.prediction_data : null;
       const inp = latest_assessment ? latest_assessment.input_data : null;
 
-      const riskCat = latest_assessment ? (latest_assessment.risk_category || "Not Evaluated") : "Not Evaluated";
+      const riskCat = latest_assessment ? (latest_assessment.risk_category || "Pending") : "Pending Assessment";
       const riskClass = riskCat === "High" ? "kpi-high text-rose" : riskCat === "Moderate" ? "kpi-mod text-amber" : riskCat === "Low" ? "kpi-low text-emerald" : "";
-      const careTier = latest_assessment ? (latest_assessment.care_tier || "Tier 1: Minimal Support") : "Standard Monitoring";
-      const healthScore = latest_assessment ? (latest_assessment.health_status_score ?? 85) : "--";
+      const careTier = latest_assessment ? (latest_assessment.care_tier || "Standard Monitoring") : "Pending Assessment";
+      const healthScore = latest_assessment ? (latest_assessment.health_status_score ?? "--") : "--";
 
       // Katz ADL scores from latest assessment
-      const katzTotal = inp ? (
-        (inp.adl_eating ?? 2) + (inp.adl_bathing ?? 2) + (inp.adl_dressing ?? 2) +
-        (inp.adl_toileting ?? 2) + (inp.adl_moving ?? 2) + (inp.adl_walking ?? 2)
-      ) : 12;
-
-      const adlStatus = ((katzTotal / 12) * 100 >= 70) ? "Independent" : "Dependent";
+      let katzDisplay = "-- (Awaiting Assessment)";
+      if (inp) {
+        const katzTotal = (inp.adl_eating ?? 2) + (inp.adl_bathing ?? 2) + (inp.adl_dressing ?? 2) +
+                          (inp.adl_toileting ?? 2) + (inp.adl_moving ?? 2) + (inp.adl_walking ?? 2);
+        const adlStatus = ((katzTotal / 12) * 100 >= 70) ? "Independent" : "Dependent";
+        katzDisplay = `${katzTotal}/12 (${adlStatus})`;
+      }
 
       // Render Hero Profile
       let html = `
@@ -3699,7 +3822,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
           <div class="dossier-kpi-box">
             <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Katz ADL Independence</div>
-            <div style="font-size: 1.25rem; font-weight: 800; color: #0284c7; margin-top: 4px;">${katzTotal}/12 (${adlStatus})</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: #0284c7; margin-top: 4px;">${katzDisplay}</div>
             <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 4px;">6 Core Functional Activities</div>
           </div>
         </div>
@@ -4326,7 +4449,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (json.success && json.data) {
         state.lastPrediction = json.data;
+
+        // Reveal active results container & hide zero-state cards immediately
+        const zeroStateEl = document.getElementById("results-zero-state");
+        const activeContainerEl = document.getElementById("results-active-container");
+        const cycleZeroEl = document.getElementById("cycle-zero-state");
+        const cycleActiveEl = document.getElementById("cycle-active-container");
+        if (zeroStateEl) zeroStateEl.classList.add("hidden");
+        if (activeContainerEl) activeContainerEl.classList.remove("hidden");
+        if (cycleZeroEl) cycleZeroEl.classList.add("hidden");
+        if (cycleActiveEl) cycleActiveEl.classList.remove("hidden");
+
         renderPredictionResults(json.data);
+
+        // Update profile vitals snapshot right away
+        updateProfileVitalsSnapshot(
+          json.data.calculated_metrics?.adl_score,
+          json.data.predictions?.health_status_score ?? json.data.predictions?.health_score,
+          json.data.predictions?.health_risk_category,
+          state.currentUser?.blood_group || "O+"
+        );
 
         // Snapshot of this assessment's exact inputs BEFORE resetting form!
         const inputSnapshot = {
@@ -4388,11 +4530,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Save to local storage cache as well
         try {
-          localStorage.setItem("elderhealth_last_completed_assessment_v2", JSON.stringify(assessmentRecord));
-          const history = JSON.parse(localStorage.getItem("elderhealth_completed_assessments_v2") || "[]");
+          const userKey = `elderhealth_completed_assessments_user_${currentUserId}`;
+          const history = JSON.parse(localStorage.getItem(userKey) || "[]");
           const filteredHist = history.filter(h => String(h.id) !== String(savedId));
           filteredHist.unshift(assessmentRecord);
-          localStorage.setItem("elderhealth_completed_assessments_v2", JSON.stringify(filteredHist.slice(0, 50)));
+          localStorage.setItem(userKey, JSON.stringify(filteredHist.slice(0, 50)));
 
           if (!window.cachedUserAssessments) window.cachedUserAssessments = [];
           window.cachedUserAssessments = window.cachedUserAssessments.filter(h => String(h.id) !== String(savedId));
