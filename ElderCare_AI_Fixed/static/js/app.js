@@ -636,11 +636,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // ROBUST AUDIO SYNTHESIS & ACOUSTIC ALERT ENGINE (NEURAL TTS + WEBSPEECH FIX)
   // =========================================================================
   window.__elderSpeechBag = window.__elderSpeechBag || [];
+  let activeAudioElement = null;
   let activeSpeechAudio = null;
   let activeSpeechSource = null;
+  let currentSpeechToken = 0;
 
   function isVoicePlaying() {
-    const isAudioTagPlaying = !!(activeSpeechAudio && !activeSpeechAudio.paused);
+    const isAudioTagPlaying = !!(activeAudioElement && !activeAudioElement.paused);
     const isSynthSpeaking = !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
     return isAudioTagPlaying || isSynthSpeaking;
   }
@@ -718,18 +720,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function stopAllSpeechAudio() {
-    if (activeSpeechAudio) {
+    currentSpeechToken++; // Invalidate any in-flight promises, network fetches, or timeouts!
+
+    // 1. Force stop and destroy any existing HTML5 Audio element
+    if (activeAudioElement) {
       try {
-        activeSpeechAudio.pause();
-        activeSpeechAudio.currentTime = 0;
+        activeAudioElement.pause();
+        activeAudioElement.currentTime = 0;
+        activeAudioElement.src = "";
+        activeAudioElement.load();
       } catch (e) {}
-      activeSpeechAudio = null;
+      activeAudioElement = null;
     }
+    activeSpeechAudio = null;
+
+    // 2. Force cancel browser SpeechSynthesis
     if (window.speechSynthesis) {
       try {
         window.speechSynthesis.cancel();
       } catch (e) {}
     }
+
     resetAllVoiceButtonsUI();
   }
 
@@ -847,12 +858,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function speakRobustText(text, requestedLang, options = {}) {
     if (!window.speechSynthesis || !text) return;
+    const token = options.token !== undefined ? options.token : currentSpeechToken;
+
+    // Hard kill any HTML5 audio
+    if (activeAudioElement) {
+      try {
+        activeAudioElement.pause();
+        activeAudioElement.src = "";
+        activeAudioElement.load();
+      } catch (_) {}
+      activeAudioElement = null;
+    }
+    activeSpeechAudio = null;
 
     try {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
       window.speechSynthesis.cancel();
+
+      if (token !== currentSpeechToken) return;
 
       // Audio cue before speech starts
       if (options.playChime !== false) {
@@ -879,20 +904,25 @@ document.addEventListener("DOMContentLoaded", () => {
       utt.onend = (e) => {
         const idx = window.__elderSpeechBag.indexOf(utt);
         if (idx > -1) window.__elderSpeechBag.splice(idx, 1);
-        resetAllVoiceButtonsUI();
-        if (options.onend) options.onend(e);
+        if (token === currentSpeechToken) {
+          resetAllVoiceButtonsUI();
+          if (options.onend) options.onend(e);
+        }
       };
 
       utt.onerror = (e) => {
         console.warn("SpeechSynthesis utterance error:", e);
         const idx = window.__elderSpeechBag.indexOf(utt);
         if (idx > -1) window.__elderSpeechBag.splice(idx, 1);
-        resetAllVoiceButtonsUI();
-        if (options.onerror) options.onerror(e);
+        if (token === currentSpeechToken) {
+          resetAllVoiceButtonsUI();
+          if (options.onerror) options.onerror(e);
+        }
       };
 
       // Slight timeout prevents Chromium synchronous cancel-speak race condition
       setTimeout(() => {
+        if (token !== currentSpeechToken) return;
         try {
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
           window.speechSynthesis.speak(utt);
@@ -908,8 +938,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function playElderSpeech(text, requestedLang, options = {}) {
     if (!text || !String(text).trim()) return;
 
-    // 1. Stop any current speech
+    // 1. Invalidate previous audio and cancel any running speech
     stopAllSpeechAudio();
+    const token = currentSpeechToken;
 
     // 2. Play acoustic chime tone
     if (options.playChime !== false) {
@@ -920,36 +951,68 @@ document.addEventListener("DOMContentLoaded", () => {
     const isHi = (requestedLang === "hi-IN" || requestedLang === "hi" || requestedLang === "hindi");
     const langParam = isHi ? "hi" : "en";
 
-    // 3. High-Fidelity Neural Server TTS (/api/tts)
+    // 3. High-Fidelity Server TTS with strict single-playback guard
     const ttsUrl = `/api/tts?text=${encodeURIComponent(cleanText)}&lang=${langParam}`;
-    const audio = new Audio(ttsUrl);
+    const audio = new Audio();
+    activeAudioElement = audio;
     activeSpeechAudio = audio;
 
-    let fallbackFired = false;
-    const triggerWebSpeechFallback = () => {
-      if (fallbackFired) return;
-      fallbackFired = true;
-      console.warn("Server TTS audio streaming failed/blocked; invoking browser SpeechSynthesis fallback.");
-      speakRobustText(cleanText, requestedLang, { ...options, playChime: false });
+    let fallbackTriggered = false;
+    const executeFallback = (reason) => {
+      if (token !== currentSpeechToken || fallbackTriggered) return;
+      fallbackTriggered = true;
+      console.warn("Server TTS audio streaming failed/blocked; invoking browser SpeechSynthesis fallback due to:", reason);
+
+      // Permanently destroy this audio element so it can NEVER play later!
+      try {
+        audio.pause();
+        audio.src = "";
+        audio.load();
+      } catch (_) {}
+      if (activeAudioElement === audio) activeAudioElement = null;
+      if (activeSpeechAudio === audio) activeSpeechAudio = null;
+
+      // Speak via browser SpeechSynthesis exclusively
+      speakRobustText(cleanText, requestedLang, { ...options, playChime: false, token: token });
     };
 
     audio.onended = (e) => {
-      activeSpeechAudio = null;
+      if (token !== currentSpeechToken) return;
+      if (activeAudioElement === audio) activeAudioElement = null;
+      if (activeSpeechAudio === audio) activeSpeechAudio = null;
       resetAllVoiceButtonsUI();
       if (options.onend) options.onend(e);
     };
 
     audio.onerror = (e) => {
-      activeSpeechAudio = null;
-      resetAllVoiceButtonsUI();
-      triggerWebSpeechFallback();
+      if (token !== currentSpeechToken) return;
+      executeFallback("audio_element_error");
     };
 
+    audio.onplay = () => {
+      if (token !== currentSpeechToken) {
+        audio.pause();
+        audio.src = "";
+        return;
+      }
+      // Audio is actively playing! Guarantee WebSpeech is silenced.
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    };
+
+    audio.src = ttsUrl;
     const playPromise = audio.play();
     if (playPromise !== undefined) {
-      playPromise.catch(err => {
-        console.warn("Audio autoplay blocked by browser policy:", err);
-        triggerWebSpeechFallback();
+      playPromise.then(() => {
+        // Successfully started playing audio! Guarantee speech synthesis is off.
+        if (window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }).catch(err => {
+        if (token !== currentSpeechToken) return; // Discarded
+        if (err.name === "AbortError") return; // Explicitly stopped/interrupted, DO NOT fallback!
+        executeFallback(err.name || "autoplay_policy_blocked");
       });
     }
   }
@@ -7527,6 +7590,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
         if (!isRecording) {
+          stopAllSpeechAudio();
           recognition.lang = selectedLang;
           try {
             recognition.start();
@@ -7542,6 +7606,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Quick Voice Preset Chips
     document.querySelectorAll(".btn-voice-preset-chip").forEach(chip => {
       chip.addEventListener("click", () => {
+        stopAllSpeechAudio();
         const phrase = chip.getAttribute("data-phrase");
         if (!phrase) return;
         const existing = transcriptBox ? transcriptBox.value.trim() : "";
