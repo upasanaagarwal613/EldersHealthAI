@@ -4673,50 +4673,62 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Risk Predictor, 3-Zone Color Range Spectrum (0%-39% High=Red, 40%-69% Mod=Yellow, 70%-100% Low=Green), and Explanation
+  // Risk Predictor, 3-Zone Risk Spectrum (0%-25% Low=Green, 26%-65% Mod=Yellow, 66%-100% High=Red), and Explanation
   function renderRiskPredictorDetails(data, isHi) {
     if (!data || !data.predictions) return;
     const { predictions, care_plan } = data;
-    const scoreVal = parseFloat(predictions.health_status_score != null ? predictions.health_status_score : 64.8);
+    const healthScore = parseFloat(predictions.health_status_score != null ? predictions.health_status_score : 64.8);
     const riskCat = predictions.health_risk_category || "Moderate";
 
-    // Standard clinical health resilience scale (0% - 100%, higher indicates optimal independence):
-    // 70% – 100% : Green (#10b981) -> Low Risk (Tier 1: Independent Wellness)
-    // 40% – 69%  : Yellow (#f59e0b) -> Moderate Risk (Tier 2: Assisted Daily Living)
-    // 0% – 39%   : Red (#ef4444) -> High Risk (Tier 3: Intensive Skilled Nursing)
+    // 1. Calculate Clinical Risk Percentage (0% to 100% Risk, where 0-25% is Low Risk):
+    // Risk % directly complements Health Status Score (Risk = 100 - HealthScore)
+    let riskScoreVal = Math.round((100 - healthScore) * 10) / 10;
+    if (riskCat === "Low") {
+      riskScoreVal = Math.min(24.0, Math.max(2.0, riskScoreVal));
+    } else if (riskCat === "High") {
+      riskScoreVal = Math.max(68.0, Math.min(98.0, riskScoreVal));
+    } else {
+      riskScoreVal = Math.min(64.0, Math.max(27.0, riskScoreVal));
+    }
+
+    // Natural 3-Zone Clinical Risk Scale:
+    // 0% - 25%   : Green (#10b981) -> Low Risk (Tier 1: Independent Wellness)
+    // 26% - 65%  : Yellow (#f59e0b) -> Moderate Risk (Tier 2: Assisted Daily Living)
+    // 66% - 100% : Red (#ef4444) -> High Risk (Tier 3: Intensive Skilled Nursing)
     let zoneKey, zoneColor, zoneNameEn, zoneNameHi, zoneRange, zoneClass;
-    if (riskCat === "Low" || (!riskCat && scoreVal >= 70)) {
+    if (riskCat === "Low" || (!riskCat && riskScoreVal <= 25)) {
       zoneKey = "Low";
       zoneColor = "#10b981"; // Emerald Green
       zoneNameEn = "Low Risk (Green Zone)";
       zoneNameHi = "कम जोखिम (हरा ज़ोन)";
-      zoneRange = "70% – 100%";
+      zoneRange = "0% – 25%";
       zoneClass = "green";
-    } else if (riskCat === "High" || (!riskCat && scoreVal < 40)) {
+    } else if (riskCat === "High" || (!riskCat && riskScoreVal > 65)) {
       zoneKey = "High";
       zoneColor = "#ef4444"; // Red
       zoneNameEn = "High Risk (Red Zone)";
       zoneNameHi = "उच्च जोखिम (लाल ज़ोन)";
-      zoneRange = "0% – 39%";
+      zoneRange = "66% – 100%";
       zoneClass = "red";
     } else {
       zoneKey = "Moderate";
       zoneColor = "#f59e0b"; // Yellow
       zoneNameEn = "Moderate Risk (Yellow Zone)";
       zoneNameHi = "मध्यम जोखिम (पीला ज़ोन)";
-      zoneRange = "40% – 69%";
+      zoneRange = "26% – 65%";
       zoneClass = "yellow";
     }
 
-    // 1. Health Index Dial & Score Number (Exact matching color)
+    // 1. Health Index Dial & Score Number
+    // Shows Senior Health & Wellness Index (0-100)
     const scoreNum = document.getElementById("res-health-score");
     const dialCircle = document.getElementById("score-dial-progress");
     if (scoreNum && dialCircle) {
-      scoreNum.innerText = scoreVal;
+      scoreNum.innerText = healthScore;
       scoreNum.style.color = zoneColor;
       const circumference = 2 * Math.PI * 42; // r=42
-      const clampedScore = Math.min(100, Math.max(0, scoreVal));
-      const offset = circumference - (clampedScore / 100.0) * circumference;
+      const clampedHealth = Math.min(100, Math.max(0, healthScore));
+      const offset = circumference - (clampedHealth / 100.0) * circumference;
       dialCircle.style.strokeDashoffset = offset;
       dialCircle.style.stroke = zoneColor;
     }
@@ -4726,13 +4738,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (zoneTagDot) zoneTagDot.style.backgroundColor = zoneColor;
     if (zoneTagLabel) {
       zoneTagLabel.innerText = isHi 
-        ? `${zoneNameHi} (${zoneRange})` 
-        : `${zoneNameEn} (${zoneRange})`;
+        ? `${zoneNameHi} (${zoneRange} जोखिम)` 
+        : `${zoneNameEn} (${zoneRange} Risk)`;
     }
 
-    // 2. Risk Hero Category & Badge
+    // 2. Risk Hero Category, Badge & Subtitle
     const badge = document.getElementById("res-risk-badge");
     const catEl = document.getElementById("res-risk-category");
+    const descEl = document.getElementById("res-risk-desc");
     if (badge) {
       badge.innerText = isHi 
         ? (zoneKey === "High" ? "उच्च जोखिम (High Risk)" : (zoneKey === "Moderate" ? "मध्यम जोखिम (Moderate Risk)" : "कम जोखिम (Low Risk)"))
@@ -4744,26 +4757,42 @@ document.addEventListener("DOMContentLoaded", () => {
         ? (zoneKey === "High" ? "उच्च स्वास्थ्य जोखिम (High Health Risk)" : (zoneKey === "Moderate" ? "मध्यम स्वास्थ्य जोखिम (Moderate Health Risk)" : "कम स्वास्थ्य जोखिम (Low Health Risk)"))
         : `${zoneKey} Health Risk`;
     }
+    if (descEl) {
+      if (zoneKey === "Low") {
+        descEl.innerText = isHi
+          ? "दैनिक जीवन में पूर्ण आत्मनिर्भरता और नियमित रोकथाम संबंधी स्वास्थ्य निगरानी।"
+          : "Optimal independent functional status with preventative routine wellness monitoring.";
+      } else if (zoneKey === "Moderate") {
+        descEl.innerText = isHi
+          ? "दैनिक जीवन में कुछ सहायता की आवश्यकता और अस्पताल में भर्ती से बचाव के लिए क्लिनिकल निगरानी।"
+          : "Functional ADL assistance required with structured clinical monitoring to prevent hospitalizations.";
+      } else {
+        descEl.innerText = isHi
+          ? "दैनिक कार्यों में पूर्ण देखभालकर्ता सहायता और निरंतर गहन क्लिनिकल निगरानी अनिवार्य।"
+          : "Intensive skilled clinical monitoring and dedicated full-time caregiver assistance required.";
+      }
+    }
 
     // 3. Spectrum Pointer Pin position and user tag
-    const clampedVal = Math.max(0, Math.min(100, scoreVal));
+    // Pin points to exact Risk % (e.g. 16% for Low Risk)
+    const clampedRisk = Math.max(0, Math.min(100, riskScoreVal));
     const pin = document.getElementById("spectrum-marker-pin");
     const pinBubble = document.getElementById("pin-bubble-text");
-    if (pin) pin.style.left = `${clampedVal}%`;
+    if (pin) pin.style.left = `${clampedRisk}%`;
     if (pinBubble) {
-      pinBubble.innerText = `${clampedVal}%`;
+      pinBubble.innerText = `${clampedRisk}%`;
       pinBubble.style.borderColor = zoneColor;
     }
 
     const userScoreTag = document.getElementById("spectrum-user-score-val");
     const userZoneTag = document.getElementById("spectrum-user-zone-name");
-    if (userScoreTag) userScoreTag.innerText = `${clampedVal}%`;
+    if (userScoreTag) userScoreTag.innerText = `${clampedRisk}%`;
     if (userZoneTag) {
       userZoneTag.innerText = isHi ? `${zoneNameHi}` : `${zoneNameEn}`;
       userZoneTag.style.color = zoneColor;
     }
 
-    // Spectrum Active Segments (Track: 0-39% Red High, 40-69% Yellow Mod, 70-100% Green Low)
+    // Spectrum Active Segments (Track: 0-25% Green Low, 26-65% Yellow Mod, 66-100% Red High)
     const segLow = document.getElementById("spectrum-seg-low");
     const segMod = document.getElementById("spectrum-seg-mod");
     const segHigh = document.getElementById("spectrum-seg-high");
@@ -4782,25 +4811,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (youLieInText) {
       if (isHi) {
-        youLieInText.innerHTML = `आप अपने नैदानिक मूल्यांकन के अनुसार <strong>${zoneNameHi} (${zoneRange})</strong> में आते हैं। आपका समग्र हेल्थ इंडेक्स स्कोर <strong>${scoreVal}%</strong> है।`;
+        youLieInText.innerHTML = `आप अपने नैदानिक मूल्यांकन के अनुसार <strong>${zoneNameHi} (${zoneRange})</strong> में आते हैं। आपका अनुमानित जोखिम इंडेक्स <strong>${riskScoreVal}%</strong> है (समग्र स्वास्थ्य स्कोर: <strong>${healthScore}/100</strong>)।`;
       } else {
-        youLieInText.innerHTML = `You lie in the <strong>${zoneNameEn} tier (${zoneRange})</strong> based on your clinical assessment. Your overall health status score is <strong>${scoreVal}%</strong>.`;
+        youLieInText.innerHTML = `You lie in the <strong>${zoneNameEn} tier (${zoneRange})</strong> based on your clinical assessment. Your estimated clinical risk index is <strong>${riskScoreVal}%</strong> (Overall Health Index: <strong>${healthScore}/100</strong>).`;
       }
     }
 
     if (meaningBody) {
       if (zoneKey === "Low") {
         meaningBody.innerText = isHi
-          ? "कम जोखिम (Low Risk: 70% – 100%) का अर्थ है कि आपकी शारीरिक आत्मनिर्भरता मजबूत है और आपके सभी महत्वपूर्ण स्वास्थ्य मानक (ब्लड प्रेशर, पल्स, शुगर) सामान्य सीमा में हैं। आपको दैनिक कार्यों में न्यूनतम बाहरी सहायता की आवश्यकता है। नियमित सैर, संतुलित आहार और समय पर स्वास्थ्य जांच से आप पूर्णतः स्वस्थ रह सकते हैं।"
-          : "A Low Risk classification (70% – 100%) indicates that your functional independence is strong and vital signs are within healthy target ranges. You require minimal external assistance for daily activities. Routine preventative checkups, light daily physical activity (e.g. 20-minute walk), and staying well-hydrated will maintain your optimal health.";
+          ? "कम जोखिम (Low Risk: 0% – 25% जोखिम) का अर्थ है कि आपकी शारीरिक आत्मनिर्भरता मजबूत है और आपके सभी महत्वपूर्ण स्वास्थ्य मानक (ब्लड प्रेशर, पल्स, शुगर) सामान्य सीमा में हैं। आपको दैनिक कार्यों में न्यूनतम बाहरी सहायता की आवश्यकता है। नियमित सैर, संतुलित आहार और समय पर स्वास्थ्य जांच से आप पूर्णतः स्वस्थ रह सकते हैं।"
+          : "A Low Risk classification (0% – 25% Risk Index) indicates that your functional independence is strong and clinical vulnerability is minimal. You require minimal external assistance for daily activities. Routine preventative checkups, light daily physical activity (e.g. 20-minute walk), and staying well-hydrated will maintain your optimal health.";
       } else if (zoneKey === "Moderate") {
         meaningBody.innerText = isHi
-          ? "मध्यम जोखिम (Moderate Risk: 40% – 69%) का अर्थ है कि आपको दैनिक जीवन की कुछ गतिविधियों (जैसे चलने-फिरने, नियमित दवा समय पर लेने, या ब्लड प्रेशर/शुगर निगरानी) में सहायता की आवश्यकता है। हालांकि यह कोई आपातकालीन स्थिति नहीं है, लेकिन स्थिति को बिगड़ने और अस्पताल जाने से रोकने के लिए नियमित नर्सिंग समीक्षा व गिर-पड़ने से बचाव आवश्यक है।"
-          : "A Moderate Risk classification (40% – 69%) indicates that you need structured daily assistance with certain Activities of Daily Living (ADLs) such as mobility support, medication management, or scheduled vitals tracking. While not an acute emergency, structured weekly oversight and fall precautions are advised to prevent clinical escalation.";
+          ? "मध्यम जोखिम (Moderate Risk: 26% – 65% जोखिम) का अर्थ है कि आपको दैनिक जीवन की कुछ गतिविधियों (जैसे चलने-फिरने, नियमित दवा समय पर लेने, या ब्लड प्रेशर/शुगर निगरानी) में सहायता की आवश्यकता है। हालांकि यह कोई आपातकालीन स्थिति नहीं है, लेकिन स्थिति को बिगड़ने और अस्पताल जाने से रोकने के लिए नियमित नर्सिंग समीक्षा व गिर-पड़ने से बचाव आवश्यक है।"
+          : "A Moderate Risk classification (26% – 65% Risk Index) indicates that you need structured daily assistance with certain Activities of Daily Living (ADLs) such as mobility support, medication management, or scheduled vitals tracking. While not an acute emergency, structured weekly oversight and fall precautions are advised to prevent clinical escalation.";
       } else {
         meaningBody.innerText = isHi
-          ? "उच्च जोखिम (High Risk: 0% – 39%) का अर्थ है कि स्वास्थ्य में गंभीर संवेदनशीलता है, जिसके कारण दैनिक कार्यों में पूर्ण देखभालकर्ता सहायता (8-16+ घंटे) और डॉक्टर की निरंतर निगरानी अनिवार्य है। वाइटल्स में अचानक बदलाव या गिरने का जोखिम अधिक रहता है, अतः तत्काल चिकित्सकीय परामर्श और सुरक्षा व्यवस्था जरूरी है।"
-          : "A High Risk classification (0% – 39%) indicates significant clinical vulnerability requiring intensive surveillance and dedicated caregiver assistance (8–16+ hours/day). Frequent vitals monitoring (blood pressure, glucose, oxygenation), strict fall precautions, and rapid physician consultation are crucial to maintain safety.";
+          ? "उच्च जोखिम (High Risk: 66% – 100% जोखिम) का अर्थ है कि स्वास्थ्य में गंभीर संवेदनशीलता है, जिसके कारण दैनिक कार्यों में पूर्ण देखभालकर्ता सहायता (8-16+ घंटे) और डॉक्टर की निरंतर निगरानी अनिवार्य है। वाइटल्स में अचानक बदलाव या गिरने का जोखिम अधिक रहता है, अतः तत्काल चिकित्सकीय परामर्श और सुरक्षा व्यवस्था जरूरी है।"
+          : "A High Risk classification (66% – 100% Risk Index) indicates significant clinical vulnerability requiring intensive clinical surveillance and dedicated caregiver assistance (8–16+ hours/day). Frequent vitals monitoring (blood pressure, glucose, oxygenation), strict fall precautions, and rapid physician consultation are crucial to maintain safety.";
       }
     }
   }
