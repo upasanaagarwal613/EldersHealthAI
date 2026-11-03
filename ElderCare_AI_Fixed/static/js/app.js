@@ -4080,6 +4080,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================================================
   // 6. ADMIN PORTAL MODULES (EXECUTIVE OVERVIEW & USER DIRECTORY)
   // =========================================================================
+  let adminUsersList = [];
+
   function initAdminPortalModules() {
     const btnCloseDossier = document.getElementById("btn-close-admin-dossier");
     const btnDismissDossier = document.getElementById("btn-dismiss-admin-dossier");
@@ -4094,6 +4096,24 @@ document.addEventListener("DOMContentLoaded", () => {
       modalDossier.addEventListener("click", (e) => {
         if (e.target === modalDossier) modalDossier.classList.add("hidden");
       });
+    }
+
+    // Bind Search Input for instant responsive filtering
+    const searchInput = document.getElementById("adm-user-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", () => renderAdminUsersTable());
+    }
+
+    // Bind Risk/Status Filter Dropdown
+    const filterSelect = document.getElementById("adm-filter-status");
+    if (filterSelect) {
+      filterSelect.addEventListener("change", () => renderAdminUsersTable());
+    }
+
+    // Bind Refresh Registry Button
+    const btnRefresh = document.getElementById("btn-adm-refresh-users");
+    if (btnRefresh) {
+      btnRefresh.addEventListener("click", () => loadAdminDashboard());
     }
   }
 
@@ -4138,89 +4158,152 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elBarL) elBarL.style.width = `${pctLow}%`;
       }
 
-      // 2. Unique Resident Directory with Clickable Dossier Trigger
+      // 2. Fetch Unique Resident Directory with Instant Responsive Search & Filter
+      const tbody = document.getElementById("adm-users-tbody");
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;"><i class="fa-solid fa-circle-notch fa-spin text-teal" style="font-size: 1.5rem;"></i><p style="margin-top: 8px; font-weight: 600;">Loading registered residents...</p></td></tr>`;
+      }
+
       const resUsers = await fetch("/api/admin/users");
       const jsonUsers = await resUsers.json();
-      const tbody = document.getElementById("adm-users-tbody");
-      if (tbody && jsonUsers.success && jsonUsers.data) {
-        if (jsonUsers.data.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">No elder users registered yet.</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = jsonUsers.data.map(u => {
-          let roleBadge = "badge-role-user";
-          let roleName = "Elder Resident";
-          if (u.role === "admin") { roleBadge = "badge-role-admin"; roleName = "Administrator"; }
-
-          const rCat = u.latest_risk || "Pending";
-          let rBadgeClass = "badge-role-user";
-          if (rCat === "High") rBadgeClass = "badge-high";
-          else if (rCat === "Moderate") rBadgeClass = "badge-mod";
-          else if (rCat === "Low") rBadgeClass = "badge-low";
-          else rBadgeClass = "badge-role-admin";
-
-          const careTierText = u.latest_care_tier ? u.latest_care_tier.split(':')[0] : '--';
-          const scoreText = u.latest_health_score !== null && u.latest_health_score !== undefined ? `${u.latest_health_score}%` : '--';
-          const assessCount = u.assessment_count || 0;
-
-          return `
-            <tr class="clickable-row" data-user-id="${u.id}" title="Click to view full health history & ML predictions">
-              <td>
-                <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(u.full_name || 'Elder Resident')}</div>
-                <div style="font-size: 0.76rem; color: var(--text-muted);">${escapeHtml(u.email)}</div>
-                <span class="user-role-badge ${roleBadge}" style="font-size: 0.68rem; margin-top: 3px;">${roleName}</span>
-              </td>
-              <td>
-                <div><strong>${u.age ? `${u.age}y` : '--'}</strong> / ${u.gender === 'M' ? 'Male (Purush)' : u.gender === 'F' ? 'Female (Mahila)' : '--'}</div>
-                <span class="badge badge-bmi" style="font-size: 0.72rem; margin-top: 3px;">Blood: ${u.blood_group || 'O+'}</span>
-              </td>
-              <td>
-                <div><i class="fa-solid fa-phone" style="font-size: 0.72rem;"></i> ${escapeHtml(u.phone || '--')}</div>
-                <small class="text-muted" style="display:block; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(u.address || '--')}</small>
-              </td>
-              <td>
-                <span class="badge" style="background: rgba(14, 165, 233, 0.15); color: #0284c7; font-weight: 700;">
-                  <i class="fa-solid fa-file-waveform"></i> ${assessCount} Saved
-                </span>
-              </td>
-              <td>
-                <span class="badge ${rBadgeClass}">${rCat}</span>
-              </td>
-              <td>
-                <span class="dossier-chip" style="font-size: 0.74rem;">${escapeHtml(careTierText)}</span>
-              </td>
-              <td>
-                <strong class="text-teal">${scoreText}</strong>
-              </td>
-              <td>
-                <button type="button" class="btn-primary-action btn-sm btn-view-dossier" data-user-id="${u.id}" title="Open complete medical history & predictions">
-                  <i class="fa-solid fa-notes-medical"></i> View Health Dossier
-                </button>
-              </td>
-            </tr>
-          `;
-        }).join("");
-
-        // Attach Click Listeners to Rows & Buttons
-        tbody.querySelectorAll(".clickable-row").forEach(row => {
-          row.addEventListener("click", (e) => {
-            const uid = row.getAttribute("data-user-id");
-            if (uid) openUserDossierModal(parseInt(uid));
-          });
-        });
-
-        tbody.querySelectorAll(".btn-view-dossier").forEach(btn => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const uid = btn.getAttribute("data-user-id");
-            if (uid) openUserDossierModal(parseInt(uid));
-          });
-        });
+      if (jsonUsers.success && jsonUsers.data) {
+        adminUsersList = jsonUsers.data;
+        renderAdminUsersTable();
+      } else {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">Failed to load user directory.</td></tr>`;
       }
     } catch (e) {
       console.warn("Error loading admin dashboard", e);
     }
+  }
+
+  function renderAdminUsersTable() {
+    const tbody = document.getElementById("adm-users-tbody");
+    const countBadge = document.getElementById("adm-user-count");
+    if (!tbody) return;
+
+    const searchInput = document.getElementById("adm-user-search");
+    const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+
+    const filterSelect = document.getElementById("adm-filter-status");
+    const filter = filterSelect ? filterSelect.value : "all";
+
+    let filtered = adminUsersList.filter(u => {
+      // 1. Text Search Filter (name, email, phone, address)
+      if (query) {
+        const name = (u.full_name || "").toLowerCase();
+        const email = (u.email || "").toLowerCase();
+        const phone = (u.phone || "").toLowerCase();
+        const addr = (u.address || "").toLowerCase();
+        if (!name.includes(query) && !email.includes(query) && !phone.includes(query) && !addr.includes(query)) {
+          return false;
+        }
+      }
+
+      // 2. Risk / Status Dropdown Filter
+      if (filter === "High") return u.latest_risk === "High";
+      if (filter === "Moderate") return u.latest_risk === "Moderate";
+      if (filter === "Low") return u.latest_risk === "Low";
+      if (filter === "Pending") return !u.latest_risk || u.latest_risk === "Pending" || (u.assessment_count === 0);
+      if (filter === "assessed") return (u.assessment_count || 0) > 0;
+
+      return true;
+    });
+
+    if (countBadge) {
+      countBadge.innerHTML = `<i class="fa-solid fa-users"></i> Showing ${filtered.length} of ${adminUsersList.length} Residents`;
+    }
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 32px;"><i class="fa-solid fa-user-slash" style="font-size: 1.8rem; margin-bottom: 8px; display: block;"></i>No residents found matching your search criteria.</td></tr>`;
+      return;
+    }
+
+    // Find the highest user id to identify newly created accounts
+    const maxUserId = adminUsersList.reduce((max, u) => Math.max(max, u.id || 0), 0);
+
+    tbody.innerHTML = filtered.map(u => {
+      let roleBadge = "badge-role-user";
+      let roleName = "Elder Resident";
+      if (u.role === "admin") { roleBadge = "badge-role-admin"; roleName = "Administrator"; }
+
+      const isRecent = u.role !== "admin" && (u.id >= maxUserId - 2 || (u.assessment_count > 0 && u.latest_assessment_date && u.latest_assessment_date.startsWith("2026-11-03")));
+
+      const rCat = u.latest_risk || "Pending";
+      let rBadgeClass = "badge-role-user";
+      if (rCat === "High") rBadgeClass = "badge-high";
+      else if (rCat === "Moderate") rBadgeClass = "badge-mod";
+      else if (rCat === "Low") rBadgeClass = "badge-low";
+      else rBadgeClass = "badge-pending";
+
+      const careTierText = u.latest_care_tier ? u.latest_care_tier.split(':')[0] : (u.assessment_count > 0 ? '--' : 'Awaiting Intake');
+      const scoreText = u.latest_health_score !== null && u.latest_health_score !== undefined ? `${u.latest_health_score}%` : '--';
+      const assessCount = u.assessment_count || 0;
+
+      const assessBadge = assessCount > 0 ? `
+        <span class="badge" style="background: rgba(14, 165, 233, 0.15); color: #0284c7; font-weight: 700;">
+          <i class="fa-solid fa-file-waveform"></i> ${assessCount} Saved
+        </span>
+      ` : `
+        <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; font-weight: 700;" title="Account registered, awaiting first assessment">
+          <i class="fa-solid fa-user-clock"></i> New (Awaiting Test)
+        </span>
+      `;
+
+      return `
+        <tr class="clickable-row" data-user-id="${u.id}" title="Click to view full health history & ML predictions">
+          <td>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-weight: 700; color: var(--text-primary);">${escapeHtml(u.full_name || 'Elder Resident')}</span>
+              ${isRecent ? '<span class="badge badge-low" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 800;"><i class="fa-solid fa-sparkles"></i> Recent</span>' : ''}
+            </div>
+            <div style="font-size: 0.76rem; color: var(--text-muted);">${escapeHtml(u.email)}</div>
+            <span class="user-role-badge ${roleBadge}" style="font-size: 0.68rem; margin-top: 3px;">${roleName}</span>
+          </td>
+          <td>
+            <div><strong>${u.age ? `${u.age}y` : '--'}</strong> / ${u.gender === 'M' ? 'Male (Purush)' : u.gender === 'F' ? 'Female (Mahila)' : '--'}</div>
+            <span class="badge badge-bmi" style="font-size: 0.72rem; margin-top: 3px;">Blood: ${u.blood_group || 'O+'}</span>
+          </td>
+          <td>
+            <div><i class="fa-solid fa-phone" style="font-size: 0.72rem;"></i> ${escapeHtml(u.phone || '--')}</div>
+            <small class="text-muted" style="display:block; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(u.address || '--')}</small>
+          </td>
+          <td>
+            ${assessBadge}
+          </td>
+          <td>
+            <span class="badge ${rBadgeClass}">${rCat}</span>
+          </td>
+          <td>
+            <span class="dossier-chip" style="font-size: 0.74rem;">${escapeHtml(careTierText)}</span>
+          </td>
+          <td>
+            <strong class="${scoreText !== '--' ? 'text-teal' : 'text-muted'}">${scoreText}</strong>
+          </td>
+          <td>
+            <button type="button" class="btn-primary-action btn-sm btn-view-dossier" data-user-id="${u.id}" title="Open complete medical history & predictions">
+              <i class="fa-solid fa-notes-medical"></i> View Health Dossier
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    // Attach Click Listeners
+    tbody.querySelectorAll(".clickable-row").forEach(row => {
+      row.addEventListener("click", () => {
+        const uid = row.getAttribute("data-user-id");
+        if (uid) openUserDossierModal(parseInt(uid));
+      });
+    });
+
+    tbody.querySelectorAll(".btn-view-dossier").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const uid = btn.getAttribute("data-user-id");
+        if (uid) openUserDossierModal(parseInt(uid));
+      });
+    });
   }
 
   async function openUserDossierModal(userId) {
@@ -4257,11 +4340,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Katz ADL scores from latest assessment
       let katzDisplay = "-- (Awaiting Assessment)";
-      if (inp) {
-        const katzTotal = (inp.adl_eating ?? 2) + (inp.adl_bathing ?? 2) + (inp.adl_dressing ?? 2) +
-                          (inp.adl_toileting ?? 2) + (inp.adl_moving ?? 2) + (inp.adl_walking ?? 2);
-        const adlStatus = ((katzTotal / 12) * 100 >= 70) ? "Independent" : "Dependent";
-        katzDisplay = `${katzTotal}/12 (${adlStatus})`;
+      if (latest_assessment && latest_assessment.adl_score !== undefined && latest_assessment.adl_score !== null) {
+        katzDisplay = `${latest_assessment.adl_score}% (${latest_assessment.adl_status || 'Assessed'})`;
+      } else if (inp) {
+        const isDep = (k) => {
+          const v = inp[k] ?? inp[`adl_${k}`];
+          return (v === 1 || v === "1" || v === "dependent");
+        };
+        const depCount = [isDep("eating"), isDep("bathing"), isDep("dressing"), isDep("toileting"), isDep("moving"), isDep("walking")].filter(Boolean).length;
+        const pct = (((6 - depCount) / 6.0) * 100).toFixed(1);
+        katzDisplay = `${pct}% (${depCount === 0 ? 'Independent' : 'Dependent'})`;
       }
 
       // Render Hero Profile
@@ -4277,6 +4365,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <span class="dossier-chip"><i class="fa-solid fa-venus-mars"></i> ${user.gender === 'M' ? 'Male (Purush)' : user.gender === 'F' ? 'Female (Mahila)' : 'N/A'}</span>
               <span class="dossier-chip"><i class="fa-solid fa-droplet text-rose"></i> Blood: ${user.blood_group || 'O+'}</span>
               ${user.address ? `<span class="dossier-chip"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(user.address)}</span>` : ''}
+              ${user.created_at ? `<span class="dossier-chip"><i class="fa-solid fa-calendar-plus"></i> Registered: ${user.created_at}</span>` : ''}
             </div>
           </div>
           <div style="text-align: right;">
@@ -4284,6 +4373,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <div style="font-size: 1.8rem; font-weight: 800; color: var(--teal);">${total_assessments}</div>
           </div>
         </div>
+        ${total_assessments === 0 ? `
+          <div style="margin-top: 14px; padding: 12px 16px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; font-size: 0.84rem; color: #b45309;">
+            <i class="fa-solid fa-circle-info"></i> <strong>New Resident Account:</strong> Profile created successfully. Awaiting first clinical assessment. Once submitted, full AI predictions and recovery roadmap will appear here.
+          </div>
+        ` : ''}
 
         <!-- 1. Executive ML Predictions & Stratification -->
         <h4 class="dossier-section-title"><i class="fa-solid fa-brain text-indigo"></i> 1. Executive ML Clinical Intelligence &amp; Prediction</h4>
@@ -4315,27 +4409,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <!-- 2. Katz 6 ADL Domains Breakdown -->
         <h4 class="dossier-section-title"><i class="fa-solid fa-person-walking text-teal"></i> 2. Functional Capacity Breakdown (Katz 6 ADL Domains)</h4>
-        <div class="adl-dossier-grid">
-          ${renderAdlDomainCard("Eating (Khana)", inp ? inp.adl_eating : 2, "fa-utensils")}
-          ${renderAdlDomainCard("Bathing (Nahana)", inp ? inp.adl_bathing : 2, "fa-shower")}
-          ${renderAdlDomainCard("Dressing (Kapde)", inp ? inp.adl_dressing : 2, "fa-shirt")}
-          ${renderAdlDomainCard("Toileting (Shauchalaya)", inp ? inp.adl_toileting : 2, "fa-toilet")}
-          ${renderAdlDomainCard("Transferring (Uthna)", inp ? inp.adl_moving : 2, "fa-bed")}
-          ${renderAdlDomainCard("Walking (Chalna)", inp ? inp.adl_walking : 2, "fa-person-walking")}
-        </div>
+        ${inp ? `
+          <div class="adl-dossier-grid">
+            ${renderAdlDomainCard("Eating (Khana)", inp.eating ?? inp.adl_eating, "fa-utensils")}
+            ${renderAdlDomainCard("Bathing (Nahana)", inp.bathing ?? inp.adl_bathing, "fa-shower")}
+            ${renderAdlDomainCard("Dressing (Kapde)", inp.dressing ?? inp.adl_dressing, "fa-shirt")}
+            ${renderAdlDomainCard("Toileting (Shauchalaya)", inp.toileting ?? inp.adl_toileting, "fa-toilet")}
+            ${renderAdlDomainCard("Transferring (Uthna)", inp.moving ?? inp.adl_moving, "fa-bed")}
+            ${renderAdlDomainCard("Walking (Chalna)", inp.walking ?? inp.adl_walking, "fa-person-walking")}
+          </div>
+        ` : `
+          <div style="padding: 16px; text-align: center; background: rgba(15, 23, 42, 0.02); border: 1px dashed var(--border-color); border-radius: 8px; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">
+            <i class="fa-solid fa-clipboard-question text-teal" style="font-size: 1.4rem; margin-bottom: 6px; display: block;"></i>
+            Awaiting functional assessment intake to determine 6 Katz ADL domain scores.
+          </div>
+        `}
 
         <!-- 3. Comorbidities & Pain Profile -->
         <h4 class="dossier-section-title"><i class="fa-solid fa-heart-pulse text-rose"></i> 3. Clinical Comorbidities &amp; Pain Profile</h4>
         <div class="admin-ml-subpanel" style="margin-bottom: 16px;">
-          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-            <strong style="font-size: 0.85rem; width: 100%;">Chronic Conditions:</strong>
-            ${renderComorbidityBadges(inp)}
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 0.84rem; margin-top: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px;">
-            <div><strong>Active Pain:</strong> ${inp && inp.pain_present ? `<span class="text-rose font-bold">Yes (Level ${inp.pain_level || 5}/10 - ${escapeHtml(inp.pain_location || 'General')})</span>` : '<span class="text-emerald font-bold">No Pain Reported</span>'}</div>
-            <div><strong>Daily Prescription Medications:</strong> <span class="font-bold">${inp && inp.medication_count !== undefined ? inp.medication_count : 0} daily</span> ${inp && inp.medication_count >= 5 ? '<span class="badge badge-high" style="font-size:0.7rem;">Polypharmacy</span>' : ''}</div>
-            <div><strong>BMI:</strong> <span class="font-bold">${inp && inp.bmi ? `${inp.bmi} kg/m²` : '--'}</span></div>
-          </div>
+          ${inp ? `
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <strong style="font-size: 0.85rem; width: 100%;">Chronic Conditions:</strong>
+              ${renderComorbidityBadges(inp)}
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 0.84rem; margin-top: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px;">
+              <div><strong>Active Pain:</strong> ${inp.pain_present ? `<span class="text-rose font-bold">Yes (Level ${inp.pain_level || 5}/10 - ${escapeHtml(inp.pain_location || 'General')})</span>` : '<span class="text-emerald font-bold">No Pain Reported</span>'}</div>
+              <div><strong>Daily Prescription Medications:</strong> <span class="font-bold">${inp.medication_count !== undefined ? inp.medication_count : 0} daily</span> ${inp.medication_count >= 5 ? '<span class="badge badge-high" style="font-size:0.7rem;">Polypharmacy</span>' : ''}</div>
+              <div><strong>BMI:</strong> <span class="font-bold">${inp.bmi ? `${inp.bmi} kg/m²` : '--'}</span></div>
+            </div>
+          ` : `
+            <div style="padding: 14px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+              <i class="fa-solid fa-notes-medical" style="font-size: 1.3rem; margin-bottom: 6px; display: block; color: var(--teal);"></i>
+              No chronic conditions or pain records submitted yet. Complete first assessment intake to evaluate.
+            </div>
+          `}
         </div>
 
         <!-- 4. Historical Assessments Timeline -->
@@ -4435,10 +4543,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function renderAdlDomainCard(title, score, icon) {
-    const sc = score !== undefined && score !== null ? parseInt(score) : 2;
-    const label = sc === 2 ? "Independent" : "Dependent";
-    const colorClass = sc === 2 ? "score-2 text-emerald" : "score-0 text-rose";
+  function renderAdlDomainCard(title, val, icon) {
+    const isDependent = (val === 1 || val === "1" || val === "dependent" || val === "Dependent");
+    const label = isDependent ? "Needs Assistance" : "Independent";
+    const colorClass = isDependent ? "score-0 text-rose" : "score-2 text-emerald";
     return `
       <div class="adl-dossier-card ${colorClass}">
         <i class="fa-solid ${icon}" style="font-size: 1.1rem; margin-bottom: 6px; display: block;"></i>

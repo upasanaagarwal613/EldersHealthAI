@@ -14103,3 +14103,29 @@ body.theme-light .strength-check-item.valid {
   background: #ef4444 !important;
   color: #ffffff !important;
 }
+
+
+/* Admin Directory Toolbar & Pending Status Badge */
+.badge-pending {
+  background: rgba(148, 163, 184, 0.18) !important;
+  color: #64748b !important;
+  font-weight: 600 !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+}
+
+body.theme-light .badge-pending {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+.adm-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: rgba(15, 23, 42, 0.03);
+  border-bottom: 1px solid var(--border-color);
+}

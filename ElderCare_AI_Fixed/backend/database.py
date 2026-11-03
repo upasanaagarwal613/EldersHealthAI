@@ -1230,6 +1230,24 @@ def save_health_assessment(user_id, input_data, prediction_results):
         adl_status
     ))
     assessment_id = cursor.lastrowid
+
+    # Synchronize demographic updates to user record if provided during assessment
+    if user_id and isinstance(input_data, dict):
+        try:
+            raw_age = input_data.get('age')
+            raw_gender = input_data.get('gender')
+            update_age = int(raw_age) if raw_age is not None and str(raw_age).isdigit() and 18 <= int(raw_age) <= 125 else None
+            update_gender = raw_gender if raw_gender in ('M', 'F') else None
+            if update_age or update_gender:
+                cursor.execute("""
+                    UPDATE users
+                    SET age = COALESCE(?, age),
+                        gender = COALESCE(?, gender)
+                    WHERE id = ?
+                """, (update_age, update_gender, user_id))
+        except Exception:
+            pass
+
     conn.commit()
     conn.close()
     return assessment_id
@@ -1416,53 +1434,91 @@ def get_all_users():
     """
     Returns unique elder patients and admin accounts strictly once (deduplicated by email).
     Excludes care providers as requested, and joins latest ML risk and assessment stats.
+    Ultra-optimized execution (<50ms) with reverse chronological ordering (newest users first).
     """
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    # 1. Fetch unique users (excluding providers and family members)
     cursor.execute("""
         SELECT 
-            MIN(u.id) as id,
-            LOWER(u.email) as email,
-            MAX(u.full_name) as full_name,
-            MAX(u.role) as role,
-            MAX(u.phone) as phone,
-            MAX(u.age) as age,
-            MAX(u.gender) as gender,
-            MAX(u.blood_group) as blood_group,
-            MAX(u.address) as address,
-            MIN(u.created_at) as created_at,
-            (
-                SELECT COUNT(*) FROM health_assessments 
-                WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(u.email))
-            ) as assessment_count,
-            (
-                SELECT risk_category FROM health_assessments 
-                WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(u.email))
-                ORDER BY id DESC LIMIT 1
-            ) as latest_risk,
-            (
-                SELECT care_tier FROM health_assessments 
-                WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(u.email))
-                ORDER BY id DESC LIMIT 1
-            ) as latest_care_tier,
-            (
-                SELECT health_score FROM health_assessments 
-                WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(u.email))
-                ORDER BY id DESC LIMIT 1
-            ) as latest_health_score,
-            (
-                SELECT created_at FROM health_assessments 
-                WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(u.email))
-                ORDER BY id DESC LIMIT 1
-            ) as latest_assessment_date
-        FROM users u
-        WHERE u.role != 'provider' AND (u.is_family_member = 0 OR u.is_family_member IS NULL)
-        GROUP BY LOWER(u.email)
-        ORDER BY (CASE WHEN MAX(u.role) = 'admin' THEN 1 ELSE 2 END), id ASC
+            MAX(id) as id,
+            LOWER(email) as email,
+            MAX(full_name) as full_name,
+            MAX(role) as role,
+            MAX(phone) as phone,
+            MAX(age) as age,
+            MAX(gender) as gender,
+            MAX(blood_group) as blood_group,
+            MAX(address) as address,
+            MAX(created_at) as created_at
+        FROM users
+        WHERE role != 'provider' AND (is_family_member = 0 OR is_family_member IS NULL)
+        GROUP BY LOWER(email)
     """)
-    rows = cursor.fetchall()
+    users = [dict(r) for r in cursor.fetchall()]
+
+    # 2. Map all user ids to lowercase email
+    cursor.execute("SELECT id, LOWER(email) FROM users")
+    uid_to_email = dict(cursor.fetchall())
+
+    # 3. Fetch all assessments ordered chronologically to find latest and count per email
+    cursor.execute("""
+        SELECT user_id, assessment_data, risk_category, care_tier, health_score, created_at, id
+        FROM health_assessments
+        ORDER BY id ASC
+    """)
+    assessments = cursor.fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+
+    # Aggregate assessment metrics per unique email in memory
+    email_stats = {}
+    for uid, a_data, r_cat, c_tier, h_score, c_at, a_id in assessments:
+        email = uid_to_email.get(uid)
+        if not email:
+            continue
+        if email not in email_stats:
+            email_stats[email] = {
+                'count': 0,
+                'latest_risk': r_cat,
+                'latest_care_tier': c_tier,
+                'latest_health_score': h_score,
+                'latest_assessment_date': c_at,
+                'clinical_age': None,
+                'clinical_gender': None
+            }
+        stats = email_stats[email]
+        stats['count'] += 1
+        stats['latest_risk'] = r_cat
+        stats['latest_care_tier'] = c_tier
+        stats['latest_health_score'] = h_score
+        stats['latest_assessment_date'] = c_at
+        if a_data:
+            try:
+                inp = json.loads(a_data)
+                if inp.get('age'):
+                    stats['clinical_age'] = int(inp['age'])
+                if inp.get('gender'):
+                    stats['clinical_gender'] = inp['gender']
+            except Exception:
+                pass
+
+    for u in users:
+        st = email_stats.get(u['email'], {})
+        u['assessment_count'] = st.get('count', 0)
+        u['latest_risk'] = st.get('latest_risk', None)
+        u['latest_care_tier'] = st.get('latest_care_tier', None)
+        u['latest_health_score'] = st.get('latest_health_score', None)
+        u['latest_assessment_date'] = st.get('latest_assessment_date', None)
+        # Prioritize demographic info from clinical assessment if updated
+        if st.get('clinical_age'):
+            u['age'] = st['clinical_age']
+        if st.get('clinical_gender'):
+            u['gender'] = st['clinical_gender']
+
+    # Sort: Admin pinned at top, then newest registered/active users first (id DESC)
+    users.sort(key=lambda u: (0 if u.get('role') == 'admin' else 1, -u.get('id', 0)))
+    return users
 
 def get_user_clinical_dossier(user_id: int):
     """

@@ -3078,6 +3078,31 @@
             <p>Showing unique residents (1 row per elder). Click any row or <strong>'View Health Dossier'</strong> to inspect complete medical history, Katz ADL assessments, and AI predictions.</p>
           </div>
         </div>
+        <!-- Search, Filter & Quick Actions Bar -->
+        <div class="adm-table-toolbar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1; min-width: 280px;">
+            <div style="position: relative; flex: 1; min-width: 220px;">
+              <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem;"></i>
+              <input type="text" id="adm-user-search" class="form-control" placeholder="Search resident by name, email, phone, city..." style="padding-left: 34px; height: 38px; font-size: 0.86rem; border-radius: 8px;">
+            </div>
+            <select id="adm-filter-status" class="form-control" style="width: auto; height: 38px; font-size: 0.86rem; border-radius: 8px; font-weight: 600; padding: 0 12px;">
+              <option value="all">All Risk Levels & Status</option>
+              <option value="High">🔴 High Risk Only</option>
+              <option value="Moderate">🟡 Moderate Risk Only</option>
+              <option value="Low">🟢 Low Risk Only</option>
+              <option value="Pending">⏳ Pending Assessment (New Users)</option>
+              <option value="assessed">📋 Has Saved Assessment</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="adm-user-count" class="badge" style="background: rgba(14, 165, 233, 0.12); color: #0284c7; font-weight: 700; padding: 6px 12px; font-size: 0.82rem;">
+              <i class="fa-solid fa-users"></i> Loading residents...
+            </span>
+            <button type="button" class="btn-sm btn-outline-action" id="btn-adm-refresh-users" title="Fetch latest users and assessments">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Registry
+            </button>
+          </div>
+        </div>
         <div class="table-responsive">
           <table class="clinical-table" id="adm-users-table">
             <thead>
