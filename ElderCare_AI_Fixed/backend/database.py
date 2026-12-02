@@ -442,6 +442,30 @@ def init_db():
     if 'google_maps_url' not in existing_cols:
         cursor.execute("ALTER TABLE emergency_sos_dispatches ADD COLUMN google_maps_url TEXT DEFAULT ''")
 
+    # 15. Elder Sugar, Heart Rate & Blood Pressure Tracker Logs
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS elder_vitals_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        recorded_at TEXT NOT NULL,
+        log_date TEXT NOT NULL,
+        sugar_mg_dl REAL DEFAULT NULL,
+        sugar_context TEXT DEFAULT 'Fasting',
+        heart_rate_bpm INTEGER DEFAULT NULL,
+        systolic_bp INTEGER DEFAULT NULL,
+        diastolic_bp INTEGER DEFAULT NULL,
+        sugar_status TEXT DEFAULT '',
+        hr_status TEXT DEFAULT '',
+        bp_status TEXT DEFAULT '',
+        overall_alert_level TEXT DEFAULT 'Normal',
+        notes TEXT DEFAULT '',
+        logged_by TEXT DEFAULT 'Self (Elder)',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    );
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_elder_vitals_user_time ON elder_vitals_logs (user_id, recorded_at)")
+
     conn.commit()
 
     # Pre-seed default accounts if not exist
@@ -572,6 +596,30 @@ def seed_default_accounts(conn):
                     INSERT OR IGNORE INTO daily_task_logs (user_id, task_id, log_date, is_completed)
                     VALUES (?, ?, ?, 1)
                 """, (user_id, tid, log_d))
+
+    # Seed 7-day sample Sugar, Heart Rate & BP Tracker readings for demo elder if empty
+    cursor.execute("SELECT COUNT(*) as cnt FROM elder_vitals_logs WHERE user_id = ?", (user_id,))
+    if cursor.fetchone()['cnt'] == 0:
+        today_dt = datetime.now().date()
+        vitals_seed = [
+            (6, "08:00", 118.0, "Fasting", 74, 136, 86, "Borderline", "Normal", "High Stage 1", "Attention", "Morning reading before Amlodipine", "Self (Elder)"),
+            (5, "08:15", 112.0, "Fasting", 72, 132, 84, "Borderline", "Normal", "High Stage 1", "Attention", "After morning walk", "Rajesh Verma (Son)"),
+            (4, "20:00", 142.0, "Post-Meal (PP)", 78, 128, 82, "Normal", "Normal", "High Stage 1", "Attention", "2 hours after dinner", "Self (Elder)"),
+            (3, "08:05", 104.0, "Fasting", 71, 126, 80, "Borderline", "Normal", "High Stage 1", "Attention", "Feeling steady and hydrated", "Self (Elder)"),
+            (2, "08:10", 98.0, "Fasting", 70, 124, 78, "Normal", "Normal", "Elevated", "Attention", "Good sleep last night", "Sunita Verma (Daughter)"),
+            (1, "14:00", 134.0, "Post-Meal (PP)", 75, 122, 78, "Normal", "Normal", "Elevated", "Attention", "After lunch rest", "Self (Elder)"),
+            (0, "08:00", 96.0, "Fasting", 72, 118, 76, "Normal", "Normal", "Normal", "Normal", "Morning medication taken on time", "Self (Elder)"),
+        ]
+        for days_ago, tm, sug, ctx, hr, sys_bp, dia_bp, s_st, h_st, b_st, ov_st, note, by in vitals_seed:
+            d_str = (today_dt - timedelta(days=days_ago)).strftime('%Y-%m-%d')
+            rec_at = f"{d_str} {tm}"
+            cursor.execute("""
+                INSERT INTO elder_vitals_logs (
+                    user_id, recorded_at, log_date, sugar_mg_dl, sugar_context,
+                    heart_rate_bpm, systolic_bp, diastolic_bp,
+                    sugar_status, hr_status, bp_status, overall_alert_level, notes, logged_by
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (user_id, rec_at, d_str, sug, ctx, hr, sys_bp, dia_bp, s_st, h_st, b_st, ov_st, note, by))
 
     # 2. Demo Care Provider
     cursor.execute("SELECT id FROM users WHERE email IN (?, ?)", ('nurse.sarah@eldercair.in', 'nurse.sarah@elderhealth.ai'))
@@ -1603,6 +1651,17 @@ def get_user_clinical_dossier(user_id: int):
     """, (user_email,))
     sos_logs = [dict(s) for s in cursor.fetchall()]
 
+    # Sugar, Heart Rate & BP Tracker Logs
+    cursor.execute("""
+        SELECT id, recorded_at, log_date, sugar_mg_dl, sugar_context, heart_rate_bpm,
+               systolic_bp, diastolic_bp, sugar_status, hr_status, bp_status,
+               overall_alert_level, notes, logged_by
+        FROM elder_vitals_logs
+        WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = ?)
+        ORDER BY recorded_at DESC, id DESC LIMIT 15
+    """, (user_email,))
+    vitals_logs = [dict(v) for v in cursor.fetchall()]
+
     conn.close()
 
     return {
@@ -1612,7 +1671,8 @@ def get_user_clinical_dossier(user_id: int):
         "total_assessments": len(assessments),
         "latest_assessment": assessments[0] if assessments else None,
         "cycle": cycle_data,
-        "emergency_sos_logs": sos_logs
+        "emergency_sos_logs": sos_logs,
+        "vitals_logs": vitals_logs
     }
 
 # =========================================================================
@@ -3745,6 +3805,322 @@ def dispatch_emergency_sos(
             "precautions_english": precautions_english
         }
     }
+
+# =========================================================================
+# Elder Sugar, Heart Rate & Blood Pressure (BP) Tracker Engine
+# =========================================================================
+
+ALLOWED_SUGAR_CONTEXTS = ("Fasting", "Pre-Meal", "Post-Meal (PP)", "Random", "Bedtime")
+
+def classify_sugar(sugar_mg_dl, context="Fasting"):
+    """Classify blood glucose (mg/dL) for older adults based on meal timing."""
+    if sugar_mg_dl is None:
+        return "", "Normal", None
+    val = float(sugar_mg_dl)
+    if val < 70:
+        return (
+            "Low (Hypoglycemia)",
+            "Critical",
+            "Low blood sugar (<70 mg/dL). Sit safely, take 15g fast sugar (half cup juice or 3 tsp glucose/sugar in water), and recheck in 15 minutes."
+        )
+    is_post_meal = context in ("Post-Meal (PP)", "Random", "Bedtime")
+    if is_post_meal:
+        if val <= 140:
+            return "Normal", "Normal", None
+        if val <= 180:
+            return "Borderline", "Attention", "Post-meal sugar is mildly elevated (141-180 mg/dL). Light 10-minute walk and hydration advised."
+        if val <= 250:
+            return "High", "Attention", "High post-meal blood sugar (>180 mg/dL). Review meal carbs, stay hydrated, and inform family/doctor if repeated."
+        return "Critical High", "Critical", "Very high blood sugar (>250 mg/dL). Check ketones if advised and contact your physician promptly."
+    else:
+        if val <= 100:
+            return "Normal", "Normal", None
+        if val <= 125:
+            return "Borderline", "Attention", "Fasting/pre-meal sugar is mildly elevated (101-125 mg/dL). Monitor regularly and keep balanced low-GI meals."
+        if val <= 199:
+            return "High", "Attention", "High fasting/pre-meal blood sugar (126-199 mg/dL). Verify diabetes medication adherence and consult doctor."
+        return "Critical High", "Critical", "Critically high fasting blood sugar (>=200 mg/dL). Contact your physician or caregiver promptly."
+
+def classify_heart_rate(hr_bpm):
+    """Classify resting heart rate (BPM) for older adults."""
+    if hr_bpm is None:
+        return "", "Normal", None
+    val = int(hr_bpm)
+    if val < 50:
+        return (
+            "Critical Low (Bradycardia)",
+            "Critical",
+            "Very low heart rate (<50 bpm). Sit or lie down; if dizzy, faint, or short of breath, contact emergency services immediately."
+        )
+    if val < 60:
+        return (
+            "Low (Mild Bradycardia)",
+            "Attention",
+            "Heart rate is below 60 bpm. Monitor for dizziness or fatigue; beta-blocker meds can lower pulse—check with your doctor."
+        )
+    if val <= 100:
+        return "Normal", "Normal", None
+    if val < 120:
+        return (
+            "Elevated (Tachycardia)",
+            "Attention",
+            "Elevated resting heart rate (101-119 bpm). Rest quietly for 10 minutes, hydrate, and recheck."
+        )
+    return (
+        "Critical High (Tachycardia)",
+        "Critical",
+        "Rapid heart rate (>=120 bpm) at rest. Rest immediately; seek urgent medical care if accompanied by chest discomfort or breathlessness."
+    )
+
+def classify_blood_pressure(systolic_bp, diastolic_bp):
+    """Classify blood pressure (mmHg) using clinical geriatric thresholds."""
+    if systolic_bp is None or diastolic_bp is None:
+        return "", "Normal", None
+    sys_v = int(systolic_bp)
+    dia_v = int(diastolic_bp)
+    if sys_v < 90 or dia_v < 60:
+        return (
+            "Low (Hypotension)",
+            "Critical",
+            "Low blood pressure (<90/60 mmHg). Rise slowly from bed/chair to prevent falls, drink water, and alert caregiver if dizzy."
+        )
+    if sys_v >= 180 or dia_v >= 120:
+        return (
+            "Hypertensive Crisis",
+            "Critical",
+            "Dangerously high BP (>=180/120 mmHg). Rest quietly for 5 minutes and recheck; seek immediate medical attention if still high or symptomatic."
+        )
+    if sys_v >= 160 or dia_v >= 100:
+        return (
+            "High Stage 2",
+            "Critical",
+            "Stage 2 high blood pressure (>=160/100 mmHg). Confirm BP medication intake and contact your doctor today."
+        )
+    if sys_v >= 140 or dia_v >= 90:
+        return (
+            "High Stage 2",
+            "Attention",
+            "High BP (140-159 / 90-99 mmHg). Avoid extra salt, take prescribed BP medicines on schedule, and recheck in evening."
+        )
+    if (130 <= sys_v <= 139) or (80 <= dia_v <= 89):
+        return (
+            "High Stage 1",
+            "Attention",
+            "Mildly elevated Stage 1 BP (130-139 / 80-89 mmHg). Continue low-sodium meals, gentle breathing, and regular monitoring."
+        )
+    if 120 <= sys_v <= 129 and dia_v < 80:
+        return "Elevated", "Attention", "Slightly elevated systolic BP (120-129 mmHg). Keep monitoring daily."
+    return "Normal", "Normal", None
+
+def _alert_rank(level):
+    return {"Normal": 0, "Attention": 1, "Critical": 2}.get(level, 0)
+
+def evaluate_elder_vitals(sugar_mg_dl=None, sugar_context="Fasting", heart_rate_bpm=None, systolic_bp=None, diastolic_bp=None):
+    """Validate and classify Sugar, Heart Rate & BP readings with elder-specific guidance."""
+    if sugar_context not in ALLOWED_SUGAR_CONTEXTS:
+        sugar_context = "Fasting"
+
+    s_val = float(sugar_mg_dl) if sugar_mg_dl not in (None, "", "null") else None
+    hr_val = int(float(heart_rate_bpm)) if heart_rate_bpm not in (None, "", "null") else None
+    sys_val = int(float(systolic_bp)) if systolic_bp not in (None, "", "null") else None
+    dia_val = int(float(diastolic_bp)) if diastolic_bp not in (None, "", "null") else None
+
+    if s_val is None and hr_val is None and sys_val is None and dia_val is None:
+        return None, "Please enter at least one reading (Blood Sugar, Heart Rate, or Blood Pressure)."
+
+    if s_val is not None and not (20 <= s_val <= 700):
+        return None, "Blood sugar must be between 20 and 700 mg/dL."
+    if hr_val is not None and not (25 <= hr_val <= 240):
+        return None, "Heart rate must be between 25 and 240 bpm."
+    if (sys_val is None) != (dia_val is None):
+        return None, "Please enter both Systolic (upper) and Diastolic (lower) Blood Pressure values."
+    if sys_val is not None and dia_val is not None:
+        if not (50 <= sys_val <= 280) or not (30 <= dia_val <= 180):
+            return None, "Blood pressure must be in valid range (Systolic 50-280, Diastolic 30-180 mmHg)."
+        if dia_val >= sys_val:
+            return None, "Diastolic (lower) BP must be smaller than Systolic (upper) BP."
+
+    sugar_status, sugar_alert, sugar_tip = classify_sugar(s_val, sugar_context)
+    hr_status, hr_alert, hr_tip = classify_heart_rate(hr_val)
+    bp_status, bp_alert, bp_tip = classify_blood_pressure(sys_val, dia_val)
+
+    overall_alert = "Normal"
+    for lvl in (sugar_alert, hr_alert, bp_alert):
+        if _alert_rank(lvl) > _alert_rank(overall_alert):
+            overall_alert = lvl
+
+    guidance = [tip for tip in (sugar_tip, hr_tip, bp_tip) if tip]
+    if not guidance:
+        guidance.append("All recorded vitals are within healthy senior target ranges. Keep up regular hydration and medication schedule!")
+
+    return {
+        "sugar_mg_dl": round(s_val, 1) if s_val is not None else None,
+        "sugar_context": sugar_context,
+        "heart_rate_bpm": hr_val,
+        "systolic_bp": sys_val,
+        "diastolic_bp": dia_val,
+        "sugar_status": sugar_status,
+        "hr_status": hr_status,
+        "bp_status": bp_status,
+        "overall_alert_level": overall_alert,
+        "guidance": guidance
+    }, None
+
+def add_elder_vital_log(user_id, data):
+    """Validate, classify, and persist an elder Sugar / Heart Rate / BP reading."""
+    evaluated, err = evaluate_elder_vitals(
+        sugar_mg_dl=data.get("sugar_mg_dl"),
+        sugar_context=data.get("sugar_context", "Fasting"),
+        heart_rate_bpm=data.get("heart_rate_bpm"),
+        systolic_bp=data.get("systolic_bp"),
+        diastolic_bp=data.get("diastolic_bp"),
+    )
+    if err:
+        return None, err
+
+    raw_ts = (data.get("recorded_at") or "").strip()
+    if raw_ts:
+        normalized_ts = raw_ts.replace("T", " ")[:16]
+    else:
+        normalized_ts = datetime.now().strftime("%Y-%m-%d %H:%M")
+    log_date = normalized_ts[:10]
+
+    notes = (data.get("notes") or "").strip()[:500]
+    logged_by = (data.get("logged_by") or "Self (Elder)").strip()[:100]
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO elder_vitals_logs (
+            user_id, recorded_at, log_date, sugar_mg_dl, sugar_context,
+            heart_rate_bpm, systolic_bp, diastolic_bp,
+            sugar_status, hr_status, bp_status, overall_alert_level, notes, logged_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        int(user_id), normalized_ts, log_date,
+        evaluated["sugar_mg_dl"], evaluated["sugar_context"],
+        evaluated["heart_rate_bpm"], evaluated["systolic_bp"], evaluated["diastolic_bp"],
+        evaluated["sugar_status"], evaluated["hr_status"], evaluated["bp_status"],
+        evaluated["overall_alert_level"], notes, logged_by
+    ))
+    new_id = cursor.lastrowid
+    conn.commit()
+
+    cursor.execute("SELECT * FROM elder_vitals_logs WHERE id = ?", (new_id,))
+    saved = dict(cursor.fetchone())
+    conn.close()
+
+    saved["guidance"] = evaluated["guidance"]
+    return saved, None
+
+def get_elder_vitals_logs(user_id, days=30, limit=100):
+    """Fetch Sugar, Heart Rate & BP logs, summary metrics, and Chart.js time-series."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    params = [int(user_id)]
+    date_filter_sql = ""
+    if days and int(days) > 0:
+        cutoff = (datetime.now().date() - timedelta(days=int(days))).strftime("%Y-%m-%d")
+        date_filter_sql = " AND log_date >= ?"
+        params.append(cutoff)
+
+    cursor.execute(f"""
+        SELECT * FROM elder_vitals_logs
+        WHERE user_id = ? {date_filter_sql}
+        ORDER BY recorded_at DESC, id DESC
+        LIMIT ?
+    """, tuple(params + [int(limit)]))
+    logs_desc = [dict(r) for r in cursor.fetchall()]
+
+    # Always also get overall latest reading (even if outside filter window)
+    cursor.execute("""
+        SELECT * FROM elder_vitals_logs
+        WHERE user_id = ?
+        ORDER BY recorded_at DESC, id DESC
+        LIMIT 1
+    """, (int(user_id),))
+    latest_row = cursor.fetchone()
+    latest = dict(latest_row) if latest_row else None
+    conn.close()
+
+    # Chronological order for Chart.js
+    logs_asc = list(reversed(logs_desc))
+    labels = []
+    sugar_series = []
+    hr_series = []
+    sys_series = []
+    dia_series = []
+
+    for r in logs_asc:
+        rec = r.get("recorded_at") or r.get("log_date") or ""
+        try:
+            dt = datetime.strptime(rec[:16], "%Y-%m-%d %H:%M")
+            labels.append(dt.strftime("%b %d %H:%M"))
+        except Exception:
+            labels.append(rec)
+        sugar_series.append(r["sugar_mg_dl"])
+        hr_series.append(r["heart_rate_bpm"])
+        sys_series.append(r["systolic_bp"])
+        dia_series.append(r["diastolic_bp"])
+
+    sugars = [r["sugar_mg_dl"] for r in logs_desc if r["sugar_mg_dl"] is not None]
+    hrs = [r["heart_rate_bpm"] for r in logs_desc if r["heart_rate_bpm"] is not None]
+    syss = [r["systolic_bp"] for r in logs_desc if r["systolic_bp"] is not None]
+    dias = [r["diastolic_bp"] for r in logs_desc if r["diastolic_bp"] is not None]
+
+    alert_count = sum(1 for r in logs_desc if r.get("overall_alert_level") in ("Attention", "Critical"))
+    critical_count = sum(1 for r in logs_desc if r.get("overall_alert_level") == "Critical")
+
+    latest_sugar = next((r for r in logs_desc if r["sugar_mg_dl"] is not None), latest if (latest and latest.get("sugar_mg_dl") is not None) else None)
+    latest_hr = next((r for r in logs_desc if r["heart_rate_bpm"] is not None), latest if (latest and latest.get("heart_rate_bpm") is not None) else None)
+    latest_bp = next((r for r in logs_desc if r["systolic_bp"] is not None and r["diastolic_bp"] is not None), latest if (latest and latest.get("systolic_bp") is not None) else None)
+
+    summary = {
+        "total_readings": len(logs_desc),
+        "alert_readings": alert_count,
+        "critical_readings": critical_count,
+        "avg_sugar": round(sum(sugars) / len(sugars), 1) if sugars else None,
+        "min_sugar": min(sugars) if sugars else None,
+        "max_sugar": max(sugars) if sugars else None,
+        "avg_heart_rate": round(sum(hrs) / len(hrs)) if hrs else None,
+        "min_heart_rate": min(hrs) if hrs else None,
+        "max_heart_rate": max(hrs) if hrs else None,
+        "avg_systolic": round(sum(syss) / len(syss)) if syss else None,
+        "avg_diastolic": round(sum(dias) / len(dias)) if dias else None,
+        "latest_sugar": latest_sugar,
+        "latest_hr": latest_hr,
+        "latest_bp": latest_bp,
+    }
+
+    return {
+        "logs": logs_desc,
+        "latest": latest,
+        "summary": summary,
+        "chart": {
+            "labels": labels,
+            "sugar": sugar_series,
+            "heart_rate": hr_series,
+            "systolic_bp": sys_series,
+            "diastolic_bp": dia_series,
+        },
+        "target_ranges": {
+            "sugar_fasting": "70 - 100 mg/dL (Diabetic target: 80 - 130)",
+            "sugar_post_meal": "70 - 140 mg/dL (Diabetic target: < 180)",
+            "heart_rate": "60 - 100 BPM",
+            "blood_pressure": "< 120/80 mmHg (Senior target: < 130/80 mmHg)",
+        }
+    }
+
+def delete_elder_vital_log(user_id, log_id):
+    """Delete a specific vitals reading belonging to the given user."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM elder_vitals_logs WHERE id = ? AND user_id = ?", (int(log_id), int(user_id)))
+    deleted = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return deleted
 
 # Initialize Database tables on import
 init_db()

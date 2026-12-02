@@ -1235,6 +1235,51 @@ def get_sos_dispatches():
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400
 
+# =========================================================================
+# ELDER SUGAR, HEART RATE & BLOOD PRESSURE (BP) TRACKER ENDPOINTS
+# =========================================================================
+
+@app.route("/api/vitals/tracker", methods=["GET", "POST"])
+def elder_vitals_tracker():
+    """GET: Retrieve elder's Sugar, Heart Rate & BP history + chart data. POST: Log a new reading."""
+    if request.method == "GET":
+        try:
+            user_id = int(request.args.get("user_id", 1))
+            days = int(request.args.get("days", 30))
+            limit = int(request.args.get("limit", 100))
+            data = db.get_elder_vitals_logs(user_id=user_id, days=days, limit=limit)
+            return jsonify({"success": True, "data": data})
+        except Exception as e:
+            return jsonify({"success": False, "error": str(e)}), 400
+
+    # POST: Add a new Sugar / Heart Rate / BP reading
+    try:
+        payload = request.get_json() or {}
+        user_id = int(payload.get("user_id") or 1)
+        saved, err = db.add_elder_vital_log(user_id=user_id, data=payload)
+        if err:
+            return jsonify({"success": False, "error": err}), 400
+        return jsonify({
+            "success": True,
+            "message": "Vitals reading recorded and analyzed.",
+            "data": saved,
+            "guidance": saved.get("guidance", [])
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+@app.route("/api/vitals/tracker/<int:log_id>", methods=["DELETE"])
+def delete_elder_vital_entry(log_id):
+    """Delete a specific Sugar / Heart Rate / BP reading belonging to the user."""
+    try:
+        user_id = int(request.args.get("user_id") or (request.get_json(silent=True) or {}).get("user_id") or 1)
+        deleted = db.delete_elder_vital_log(user_id=user_id, log_id=log_id)
+        if not deleted:
+            return jsonify({"success": False, "error": "Reading not found or access denied."}), 404
+        return jsonify({"success": True, "message": "Vitals reading removed."})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     print(f"Starting Elder Health Risk Assessment Platform on http://localhost:{port}")

@@ -1492,6 +1492,7 @@ document.addEventListener("DOMContentLoaded", () => {
         themeBtn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
         renderRadarChart(state.lastPrediction?.explainability?.risk_radar_dimensions);
         if (window.renderAssessmentTrajectoryChart) window.renderAssessmentTrajectoryChart();
+        if (window.refreshVitalsTrackerCharts) window.refreshVitalsTrackerCharts();
       });
     }
     // Ensure senior-mode class is removed
@@ -2525,6 +2526,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadRecoveryProgressChart(currentChartDays);
       updateAssessmentReadiness();
       syncUserAssessmentViewState(targetUserId, user);
+      if (window.loadVitalsTrackerData) window.loadVitalsTrackerData(targetUserId);
     } else if (role === "user") {
       roleBadge.innerText = "Elder User";
       roleBadge.className = "user-role-badge badge-role-user";
@@ -2538,6 +2540,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadRecoveryProgressChart(currentChartDays);
       updateAssessmentReadiness();
       syncUserAssessmentViewState(user.id, user);
+      if (window.loadVitalsTrackerData) window.loadVitalsTrackerData(user.id);
     } else if (role === "provider") {
       roleBadge.innerText = "Care Provider";
       roleBadge.className = "user-role-badge badge-role-provider";
@@ -2741,6 +2744,9 @@ document.addEventListener("DOMContentLoaded", () => {
       <button class="nav-tab" data-tab="cycle-tab">
         <i class="fa-solid fa-arrows-spin text-emerald"></i> <span class="nav-tab-label">7-Day Cycle</span>
       </button>
+      <button class="nav-tab" data-tab="vitals-tracker-tab" title="Track Sugar, Heart Rate &amp; Blood Pressure">
+        <i class="fa-solid fa-heart-pulse text-rose"></i> <span class="nav-tab-label">Sugar, HR &amp; BP</span>
+      </button>
       <button class="nav-tab" data-tab="user-profile-tab">
         <i class="fa-solid fa-user-pen"></i> <span class="nav-tab-label">Profile</span>
       </button>
@@ -2862,6 +2868,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // Refresh 7-Day Improvement Cycle
     if (tabId === "cycle-tab") {
       loadSevenDayCycleData();
+    }
+
+    // Refresh Sugar, Heart Rate & BP Tracker
+    if (tabId === "vitals-tracker-tab" && window.loadVitalsTrackerData) {
+      window.loadVitalsTrackerData(state.currentUser ? (state.currentUser.linked_elder_id || state.currentUser.id) : null);
     }
   }
 
@@ -4327,7 +4338,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const { user, assessments, total_assessments, latest_assessment, cycle, emergency_sos_logs } = json;
+      const { user, assessments, total_assessments, latest_assessment, cycle, emergency_sos_logs, vitals_logs } = json;
 
       // Extract details from latest assessment
       const pred = latest_assessment ? latest_assessment.prediction_data : null;
@@ -4514,7 +4525,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <!-- 6. Emergency SOS Dispatches -->
         <h4 class="dossier-section-title"><i class="fa-solid fa-triangle-exclamation text-rose"></i> 6. Emergency SOS Dispatches (${emergency_sos_logs ? emergency_sos_logs.length : 0})</h4>
-        <div class="admin-ml-subpanel">
+        <div class="admin-ml-subpanel" style="margin-bottom: 16px;">
           ${(!emergency_sos_logs || emergency_sos_logs.length === 0) ? '<p style="font-size: 0.84rem; color: var(--text-muted); margin: 0;">No emergency dispatches recorded. Resident is safe.</p>' : `
             <div style="display: flex; flex-direction: column; gap: 10px;">
               ${emergency_sos_logs.map(sos => `
@@ -4532,6 +4543,37 @@ document.addEventListener("DOMContentLoaded", () => {
               `).join('')}
             </div>
           `}
+        </div>
+
+        <!-- 7. Sugar, Heart Rate & Blood Pressure Tracker Logs -->
+        <h4 class="dossier-section-title"><i class="fa-solid fa-heart-pulse text-teal"></i> 7. Sugar, Heart Rate &amp; Blood Pressure Tracker (${vitals_logs ? vitals_logs.length : 0} Readings)</h4>
+        <div class="table-responsive">
+          <table class="clinical-table" style="font-size: 0.84rem;">
+            <thead>
+              <tr>
+                <th>Date / Time</th>
+                <th>Blood Sugar</th>
+                <th>Heart Rate</th>
+                <th>Blood Pressure</th>
+                <th>Alert Level</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(!vitals_logs || vitals_logs.length === 0) ? '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No Sugar, Heart Rate or BP readings recorded yet.</td></tr>' :
+                vitals_logs.map(v => `
+                  <tr>
+                    <td><small>${escapeHtml(v.recorded_at || v.log_date || '--')}</small></td>
+                    <td>${v.sugar_mg_dl !== null && v.sugar_mg_dl !== undefined ? `<strong>${v.sugar_mg_dl} mg/dL</strong> <small>(${escapeHtml(v.sugar_context || '')})</small>` : '--'}</td>
+                    <td>${v.heart_rate_bpm !== null && v.heart_rate_bpm !== undefined ? `<strong>${v.heart_rate_bpm} BPM</strong>` : '--'}</td>
+                    <td>${v.systolic_bp !== null && v.diastolic_bp !== null ? `<strong>${v.systolic_bp}/${v.diastolic_bp} mmHg</strong>` : '--'}</td>
+                    <td><span class="badge ${v.overall_alert_level === 'Critical' ? 'badge-high' : v.overall_alert_level === 'Attention' ? 'badge-mod' : 'badge-low'}">${escapeHtml(v.overall_alert_level || 'Normal')}</span></td>
+                    <td><small>${escapeHtml(v.notes || '--')}</small></td>
+                  </tr>
+                `).join('')
+              }
+            </tbody>
+          </table>
         </div>
       `;
 
@@ -10479,5 +10521,32 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
   }
+
+  window.__elderAppBridge = {
+    getTargetUserId: () => state.currentUser ? (state.currentUser.linked_elder_id || state.currentUser.id) : null,
+    getLoggedByLabel: () => {
+      if (!state.currentUser) return "Self (Elder)";
+      if (state.currentUser.is_family || state.currentUser.role === "family") {
+        const rel = state.currentUser.relationship ? ` (${state.currentUser.relationship})` : " (Family)";
+        return `${state.currentUser.full_name}${rel}`;
+      }
+      return "Self (Elder)";
+    },
+    getElderName: () => {
+      if (!state.currentUser) return "Elder Resident";
+      return state.currentUser.elder_name || state.currentUser.full_name || "Elder Resident";
+    },
+    switchTab,
+    showToast,
+    escapeHtml,
+    speakText: (text, lang = "en-US") => speakRobustText(text, lang, { playChime: true, toneType: "assistant" }),
+    openEmergencySos: () => {
+      document.getElementById("btn-header-emergency-sos")?.click();
+    }
+  };
+
+  document.getElementById("btn-prof-open-vitals-tracker")?.addEventListener("click", () => {
+    switchTab("vitals-tracker-tab");
+  });
 });
 

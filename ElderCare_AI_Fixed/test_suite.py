@@ -1480,6 +1480,115 @@ class TestElderHealthPlatform(unittest.TestCase):
         for field in CORE_CLINICAL_FIELDS:
             self.assertEqual(res_preset["checklist"][field]["status"], "provided", f"Field {field} should be provided in 15 of 15 preset")
 
+    def test_elder_sugar_heart_rate_bp_tracker(self):
+        """Test Sugar, Heart Rate & Blood Pressure tracker CRUD, clinical classification, alerts, and dossier sync"""
+        import random
+        rnum = random.randint(10000, 99999)
+
+        # Register a dedicated elder user for isolated testing
+        reg_res = self.app.post('/api/auth/register', json={
+            'role': 'user',
+            'full_name': f'Tracker Elder {rnum}',
+            'email': f'tracker_{rnum}@gmail.com',
+            'password': 'Password@123',
+            'phone': f'98440{rnum}',
+            'age': 78,
+            'gender': 'M'
+        })
+        self.assertEqual(reg_res.status_code, 200)
+        uid = json.loads(reg_res.data)['user']['id']
+
+        # 1. Invalid inputs should be rejected cleanly
+        empty_res = self.app.post('/api/vitals/tracker', json={'user_id': uid})
+        self.assertEqual(empty_res.status_code, 400)
+
+        bad_bp_res = self.app.post('/api/vitals/tracker', json={
+            'user_id': uid, 'systolic_bp': 80, 'diastolic_bp': 95
+        })
+        self.assertEqual(bad_bp_res.status_code, 400)
+
+        # 2. Log Normal Sugar, Heart Rate & BP reading
+        normal_res = self.app.post('/api/vitals/tracker', json={
+            'user_id': uid,
+            'sugar_mg_dl': 94,
+            'sugar_context': 'Fasting',
+            'heart_rate_bpm': 72,
+            'systolic_bp': 118,
+            'diastolic_bp': 76,
+            'notes': 'Morning reading before breakfast'
+        })
+        self.assertEqual(normal_res.status_code, 200)
+        normal_data = json.loads(normal_res.data)
+        self.assertTrue(normal_data['success'])
+        self.assertEqual(normal_data['data']['sugar_status'], 'Normal')
+        self.assertEqual(normal_data['data']['hr_status'], 'Normal')
+        self.assertEqual(normal_data['data']['bp_status'], 'Normal')
+        self.assertEqual(normal_data['data']['overall_alert_level'], 'Normal')
+        normal_id = normal_data['data']['id']
+
+        # 3. Log Critical Hypoglycemia + Hypertensive Crisis + Low Pulse
+        crit_res = self.app.post('/api/vitals/tracker', json={
+            'user_id': uid,
+            'sugar_mg_dl': 62,
+            'sugar_context': 'Fasting',
+            'heart_rate_bpm': 46,
+            'systolic_bp': 185,
+            'diastolic_bp': 122,
+            'notes': 'Feeling shaky and dizzy'
+        })
+        self.assertEqual(crit_res.status_code, 200)
+        crit_data = json.loads(crit_res.data)
+        self.assertEqual(crit_data['data']['sugar_status'], 'Low (Hypoglycemia)')
+        self.assertEqual(crit_data['data']['hr_status'], 'Critical Low (Bradycardia)')
+        self.assertEqual(crit_data['data']['bp_status'], 'Hypertensive Crisis')
+        self.assertEqual(crit_data['data']['overall_alert_level'], 'Critical')
+        self.assertGreaterEqual(len(crit_data['guidance']), 3)
+        crit_id = crit_data['data']['id']
+
+        # 4. Log partial reading (only Post-Meal Sugar)
+        partial_res = self.app.post('/api/vitals/tracker', json={
+            'user_id': uid,
+            'sugar_mg_dl': 135,
+            'sugar_context': 'Post-Meal (PP)'
+        })
+        self.assertEqual(partial_res.status_code, 200)
+        partial_data = json.loads(partial_res.data)
+        self.assertEqual(partial_data['data']['sugar_status'], 'Normal')
+        self.assertIsNone(partial_data['data']['heart_rate_bpm'])
+        self.assertIsNone(partial_data['data']['systolic_bp'])
+
+        # 5. Fetch tracker summary and chart data
+        get_res = self.app.get(f'/api/vitals/tracker?user_id={uid}&days=30')
+        self.assertEqual(get_res.status_code, 200)
+        get_data = json.loads(get_res.data)['data']
+        self.assertEqual(get_data['summary']['total_readings'], 3)
+        self.assertEqual(get_data['summary']['critical_readings'], 1)
+        self.assertEqual(len(get_data['chart']['labels']), 3)
+
+        # 6. Verify dossier includes vitals_logs
+        dossier_res = self.app.get(f'/api/admin/user/{uid}/dossier')
+        self.assertEqual(dossier_res.status_code, 200)
+        dossier_data = json.loads(dossier_res.data)
+        self.assertIn('vitals_logs', dossier_data)
+        self.assertEqual(len(dossier_data['vitals_logs']), 3)
+
+        # 7. Delete reading scoped to user
+        wrong_del = self.app.delete(f'/api/vitals/tracker/{crit_id}?user_id={uid + 99999}')
+        self.assertEqual(wrong_del.status_code, 404)
+
+        del_res = self.app.delete(f'/api/vitals/tracker/{crit_id}?user_id={uid}')
+        self.assertEqual(del_res.status_code, 200)
+
+        get_after = json.loads(self.app.get(f'/api/vitals/tracker?user_id={uid}&days=30').data)['data']
+        self.assertEqual(get_after['summary']['total_readings'], 2)
+
+        # 8. Verify frontend serves vitals tracker section and script
+        idx_res = self.app.get('/')
+        self.assertEqual(idx_res.status_code, 200)
+        html_body = idx_res.data.decode('utf-8', errors='ignore')
+        self.assertIn('id="vitals-tracker-tab"', html_body)
+        self.assertIn('js/vitals_tracker.js', html_body)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -2430,6 +2430,282 @@
     </section>
 
     <!-- ======================================================================= -->
+    <!-- USER PORTAL - TAB: SUGAR, HEART RATE & BLOOD PRESSURE (BP) TRACKER      -->
+    <!-- ======================================================================= -->
+    <section class="tab-pane" id="vitals-tracker-tab">
+      <div class="portal-pane-header glass-panel">
+        <div class="pane-title-group">
+          <div class="pane-icon icon-rose"><i class="fa-solid fa-heart-pulse"></i></div>
+          <div>
+            <h2>Senior Sugar, Heart Rate &amp; Blood Pressure Tracker</h2>
+            <p>Easy daily tracking for older adults &amp; family caregivers — automatic low/high safety alerts and clear health trends.</p>
+          </div>
+        </div>
+        <div class="vt-header-actions">
+          <button type="button" class="btn-outline-action btn-sm" id="btn-vt-speak-summary" title="Listen to latest Sugar, Heart Rate &amp; BP summary">
+            <i class="fa-solid fa-volume-high text-teal"></i> Listen Summary
+          </button>
+          <button type="button" class="btn-outline-action btn-sm" id="btn-vt-print-report" title="Print vitals chart and readings for doctor visit">
+            <i class="fa-solid fa-print text-indigo"></i> Print for Doctor
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Senior-Friendly Live Vitals KPI Cards -->
+      <div class="stats-grid-4col vt-kpi-grid" style="margin-bottom: 20px;">
+        <div class="rec-stat-card glass-panel vt-kpi-card">
+          <div class="vt-kpi-top">
+            <span class="rec-stat-label"><i class="fa-solid fa-droplet text-amber"></i> Latest Blood Sugar</span>
+            <span class="vt-status-pill pill-neutral" id="vt-kpi-sugar-badge">No Data</span>
+          </div>
+          <span class="rec-stat-val text-amber" id="vt-kpi-sugar-val">-- <small>mg/dL</small></span>
+          <span class="rec-stat-sub" id="vt-kpi-sugar-sub">Fasting target: 70–100 mg/dL</span>
+        </div>
+
+        <div class="rec-stat-card glass-panel vt-kpi-card">
+          <div class="vt-kpi-top">
+            <span class="rec-stat-label"><i class="fa-solid fa-heart-pulse text-rose"></i> Latest Heart Rate</span>
+            <span class="vt-status-pill pill-neutral" id="vt-kpi-hr-badge">No Data</span>
+          </div>
+          <span class="rec-stat-val text-rose" id="vt-kpi-hr-val">-- <small>BPM</small></span>
+          <span class="rec-stat-sub" id="vt-kpi-hr-sub">Healthy resting: 60–100 BPM</span>
+        </div>
+
+        <div class="rec-stat-card glass-panel vt-kpi-card">
+          <div class="vt-kpi-top">
+            <span class="rec-stat-label"><i class="fa-solid fa-gauge-high text-teal"></i> Latest Blood Pressure</span>
+            <span class="vt-status-pill pill-neutral" id="vt-kpi-bp-badge">No Data</span>
+          </div>
+          <span class="rec-stat-val text-teal" id="vt-kpi-bp-val">-- / -- <small>mmHg</small></span>
+          <span class="rec-stat-sub" id="vt-kpi-bp-sub">Senior target: &lt; 130/80 mmHg</span>
+        </div>
+
+        <div class="rec-stat-card glass-panel vt-kpi-card">
+          <div class="vt-kpi-top">
+            <span class="rec-stat-label"><i class="fa-solid fa-shield-heart text-emerald"></i> Vitals Safety Status</span>
+            <span class="vt-status-pill pill-neutral" id="vt-kpi-overall-badge">--</span>
+          </div>
+          <span class="rec-stat-val text-emerald" id="vt-kpi-count-val">0 <small>Logs</small></span>
+          <span class="rec-stat-sub" id="vt-kpi-count-sub">0 readings needing attention</span>
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace: Easy Log Form + Dual Trend Graphs -->
+      <div class="vt-main-grid">
+        <!-- LEFT: Senior-Friendly Reading Entry Form -->
+        <div class="form-card glass-panel vt-form-card">
+          <div class="card-header">
+            <div class="card-icon icon-emerald"><i class="fa-solid fa-notes-medical"></i></div>
+            <div class="card-header-text">
+              <h3>Log Today's Sugar, Heart Rate &amp; BP</h3>
+              <p>Enter any one or all three readings — large fields, instant safety check.</p>
+            </div>
+          </div>
+
+          <form id="form-elder-vitals" class="card-body" onsubmit="return false;">
+            <!-- Meal / Timing Context -->
+            <div class="form-group">
+              <label for="vt-sugar-context"><i class="fa-regular fa-clock text-teal"></i> Reading Timing (For Blood Sugar Accuracy)</label>
+              <select id="vt-sugar-context" class="text-input vt-large-input">
+                <option value="Fasting" selected>Morning Fasting (Empty Stomach)</option>
+                <option value="Pre-Meal">Before Meal (Pre-Meal)</option>
+                <option value="Post-Meal (PP)">2 Hours After Meal (PP)</option>
+                <option value="Random">Afternoon / Evening Random</option>
+                <option value="Bedtime">Bedtime Check</option>
+              </select>
+            </div>
+
+            <!-- 1. Blood Sugar Input -->
+            <div class="vt-input-box">
+              <div class="vt-input-header">
+                <label for="vt-input-sugar"><i class="fa-solid fa-droplet text-amber"></i> Blood Sugar (Glucose)</label>
+                <span class="vt-status-pill pill-neutral" id="vt-preview-sugar">Optional</span>
+              </div>
+              <div class="vt-input-row">
+                <input type="number" id="vt-input-sugar" class="text-input vt-large-input" placeholder="e.g. 105" min="20" max="700" step="1">
+                <span class="vt-unit-tag">mg/dL</span>
+              </div>
+              <small class="vt-range-hint">Normal Fasting: 70–100 mg/dL &bull; After Meal: 70–140 mg/dL</small>
+            </div>
+
+            <!-- 2. Heart Rate Input -->
+            <div class="vt-input-box">
+              <div class="vt-input-header">
+                <label for="vt-input-hr"><i class="fa-solid fa-heart-pulse text-rose"></i> Heart Rate (Pulse)</label>
+                <span class="vt-status-pill pill-neutral" id="vt-preview-hr">Optional</span>
+              </div>
+              <div class="vt-input-row">
+                <input type="number" id="vt-input-hr" class="text-input vt-large-input" placeholder="e.g. 72" min="25" max="240" step="1">
+                <span class="vt-unit-tag">BPM</span>
+              </div>
+              <small class="vt-range-hint">Healthy Resting Pulse: 60–100 beats per minute</small>
+            </div>
+
+            <!-- 3. Blood Pressure Dual Input -->
+            <div class="vt-input-box">
+              <div class="vt-input-header">
+                <label><i class="fa-solid fa-gauge-high text-teal"></i> Blood Pressure (Upper / Lower)</label>
+                <span class="vt-status-pill pill-neutral" id="vt-preview-bp">Optional</span>
+              </div>
+              <div class="vt-bp-dual-row">
+                <div class="vt-bp-field">
+                  <input type="number" id="vt-input-sys" class="text-input vt-large-input" placeholder="120" min="50" max="280" step="1" aria-label="Systolic BP">
+                  <span class="vt-bp-sub">Systolic (Upper)</span>
+                </div>
+                <span class="vt-bp-slash">/</span>
+                <div class="vt-bp-field">
+                  <input type="number" id="vt-input-dia" class="text-input vt-large-input" placeholder="80" min="30" max="180" step="1" aria-label="Diastolic BP">
+                  <span class="vt-bp-sub">Diastolic (Lower)</span>
+                </div>
+                <span class="vt-unit-tag">mmHg</span>
+              </div>
+              <small class="vt-range-hint">Normal: &lt;120/80 mmHg &bull; Senior Target: &lt;130/80 mmHg</small>
+            </div>
+
+            <!-- Date & Time -->
+            <div class="form-group" style="margin-top: 10px;">
+              <label for="vt-input-time"><i class="fa-regular fa-calendar text-indigo"></i> Date &amp; Time of Reading</label>
+              <input type="datetime-local" id="vt-input-time" class="text-input">
+            </div>
+
+            <!-- Quick Symptom / Activity Chips -->
+            <div class="form-group">
+              <label><i class="fa-solid fa-comment-medical text-teal"></i> Quick Note / Symptoms (Tap to Add)</label>
+              <div class="vt-quick-chips" id="vt-quick-chips">
+                <button type="button" class="vt-chip-btn" data-note="Feeling good and comfortable">Feeling Good</button>
+                <button type="button" class="vt-chip-btn" data-note="Morning medicine taken">After Medicine</button>
+                <button type="button" class="vt-chip-btn" data-note="Before taking medicine">Before Medicine</button>
+                <button type="button" class="vt-chip-btn" data-note="After gentle walk">After Walk</button>
+                <button type="button" class="vt-chip-btn" data-note="Feeling dizzy or lightheaded">Dizzy / Weak</button>
+                <button type="button" class="vt-chip-btn" data-note="Skipped or delayed meal">Skipped Meal</button>
+              </div>
+              <input type="text" id="vt-input-notes" class="text-input" placeholder="Optional note (e.g., took BP pill at 8 AM, slight dizziness)...">
+            </div>
+
+            <button type="button" class="btn-primary-action vt-submit-btn" id="btn-vt-save-reading">
+              <i class="fa-solid fa-circle-plus"></i> Save Sugar, Heart Rate &amp; BP Reading
+            </button>
+          </form>
+
+          <!-- Real-Time Guidance & Safety Alert Box -->
+          <div class="vt-guidance-box hidden" id="vt-guidance-box">
+            <div class="vt-guidance-head">
+              <i class="fa-solid fa-shield-heart" id="vt-guidance-icon"></i>
+              <strong id="vt-guidance-title">Clinical Safety Check</strong>
+            </div>
+            <ul id="vt-guidance-list"></ul>
+            <div class="vt-guidance-sos hidden" id="vt-guidance-sos-wrap">
+              <button type="button" class="btn-sm emergency-sos-header-btn" id="btn-vt-trigger-sos">
+                <i class="fa-solid fa-triangle-exclamation"></i> Alert Family / Open Emergency SOS
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Interactive Dual Charts -->
+        <div class="vt-charts-col">
+          <div class="result-card glass-panel vt-chart-card">
+            <div class="chart-header-row">
+              <div class="card-header" style="margin-bottom: 0; padding: 0;">
+                <div class="card-icon icon-amber"><i class="fa-solid fa-droplet"></i></div>
+                <div class="card-header-text">
+                  <h3>Blood Sugar Trend (mg/dL)</h3>
+                  <p>Tracks glucose readings over time against healthy fasting &amp; post-meal limits</p>
+                </div>
+              </div>
+              <div class="chart-time-filters" id="vt-range-filters">
+                <button type="button" class="chart-filter-btn" data-days="7">7 Days</button>
+                <button type="button" class="chart-filter-btn" data-days="14">14 Days</button>
+                <button type="button" class="chart-filter-btn active" data-days="30">30 Days</button>
+                <button type="button" class="chart-filter-btn" data-days="0">All</button>
+              </div>
+            </div>
+            <div class="vt-canvas-wrap">
+              <canvas id="vt-sugar-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="result-card glass-panel vt-chart-card">
+            <div class="chart-header-row">
+              <div class="card-header" style="margin-bottom: 0; padding: 0;">
+                <div class="card-icon icon-rose"><i class="fa-solid fa-heart-pulse"></i></div>
+                <div class="card-header-text">
+                  <h3>Blood Pressure (mmHg) &amp; Heart Rate (BPM) Trend</h3>
+                  <p>Systolic (upper), Diastolic (lower), and Pulse BPM progression</p>
+                </div>
+              </div>
+            </div>
+            <div class="vt-canvas-wrap">
+              <canvas id="vt-bp-hr-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Chronological Readings Table + Senior Target Guide -->
+      <div class="vt-bottom-grid" style="margin-top: 22px;">
+        <div class="history-table-wrapper glass-panel vt-table-card">
+          <div class="card-header" style="padding: 16px 20px 8px;">
+            <div class="card-icon icon-teal"><i class="fa-solid fa-table-list"></i></div>
+            <div class="card-header-text">
+              <h3>Recorded Sugar, Heart Rate &amp; BP Log</h3>
+              <p>Complete chronological history shared with linked family members</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="history-table" id="vt-history-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Blood Sugar</th>
+                  <th>Heart Rate</th>
+                  <th>Blood Pressure</th>
+                  <th>Status</th>
+                  <th>Notes &amp; Logged By</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="vt-history-tbody">
+                <tr><td colspan="7" class="text-center" style="padding: 20px;">Loading vitals history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Senior Clinical Target Reference Card -->
+        <div class="form-card glass-panel vt-ref-card">
+          <div class="card-header">
+            <div class="card-icon icon-indigo"><i class="fa-solid fa-book-medical"></i></div>
+            <div class="card-header-text">
+              <h3>Senior Healthy Target Guide</h3>
+              <p>Quick reference ranges for older adults (60+ years)</p>
+            </div>
+          </div>
+          <div class="card-body vt-ref-list">
+            <div class="vt-ref-item">
+              <strong><i class="fa-solid fa-droplet text-amber"></i> Blood Sugar (mg/dL)</strong>
+              <p><span class="text-emerald font-bold">Normal:</span> 70–100 (Fasting) &bull; 70–140 (2hr After Meal)</p>
+              <p><span class="text-amber font-bold">Diabetic Target:</span> 80–130 (Fasting) &bull; &lt;180 (Post-Meal)</p>
+              <p><span class="text-rose font-bold">Alert Doctor:</span> &lt;70 (Low Sugar!) or &gt;250 mg/dL</p>
+            </div>
+            <div class="vt-ref-item">
+              <strong><i class="fa-solid fa-heart-pulse text-rose"></i> Heart Rate (Pulse)</strong>
+              <p><span class="text-emerald font-bold">Normal Resting:</span> 60–100 BPM</p>
+              <p><span class="text-amber font-bold">Watch Closely:</span> 50–59 or 101–119 BPM</p>
+              <p><span class="text-rose font-bold">Alert Doctor:</span> &lt;50 or &ge;120 BPM at rest</p>
+            </div>
+            <div class="vt-ref-item">
+              <strong><i class="fa-solid fa-gauge-high text-teal"></i> Blood Pressure (mmHg)</strong>
+              <p><span class="text-emerald font-bold">Normal / Senior Goal:</span> &lt;120/80 (or &lt;130/80 mmHg)</p>
+              <p><span class="text-amber font-bold">High (Stage 1/2):</span> 130–159 / 80–99 mmHg</p>
+              <p><span class="text-rose font-bold">Urgent Alert:</span> &lt;90/60 (Fall Risk) or &ge;180/120 mmHg</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
     <!-- USER PORTAL - TAB 2: MY PROFILE & MEDICAL VITALS (AUTO-SAVING)          -->
     <!-- ======================================================================= -->
     <section class="tab-pane" id="user-profile-tab">
@@ -2554,6 +2830,23 @@
                   <span class="vital-label">Blood Group</span>
                   <span class="vital-val text-rose" id="prof-val-blood">O+</span>
                 </div>
+                <div class="vital-tile">
+                  <span class="vital-label">Blood Sugar</span>
+                  <span class="vital-val text-amber" id="prof-val-sugar">--</span>
+                </div>
+                <div class="vital-tile">
+                  <span class="vital-label">Heart Rate</span>
+                  <span class="vital-val text-rose" id="prof-val-hr">--</span>
+                </div>
+                <div class="vital-tile" style="grid-column: span 2;">
+                  <span class="vital-label">Blood Pressure</span>
+                  <span class="vital-val text-teal" id="prof-val-bp">-- / -- mmHg</span>
+                </div>
+              </div>
+              <div style="margin-top: 14px;">
+                <button type="button" class="btn-primary-action btn-sm" id="btn-prof-open-vitals-tracker" style="width: 100%;">
+                  <i class="fa-solid fa-heart-pulse"></i> Open Sugar, Heart Rate &amp; BP Tracker
+                </button>
               </div>
               <div class="profile-guideline-box">
                 <i class="fa-solid fa-shield-heart text-emerald"></i>
@@ -4312,6 +4605,7 @@
 
   <!-- Custom JS -->
   <script src="js/app.js"></script>
+  <script src="js/vitals_tracker.js"></script>
 </body>
 
 </html>
